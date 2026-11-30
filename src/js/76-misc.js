@@ -4,7 +4,9 @@ function purgeTrash() {
   state.trash = state.trash.filter(x => daysBetween(x.deletedAt, t) <= 30);
   const m = state.pwTrash.length;
   state.pwTrash = state.pwTrash.filter(x => daysBetween(x.deletedAt, t) <= 30);
-  return state.trash.length !== n || state.pwTrash.length !== m;
+  const k = state.peopleTrash.length;
+  state.peopleTrash = state.peopleTrash.filter(x => daysBetween(x.deletedAt, t) <= 30);
+  return state.trash.length !== n || state.pwTrash.length !== m || state.peopleTrash.length !== k;
 }
 screens.trash = view => {
   view.appendChild(header('Корзина', state.trash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.trash = []; commit(); cleanReceipts(); } } }, 'Очистить') : null));

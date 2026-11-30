@@ -64,7 +64,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'people', 'peopleTrash', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -97,6 +97,9 @@ function merge3(base, mine, theirs) {
   const liveTx = {}, livePw = {};
   out.tx.forEach(x => { liveTx[x.id] = 1; }); out.logins.forEach(x => { livePw[x.id] = 1; });
   out.trash = out.trash.filter(x => !liveTx[x.id]); out.pwTrash = out.pwTrash.filter(x => !livePw[x.id]);
+  const livePp = {};
+  out.people.forEach(x => { livePp[x.id] = 1; });
+  out.peopleTrash = out.peopleTrash.filter(x => !livePp[x.id]);
   return out;
 }
 

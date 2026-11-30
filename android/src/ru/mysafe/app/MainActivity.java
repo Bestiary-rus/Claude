@@ -384,7 +384,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Открывает сайт в браузере телефона. */
+        /** Открывает сайт в браузере, номер — в звонилке, адрес почты — в почтовом приложении. */
         @JavascriptInterface
         public void openUrl(final String url) {
             runOnUiThread(new Runnable() {
@@ -392,10 +392,15 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         Uri u = Uri.parse(url);
-                        if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return;
+                        String sch = u.getScheme() == null ? "" : u.getScheme();
+                        if (!sch.equals("https") && !sch.equals("http") && !sch.equals("tel") && !sch.equals("mailto") && !sch.equals("sms")) return;
+                        if (sch.equals("tel")) {
+                            startActivity(new Intent(Intent.ACTION_DIAL, u)); // открывает набор номера, сам не звонит
+                            return;
+                        }
                         startActivity(new Intent(Intent.ACTION_VIEW, u));
                     } catch (Exception e) {
-                        toast("Не удалось открыть браузер");
+                        toast("Не нашлось приложения, чтобы это открыть");
                     }
                 }
             });

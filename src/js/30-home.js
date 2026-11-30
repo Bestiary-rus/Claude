@@ -74,6 +74,7 @@ const homeBlocks = {
       el('span', { class: 'a num exp' }, fmt(byTag[id].sum)))); });
     view.appendChild(card);
   },
+  people(view) { peopleHomeBlock(view); },
   tiles(view) {
     const owe = state.debts.filter(d => d.dir === 'owe').reduce((s, d) => s + debtLeft(d), 0) + state.loans.reduce((s, l) => s + l.balance, 0);
     const lent = state.debts.filter(d => d.dir === 'lent').reduce((s, d) => s + debtLeft(d), 0);
@@ -85,6 +86,7 @@ const homeBlocks = {
       tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
       tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
       tile('vault', '🔑', 'Пароли', dek ? (state.logins.length ? 'Записей: ' + state.logins.length : 'Логины, 2FA, заметки') : 'Под мастер-паролем'),
+      tile('people', '👥', 'Люди', state.people.length ? 'В базе: ' + state.people.length : 'Знакомые, увлечения, подарки'),
       tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
       tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
       tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),

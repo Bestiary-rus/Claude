@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -75,6 +75,9 @@ const NUMFMTS = {
 };
 const CLIP_OPTS = { 0: 'Не очищать', 15: 'Через 15 секунд', 30: 'Через 30 секунд', 60: 'Через минуту', 120: 'Через 2 минуты' };
 const LOCK_OPTS = { 1: 'Через минуту', 5: 'Через 5 минут', 15: 'Через 15 минут', 60: 'Через час' };
+const CONTACT_KINDS = { phone: ['📞', 'Телефон'], email: ['✉️', 'Почта'], tg: ['✈️', 'Telegram'], wa: ['💬', 'WhatsApp'], vk: ['🅥', 'ВКонтакте'], ig: ['📷', 'Instagram'], web: ['🌐', 'Сайт'], addr: ['📍', 'Адрес'], other: ['🔗', 'Другое'] };
+const MEET_KINDS = { meet: ['🤝', 'Встреча'], call: ['📞', 'Звонок'], msg: ['💬', 'Переписка'], gift: ['🎁', 'Подарок'], note: ['📝', 'Заметка'] };
+const EVERY_OPTS = { 0: 'Не напоминать', 7: 'Раз в неделю', 14: 'Раз в 2 недели', 30: 'Раз в месяц', 90: 'Раз в 3 месяца', 180: 'Раз в полгода', 365: 'Раз в год' };
 const REC_TYPES = { login: ['🔑', 'Логин'], note: ['📝', 'Заметка'], doc: ['🪪', 'Документ'], wifi: ['📶', 'Wi‑Fi'], key: ['🗝️', 'Ключ'] };
 const LOG_KINDS = { open: ['🔓', 'Вход по паролю'], bio: ['👆', 'Вход по отпечатку'], fail: ['⛔', 'Неверный пароль'], pw: ['🔐', 'Сменён мастер-пароль'], cloud: ['☁️', 'Подключено облако'],
   adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия в файл'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
@@ -90,7 +93,7 @@ const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#0
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
-const HOME_SECTIONS = { accounts: 'Счета', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', tiles: 'Плитки разделов', recent: 'Последние операции' };
+const HOME_SECTIONS = { accounts: 'Счета', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -168,7 +171,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], people: [], peopleTrash: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
@@ -181,7 +184,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], people: [], peopleTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -311,6 +314,27 @@ function normalize(d) {
     if (!name || !start) return;
     out.challenges.push({ id: ID(x.id), name, kind: x.kind === 'max' ? 'max' : 'no', cat: S(x.cat, 40), limit: Math.max(0, I(x.limit)), days: Math.min(366, Math.max(1, I(x.days))), start });
   });
+  const MD = v => /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : '';
+  const YR = v => { v = I(v); return v >= 1900 && v <= 2100 ? v : 0; };
+  const L = (v, n, len) => A(v).map(s => S(s, len).trim()).filter(Boolean).slice(0, n);
+  const FILES = v => A(v).slice(0, 10).map(f => ({ id: S(f && f.id, 40).replace(/[^\w-]/g, ''), name: S(f && f.name, 120).trim() || 'файл', size: Math.max(0, I(f && f.size)), mime: S(f && f.mime, 80) })).filter(f => f.id);
+  const person = x => {
+    const name = S(x && x.name, 80).trim(); if (!name) return null;
+    return { id: ID(x.id), name, nick: S(x.nick, 40).trim(), group: S(x.group, 30).trim(), tags: L(x.tags, 20, 30), fav: !!x.fav, photo: S(x.photo, 40).replace(/[^\w-]/g, ''),
+      bd: MD(x.bd), by: MD(x.bd) ? YR(x.by) : 0,
+      contacts: A(x.contacts).slice(0, 20).map(c => ({ k: CONTACT_KINDS[c && c.k] ? c.k : 'other', v: S(c && c.v, 300).trim() })).filter(c => c.v),
+      city: S(x.city, 60).trim(), work: S(x.work, 120).trim(), met: S(x.met, 300).trim(),
+      likes: L(x.likes, 40, 40), dislikes: L(x.dislikes, 40, 40), habits: S(x.habits, 2000), character: S(x.character, 2000), food: S(x.food, 1000), sizes: S(x.sizes, 300), note: S(x.note, 5000),
+      gifts: A(x.gifts).slice(0, 50).map(g => ({ id: ID(g && g.id), t: S(g && g.t, 120).trim(), done: !!(g && g.done) })).filter(g => g.t),
+      dates: A(x.dates).slice(0, 20).map(g => ({ id: ID(g && g.id), t: S(g && g.t, 60).trim(), d: MD(g && g.d), y: YR(g && g.y) })).filter(g => g.t && g.d),
+      rel: A(x.rel).slice(0, 30).map(r => ({ p: S(r && r.p, 40).replace(/[^\w-]/g, ''), t: S(r && r.t, 40).trim() })).filter(r => r.p),
+      log: A(x.log).slice(-200).map(o => ({ id: ID(o && o.id), d: D(o && o.d) || todayStr(), k: MEET_KINDS[o && o.k] ? o.k : 'note', t: S(o && o.t, 1000) })),
+      every: EVERY_OPTS[x.every] ? +x.every : 0,
+      fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000) })).filter(f => f.k || f.v), files: FILES(x.files),
+      created: D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
+  };
+  A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
+  A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {
     const name = S(x && x.name, 80).trim(); if (!name) return null;
     return { id: ID(x.id), type: REC_TYPES[x.type] ? x.type : 'login', kind: S(x.kind, 40).trim(), name, user: S(x.user, 200), pass: S(x.pass, 1000),
@@ -526,7 +550,8 @@ async function rput(id, data) {
 function usedFiles(st) {
   const u = {};
   st.tx.concat(st.trash).forEach(t => t.receipts.forEach(r => { u[r] = 1; }));
-  st.logins.concat(st.pwTrash).forEach(x => x.files.forEach(f => { u[f.id] = 1; }));
+  st.logins.concat(st.pwTrash, st.people, st.peopleTrash).forEach(x => x.files.forEach(f => { u[f.id] = 1; }));
+  st.people.concat(st.peopleTrash).forEach(p => { if (p.photo) u[p.photo] = 1; });
   return Object.keys(u);
 }
 const pendingFiles = {}; // вложения из ещё не сохранённой формы
