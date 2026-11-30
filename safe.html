@@ -2551,7 +2551,7 @@ var qrcode = function() {
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -2708,7 +2708,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -2753,6 +2753,7 @@ function normalize(d) {
     s.home.forEach(h => { if (h && HOME_SECTIONS[h.id] && !seen[h.id]) { seen[h.id] = 1; list.push({ id: h.id, on: h.on !== false }); } });
     out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
   }
+  if (s.decoy) out.settings.decoy = true;
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
@@ -2959,10 +2960,13 @@ let saveChain = Promise.resolve();
 /** Сохраняет базу. С паролем — только в зашифрованном виде. */
 function save() {
   if (dek) {
-    const json = JSON.stringify(state), head = encHead, key = dek, meta = { theme: state.settings.theme, bio: state.settings.lock.bio };
+    const json = JSON.stringify(state), head = encHead, key = dek, decoy = decoyMode, meta = { theme: state.settings.theme, bio: state.settings.lock.bio };
     saveChain = saveChain.then(async () => {
       const e = await aesEnc(key, utf8.encode(json));
-      localStorage.setItem(ENC_KEY, JSON.stringify(Object.assign({ v: 1 }, head, { iv: b64(e.iv), ct: b64(e.ct), meta })));
+      const rec = vaultRecord() || {}; // второй слот не трогаем — пишем только свой
+      if (decoy) Object.assign(rec, { salt2: head.salt, iter2: head.iter, wrapIv2: head.wrapIv, wrapped2: head.wrapped, iv2: b64(e.iv), ct2: b64(e.ct) });
+      else { Object.assign(rec, { v: 1, salt: head.salt, iter: head.iter, wrapIv: head.wrapIv, wrapped: head.wrapped, iv: b64(e.iv), ct: b64(e.ct), meta }); if (!rec.salt2) Object.assign(rec, noiseSlot2()); }
+      localStorage.setItem(ENC_KEY, JSON.stringify(rec));
       storeOk = true;
     }).catch(() => { storeOk = false; });
     if (typeof syncTouch === 'function') syncTouch();
@@ -3044,13 +3048,16 @@ function parseAmount(str, allowNeg) {
 
 /* ---------- чеки (фото хранятся отдельно, в IndexedDB) ---------- */
 const files = {
-  db: null,
-  open() {
+  db: null, name: '',
+  open(name) {
+    name = name || DB_NAME;
+    if (files.db && files.name === name) return Promise.resolve();
+    if (files.db) { try { files.db.close(); } catch (e) { /* и так закрыта */ } files.db = null; }
     return new Promise(res => {
       try {
-        const r = indexedDB.open(DB_NAME, 1);
+        const r = indexedDB.open(name, 1);
         r.onupgradeneeded = () => r.result.createObjectStore('receipts');
-        r.onsuccess = () => { files.db = r.result; res(); };
+        r.onsuccess = () => { files.db = r.result; files.name = name; res(); };
         r.onerror = () => res();
       } catch (e) { res(); }
     });
@@ -3177,7 +3184,7 @@ let draftCache = null;
 async function loadDraftStore() {
   draftCache = null;
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    const d = JSON.parse(localStorage.getItem(aDraft()) || 'null');
     if (d && d.enc) { if (dek) draftCache = JSON.parse(utf8d.decode(await aesDec(dek, unb64(d.iv), unb64(d.ct)))); }
     else if (d && !dek) draftCache = d;
   } catch (e) { draftCache = null; }
@@ -3193,13 +3200,13 @@ function saveDraft(f) {
   draftCache = clone(f);
   const json = JSON.stringify(draftCache), seq = ++draftSeq;
   try {
-    if (!dek) { localStorage.setItem(DRAFT_KEY, json); return; }
+    if (!dek) { localStorage.setItem(aDraft(), json); return; }
     aesEnc(dek, utf8.encode(json)).then(e => {
-      if (seq === draftSeq) localStorage.setItem(DRAFT_KEY, JSON.stringify({ enc: 1, iv: b64(e.iv), ct: b64(e.ct) }));
+      if (seq === draftSeq) localStorage.setItem(aDraft(), JSON.stringify({ enc: 1, iv: b64(e.iv), ct: b64(e.ct) }));
     }).catch(() => { /* не страшно */ });
   } catch (e) { /* не страшно */ }
 }
-function clearDraft() { draftCache = null; draftSeq++; try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
+function clearDraft() { draftCache = null; draftSeq++; try { localStorage.removeItem(aDraft()); } catch (e) { /* не страшно */ } }
 
 /* ---------- SHA-256: нужен только чтобы открыть замок старой версии ---------- */
 function sha256(bytes) {
@@ -3258,6 +3265,22 @@ const subtle = (window.crypto && window.crypto.subtle) || null;
 const PBKDF2_ITER = 250000;
 const utf8 = new TextEncoder(), utf8d = new TextDecoder();
 let dek = null, dekRaw = null, encHead = null;
+/* Скрытый сейф: в одной записи два «слота». Слот 1 — настоящий сейф, слот 2 — сейф-обманка
+   (или случайный шум, если обманка не настроена). Какой пароль ввели — тот сейф и откроется.
+   У обманки своё хранилище вложений, черновик и облако — отдельным именем, чтобы ничего не перепуталось. */
+let decoyMode = false;
+const DECOY = '~d';
+const aDb = () => decoyMode ? DB_NAME + DECOY : DB_NAME;
+const aDraft = () => decoyMode ? DRAFT_KEY + DECOY : DRAFT_KEY;
+const aSync = () => decoyMode ? SYNC_KEY + DECOY : SYNC_KEY;
+const aKv = () => decoyMode ? KV_NAME + DECOY : KV_NAME;
+const slot1 = r => ({ salt: r.salt, iter: r.iter, wrapIv: r.wrapIv, wrapped: r.wrapped, iv: r.iv, ct: r.ct });
+const slot2 = r => r && r.salt2 ? { salt: r.salt2, iter: r.iter2, wrapIv: r.wrapIv2, wrapped: r.wrapped2, iv: r.iv2, ct: r.ct2 } : null;
+/** Случайный «слот 2», неотличимый от настоящей обманки: по нему никакой пароль не откроется. */
+function noiseSlot2() {
+  return { salt2: b64(rnd(16)), iter2: PBKDF2_ITER, wrapIv2: b64(rnd(12)), wrapped2: b64(rnd(48)), iv2: b64(rnd(12)), ct2: b64(rnd(160 + (rnd(1)[0] & 127))) };
+}
+const hasDecoySlot = () => { const r = vaultRecord(); return !!(r && r.salt2); };
 
 function b64(bytes) {
   const b = new Uint8Array(bytes);
@@ -3293,19 +3316,30 @@ async function wrapDek(password, raw) {
 const persistDraft = () => { if (draftCache) saveDraft(draftCache); else clearDraft(); };
 
 const vault = {
-  /** Открывает базу паролем. */
+  /** Открывает сейф паролем: сперва настоящий, потом — обманку. Неверный пароль для обоих — исключение. */
   async unlock(password) {
     const rec = vaultRecord();
-    await vault.open(await unwrapDek(password, rec), rec);
+    let raw, decoy = false;
+    try { raw = await unwrapDek(password, slot1(rec)); }
+    catch (e) {
+      const s2 = slot2(rec);
+      if (!s2) throw e;
+      raw = await unwrapDek(password, s2); // шум не откроется — бросит, как неверный пароль
+      decoy = true;
+    }
+    await vault.open(raw, rec, decoy);
   },
-  /** Открывает базу готовым ключом (его отдаёт телефон после отпечатка). */
-  async open(raw, rec) {
+  /** Открывает сейф готовым ключом (его отдаёт телефон после отпечатка) — всегда настоящий. */
+  async open(raw, rec, decoy) {
     rec = rec || vaultRecord();
+    decoyMode = !!decoy;
+    const sl = decoyMode ? slot2(rec) : slot1(rec);
     const key = await importDek(raw);
-    const next = normalize(JSON.parse(utf8d.decode(await aesDec(key, unb64(rec.iv), unb64(rec.ct)))));
+    const next = normalize(JSON.parse(utf8d.decode(await aesDec(key, unb64(sl.iv), unb64(sl.ct)))));
     next.settings.lock = { enabled: true, enc: true, bio: !!next.settings.lock.bio, salt: '', hash: '' };
     state = next; dek = key; dekRaw = raw;
-    encHead = { salt: rec.salt, iter: rec.iter, wrapIv: rec.wrapIv, wrapped: rec.wrapped };
+    encHead = { salt: sl.salt, iter: sl.iter, wrapIv: sl.wrapIv, wrapped: sl.wrapped };
+    await files.open(aDb());
   },
   /** Включает шифрование: шифрует базу, чеки и черновик, открытую копию стирает. */
   async enable(password) {
@@ -3328,6 +3362,25 @@ const vault = {
   async changePassword(password) {
     encHead = await wrapDek(password, dekRaw);
     save(); await saveChain;
+  },
+  /** Настраивает сейф-обманку: отдельный ключ и данные кладутся во «слот 2». Вызывается из настоящего сейфа. */
+  async setupDecoy(password, seed) {
+    const rec = vaultRecord();
+    try { await unwrapDek(password, slot1(rec)); throw new Error('same'); } // совпал с настоящим — нельзя
+    catch (e) { if (e.message === 'same') throw e; }
+    const raw2 = rnd(32), head2 = await wrapDek(password, raw2), key2 = await importDek(raw2);
+    const en = await aesEnc(key2, utf8.encode(JSON.stringify(seed)));
+    const r = vaultRecord();
+    Object.assign(r, { salt2: head2.salt, iter2: head2.iter, wrapIv2: head2.wrapIv, wrapped2: head2.wrapped, iv2: b64(en.iv), ct2: b64(en.ct) });
+    localStorage.setItem(ENC_KEY, JSON.stringify(r));
+  },
+  /** Убирает обманку: во «слот 2» снова случайный шум, её хранилища стираются. */
+  async removeDecoy() {
+    const r = vaultRecord();
+    Object.assign(r, noiseSlot2());
+    localStorage.setItem(ENC_KEY, JSON.stringify(r));
+    [DRAFT_KEY + DECOY, SYNC_KEY + DECOY].forEach(k => localStorage.removeItem(k));
+    try { indexedDB.deleteDatabase(DB_NAME + DECOY); indexedDB.deleteDatabase(KV_NAME + DECOY); } catch (e) { /* не страшно */ }
   },
   /** Выключает шифрование. Данные карт при этом удаляются — без шифрования они не хранятся. */
   async disable() {
@@ -6165,7 +6218,8 @@ function showLock() {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
     if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d'].forEach(k => localStorage.removeItem(k));
+    try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
     try { if (bridge && bridge.autofillClear) bridge.autofillClear(); } catch (e2) { /* нет оболочки */ }
     await kv.clear();
     try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
@@ -6236,6 +6290,61 @@ function removePassword() {
 }
 
 function applySecure() { try { if (bridge && bridge.setSecure) bridge.setSecure(!!(dek && state.settings.secure)); } catch (e) { /* старая оболочка */ } }
+
+/* ---------- сейф-обманка ---------- */
+/** Правдоподобное начальное наполнение обманки: пара записей и операция, чтобы сейф не выглядел пустым. */
+function decoySeed() {
+  const d = defaults();
+  d.settings.decoy = false;
+  const mk = (name, user, pass, url) => ({ id: uid(), type: 'login', kind: '', name, user, pass, urls: url ? [url] : [], totp: '', note: '', folder: '', fav: false, fields: [], files: [], hist: [], created: todayStr(), changed: todayStr() });
+  d.logins = [mk('Почта', 'my.name@mail.ru', 'Qwerty-mail-7!', 'mail.ru'), mk('Магазин', 'my.name', 'Shop-pass-2024', 'ozon.ru')];
+  const acc = d.accounts[0].id, cat = (d.cats.find(c => c.type === 'expense') || d.cats[0]).id;
+  d.tx = [{ id: uid(), date: todayStr(), type: 'expense', amount: 54900, acc, toAcc: '', cat, title: '', note: '', tags: [], receipts: [] }];
+  return d;
+}
+function openDecoyForm() {
+  openSheet('Сейф-обманка', (body, close) => {
+    const p1 = el('input', { type: 'password', autocomplete: 'new-password' }), p2 = el('input', { type: 'password', autocomplete: 'new-password' });
+    const btn = el('button', { class: 'primary', style: 'width:100%' }, state.settings.decoy ? 'Задать заново' : 'Включить обманку');
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
+      e.preventDefault();
+      if (busy) return;
+      if (p1.value.length < 8) { toast('Пароль обманки — минимум 8 символов'); return; }
+      if (p1.value !== p2.value) { toast('Пароли не совпадают'); return; }
+      busy = true; btn.textContent = 'Готовлю…';
+      try {
+        if (await vault.check(p1.value)) { toast('Этот пароль уже открывает настоящий сейф — придумайте другой'); busy = false; btn.textContent = 'Включить обманку'; return; }
+        await vault.setupDecoy(p1.value, decoySeed());
+        state.settings.decoy = true; commit();
+        close(); toast('Готово. Введите этот пароль при входе — откроется сейф-обманка.');
+      } catch (e2) { busy = false; btn.textContent = 'Включить обманку'; toast(e2.message === 'same' ? 'Этот пароль уже открывает настоящий сейф' : 'Не получилось настроить'); }
+    } },
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Задайте ВТОРОЙ пароль — пароль-обманку. Если под давлением придётся открыть сейф, введите именно его: откроется отдельный, заранее подготовленный сейф, а настоящие данные останутся скрытыми. Настоящий пароль знаете только вы.'),
+    state.settings.decoy ? el('p', { class: 'warn', style: 'font-size:13px;margin-top:0' }, 'Обманка уже настроена. Новый пароль заменит старый, а то, что вы успели в неё добавить, удалится.') : null,
+    field('Пароль-обманка (от 8 символов)', p1), field('Ещё раз', p2), btn,
+    el('p', { class: 'muted', style: 'font-size:13px' }, 'Потом войдите этим паролем и добавьте в обманку пару правдоподобных записей, чтобы она выглядела настоящей.')));
+  });
+}
+function decoyBlock() {
+  const box = el('div', { style: 'border-top:1px solid var(--line);margin-top:12px;padding-top:12px' },
+    el('h2', { style: 'font-size:15px' }, '🫥 Скрытый сейф'));
+  if (!state.settings.decoy) {
+    box.appendChild(el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Второй пароль, который открывает отдельный сейф-обманку. На случай, когда телефон заставляют разблокировать: показываете обманку, настоящее остаётся скрытым.'));
+    box.appendChild(el('button', { onclick: openDecoyForm }, 'Настроить обманку'));
+  } else {
+    box.appendChild(el('p', { style: 'font-size:13px;margin-top:0' }, '✅ Обманка включена. При входе её пароль открывает отдельный сейф. Чтобы наполнить её — выйдите и войдите паролем-обманкой.'));
+    box.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { onclick: () => lockNow() }, '🔒 Выйти и проверить'),
+      el('button', { onclick: openDecoyForm }, 'Сменить пароль'),
+      el('button', { class: 'danger', onclick: async () => {
+        if (!confirm('Убрать сейф-обманку? Данные, добавленные в неё, удалятся. Настоящий сейф не пострадает.')) return;
+        await vault.removeDecoy(); state.settings.decoy = false; commit(); toast('Обманка убрана');
+      } }, 'Убрать' )));
+  }
+  box.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin-bottom:0' }, 'Защищает от «дай посмотреть телефон». Знающий эту функцию и имеющий доступ к файлам может заметить, что место под обманку есть у всех, но не узнать, настроена ли она и какой у неё пароль.'));
+  return box;
+}
 
 /* ---------- копии ---------- */
 async function exportBackup() {
@@ -6348,7 +6457,7 @@ screens.settings = view => {
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
-    if (bridge) {
+    if (bridge && !decoyMode) {
       const can = bioAvailable();
       const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => {
         if (cb.checked) { cb.checked = false; try { bridge.bioEnroll(b64(dekRaw)); } catch (e) { toast('Не удалось включить отпечаток'); } }
@@ -6359,8 +6468,9 @@ screens.settings = view => {
     } else sec.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Вход по отпечатку работает в приложении на телефоне.'));
     sec.appendChild(el('button', { class: 'item', style: 'margin-bottom:10px', onclick: openAutofill }, el('span', { class: 'ic' }, '⚡'), el('span', { class: 't' }, el('b', null, 'Автозаполнение паролей'), el('small', null, autofillLabel())), el('span', { class: 'muted' }, '›')));
     sec.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
-      el('button', { onclick: openPasswordForm }, 'Сменить пароль'), el('button', { class: 'danger', onclick: removePassword }, 'Убрать пароль'),
+      el('button', { onclick: openPasswordForm }, 'Сменить пароль'), decoyMode ? null : el('button', { class: 'danger', onclick: removePassword }, 'Убрать пароль'),
       el('button', { onclick: () => lockNow() }, 'Заблокировать сейчас')));
+    if (!decoyMode) sec.appendChild(decoyBlock());
   }
   view.appendChild(sec);
 
@@ -6412,7 +6522,7 @@ const kv = {
     if (kv.db) return Promise.resolve();
     return new Promise(res => {
       try {
-        const r = indexedDB.open(KV_NAME, 1);
+        const r = indexedDB.open(aKv(), 1);
         r.onupgradeneeded = () => r.result.createObjectStore('kv');
         r.onsuccess = () => { kv.db = r.result; res(); };
         r.onerror = () => res();
@@ -6570,7 +6680,7 @@ let syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
 let syncBusy = false, syncTimer = 0, syncSeq = 0, syncApplying = false, syncLive = false;
 function syncStore() {
   try {
-    const r = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+    const r = JSON.parse(localStorage.getItem(aSync()) || 'null');
     return r && typeof r === 'object' ? r : null;
   } catch (e) { return null; }
 }
@@ -6578,12 +6688,12 @@ function syncSaveMeta() {
   const r = syncStore();
   if (!r) return;
   r.meta = syncMeta;
-  try { localStorage.setItem(SYNC_KEY, JSON.stringify(r)); } catch (e) { /* не страшно */ }
+  try { localStorage.setItem(aSync(), JSON.stringify(r)); } catch (e) { /* не страшно */ }
 }
 async function syncSaveCfg(cfg) {
   const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
   syncCfg = cfg;
-  localStorage.setItem(SYNC_KEY, JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: syncMeta }));
+  localStorage.setItem(aSync(), JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: syncMeta }));
 }
 /** Вызывается после входа: читает настройки облака и запускает первую синхронизацию. */
 async function syncInit() {
@@ -6784,7 +6894,7 @@ async function syncDisconnect() {
   clearTimeout(syncTimer);
   syncCfg = null;
   syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
-  try { localStorage.removeItem(SYNC_KEY); } catch (e) { /* не страшно */ }
+  try { localStorage.removeItem(aSync()); } catch (e) { /* не страшно */ }
   await kv.clear();
 }
 
@@ -7112,6 +7222,7 @@ screens.about = view => {
     li('🧱', 'Шифрование', 'AES-256-GCM; ключ базы случайный и закрыт мастер-паролем через PBKDF2-SHA256 (250 000 итераций)'),
     li('🙈', 'Мастер-пароль', 'нигде не хранится и никуда не передаётся. Восстановить его нельзя — запишите его на бумаге и храните в надёжном месте'),
     li('👆', 'Отпечаток', 'ключ базы лежит в защищённом хранилище телефона и выдаётся только после отпечатка'),
+    li('🫥', 'Скрытый сейф', 'второй пароль-обманка открывает отдельный подставной сейф — на случай, когда телефон заставляют разблокировать'),
     li('⏱️', 'Автоблокировка', 'база закрывается в фоне; буфер обмена очищается после копирования пароля; снимки экрана можно запретить'),
     li('🌐', 'Сеть', 'приложение обращается только к вашему облаку и, по вашей кнопке, к базе утечек Have I Been Pwned (туда уходят 5 символов хеша, не пароль)'));
   sec('Если что-то случилось',
@@ -7660,8 +7771,8 @@ screens.profiles = view => {
     p.id && p.id !== PID ? el('button', { class: 'small ghost', 'aria-label': 'Удалить профиль', onclick: () => {
       if (!confirm('Удалить профиль «' + p.name + '» со всеми его данными? Отменить будет нельзя.')) return;
       const k = keysOf(p.id);
-      [k.key, k.enc, k.draft, k.sync].forEach(x => localStorage.removeItem(x));
-      try { indexedDB.deleteDatabase(k.db); indexedDB.deleteDatabase(k.kv); } catch (e) { /* не страшно */ }
+      [k.key, k.enc, k.draft, k.sync, k.draft + '~d', k.sync + '~d'].forEach(x => localStorage.removeItem(x));
+      try { indexedDB.deleteDatabase(k.db); indexedDB.deleteDatabase(k.kv); indexedDB.deleteDatabase(k.db + '~d'); indexedDB.deleteDatabase(k.kv + '~d'); } catch (e) { /* не страшно */ }
       profs.list = profs.list.filter(x => x.id !== p.id); saveProfiles(); render();
     } }, '✕') : null)));
   view.appendChild(c);

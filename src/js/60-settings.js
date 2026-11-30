@@ -63,7 +63,8 @@ function showLock() {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
     if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d'].forEach(k => localStorage.removeItem(k));
+    try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
     try { if (bridge && bridge.autofillClear) bridge.autofillClear(); } catch (e2) { /* нет оболочки */ }
     await kv.clear();
     try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
@@ -134,6 +135,61 @@ function removePassword() {
 }
 
 function applySecure() { try { if (bridge && bridge.setSecure) bridge.setSecure(!!(dek && state.settings.secure)); } catch (e) { /* старая оболочка */ } }
+
+/* ---------- сейф-обманка ---------- */
+/** Правдоподобное начальное наполнение обманки: пара записей и операция, чтобы сейф не выглядел пустым. */
+function decoySeed() {
+  const d = defaults();
+  d.settings.decoy = false;
+  const mk = (name, user, pass, url) => ({ id: uid(), type: 'login', kind: '', name, user, pass, urls: url ? [url] : [], totp: '', note: '', folder: '', fav: false, fields: [], files: [], hist: [], created: todayStr(), changed: todayStr() });
+  d.logins = [mk('Почта', 'my.name@mail.ru', 'Qwerty-mail-7!', 'mail.ru'), mk('Магазин', 'my.name', 'Shop-pass-2024', 'ozon.ru')];
+  const acc = d.accounts[0].id, cat = (d.cats.find(c => c.type === 'expense') || d.cats[0]).id;
+  d.tx = [{ id: uid(), date: todayStr(), type: 'expense', amount: 54900, acc, toAcc: '', cat, title: '', note: '', tags: [], receipts: [] }];
+  return d;
+}
+function openDecoyForm() {
+  openSheet('Сейф-обманка', (body, close) => {
+    const p1 = el('input', { type: 'password', autocomplete: 'new-password' }), p2 = el('input', { type: 'password', autocomplete: 'new-password' });
+    const btn = el('button', { class: 'primary', style: 'width:100%' }, state.settings.decoy ? 'Задать заново' : 'Включить обманку');
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
+      e.preventDefault();
+      if (busy) return;
+      if (p1.value.length < 8) { toast('Пароль обманки — минимум 8 символов'); return; }
+      if (p1.value !== p2.value) { toast('Пароли не совпадают'); return; }
+      busy = true; btn.textContent = 'Готовлю…';
+      try {
+        if (await vault.check(p1.value)) { toast('Этот пароль уже открывает настоящий сейф — придумайте другой'); busy = false; btn.textContent = 'Включить обманку'; return; }
+        await vault.setupDecoy(p1.value, decoySeed());
+        state.settings.decoy = true; commit();
+        close(); toast('Готово. Введите этот пароль при входе — откроется сейф-обманка.');
+      } catch (e2) { busy = false; btn.textContent = 'Включить обманку'; toast(e2.message === 'same' ? 'Этот пароль уже открывает настоящий сейф' : 'Не получилось настроить'); }
+    } },
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Задайте ВТОРОЙ пароль — пароль-обманку. Если под давлением придётся открыть сейф, введите именно его: откроется отдельный, заранее подготовленный сейф, а настоящие данные останутся скрытыми. Настоящий пароль знаете только вы.'),
+    state.settings.decoy ? el('p', { class: 'warn', style: 'font-size:13px;margin-top:0' }, 'Обманка уже настроена. Новый пароль заменит старый, а то, что вы успели в неё добавить, удалится.') : null,
+    field('Пароль-обманка (от 8 символов)', p1), field('Ещё раз', p2), btn,
+    el('p', { class: 'muted', style: 'font-size:13px' }, 'Потом войдите этим паролем и добавьте в обманку пару правдоподобных записей, чтобы она выглядела настоящей.')));
+  });
+}
+function decoyBlock() {
+  const box = el('div', { style: 'border-top:1px solid var(--line);margin-top:12px;padding-top:12px' },
+    el('h2', { style: 'font-size:15px' }, '🫥 Скрытый сейф'));
+  if (!state.settings.decoy) {
+    box.appendChild(el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Второй пароль, который открывает отдельный сейф-обманку. На случай, когда телефон заставляют разблокировать: показываете обманку, настоящее остаётся скрытым.'));
+    box.appendChild(el('button', { onclick: openDecoyForm }, 'Настроить обманку'));
+  } else {
+    box.appendChild(el('p', { style: 'font-size:13px;margin-top:0' }, '✅ Обманка включена. При входе её пароль открывает отдельный сейф. Чтобы наполнить её — выйдите и войдите паролем-обманкой.'));
+    box.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { onclick: () => lockNow() }, '🔒 Выйти и проверить'),
+      el('button', { onclick: openDecoyForm }, 'Сменить пароль'),
+      el('button', { class: 'danger', onclick: async () => {
+        if (!confirm('Убрать сейф-обманку? Данные, добавленные в неё, удалятся. Настоящий сейф не пострадает.')) return;
+        await vault.removeDecoy(); state.settings.decoy = false; commit(); toast('Обманка убрана');
+      } }, 'Убрать' )));
+  }
+  box.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin-bottom:0' }, 'Защищает от «дай посмотреть телефон». Знающий эту функцию и имеющий доступ к файлам может заметить, что место под обманку есть у всех, но не узнать, настроена ли она и какой у неё пароль.'));
+  return box;
+}
 
 /* ---------- копии ---------- */
 async function exportBackup() {
@@ -246,7 +302,7 @@ screens.settings = view => {
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
-    if (bridge) {
+    if (bridge && !decoyMode) {
       const can = bioAvailable();
       const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => {
         if (cb.checked) { cb.checked = false; try { bridge.bioEnroll(b64(dekRaw)); } catch (e) { toast('Не удалось включить отпечаток'); } }
@@ -257,8 +313,9 @@ screens.settings = view => {
     } else sec.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Вход по отпечатку работает в приложении на телефоне.'));
     sec.appendChild(el('button', { class: 'item', style: 'margin-bottom:10px', onclick: openAutofill }, el('span', { class: 'ic' }, '⚡'), el('span', { class: 't' }, el('b', null, 'Автозаполнение паролей'), el('small', null, autofillLabel())), el('span', { class: 'muted' }, '›')));
     sec.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
-      el('button', { onclick: openPasswordForm }, 'Сменить пароль'), el('button', { class: 'danger', onclick: removePassword }, 'Убрать пароль'),
+      el('button', { onclick: openPasswordForm }, 'Сменить пароль'), decoyMode ? null : el('button', { class: 'danger', onclick: removePassword }, 'Убрать пароль'),
       el('button', { onclick: () => lockNow() }, 'Заблокировать сейчас')));
+    if (!decoyMode) sec.appendChild(decoyBlock());
   }
   view.appendChild(sec);
 

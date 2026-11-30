@@ -36,7 +36,7 @@ const kv = {
     if (kv.db) return Promise.resolve();
     return new Promise(res => {
       try {
-        const r = indexedDB.open(KV_NAME, 1);
+        const r = indexedDB.open(aKv(), 1);
         r.onupgradeneeded = () => r.result.createObjectStore('kv');
         r.onsuccess = () => { kv.db = r.result; res(); };
         r.onerror = () => res();
@@ -194,7 +194,7 @@ let syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
 let syncBusy = false, syncTimer = 0, syncSeq = 0, syncApplying = false, syncLive = false;
 function syncStore() {
   try {
-    const r = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+    const r = JSON.parse(localStorage.getItem(aSync()) || 'null');
     return r && typeof r === 'object' ? r : null;
   } catch (e) { return null; }
 }
@@ -202,12 +202,12 @@ function syncSaveMeta() {
   const r = syncStore();
   if (!r) return;
   r.meta = syncMeta;
-  try { localStorage.setItem(SYNC_KEY, JSON.stringify(r)); } catch (e) { /* не страшно */ }
+  try { localStorage.setItem(aSync(), JSON.stringify(r)); } catch (e) { /* не страшно */ }
 }
 async function syncSaveCfg(cfg) {
   const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
   syncCfg = cfg;
-  localStorage.setItem(SYNC_KEY, JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: syncMeta }));
+  localStorage.setItem(aSync(), JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: syncMeta }));
 }
 /** Вызывается после входа: читает настройки облака и запускает первую синхронизацию. */
 async function syncInit() {
@@ -408,7 +408,7 @@ async function syncDisconnect() {
   clearTimeout(syncTimer);
   syncCfg = null;
   syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
-  try { localStorage.removeItem(SYNC_KEY); } catch (e) { /* не страшно */ }
+  try { localStorage.removeItem(aSync()); } catch (e) { /* не страшно */ }
   await kv.clear();
 }
 

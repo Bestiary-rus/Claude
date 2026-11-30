@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -156,7 +156,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -201,6 +201,7 @@ function normalize(d) {
     s.home.forEach(h => { if (h && HOME_SECTIONS[h.id] && !seen[h.id]) { seen[h.id] = 1; list.push({ id: h.id, on: h.on !== false }); } });
     out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
   }
+  if (s.decoy) out.settings.decoy = true;
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
@@ -407,10 +408,13 @@ let saveChain = Promise.resolve();
 /** Сохраняет базу. С паролем — только в зашифрованном виде. */
 function save() {
   if (dek) {
-    const json = JSON.stringify(state), head = encHead, key = dek, meta = { theme: state.settings.theme, bio: state.settings.lock.bio };
+    const json = JSON.stringify(state), head = encHead, key = dek, decoy = decoyMode, meta = { theme: state.settings.theme, bio: state.settings.lock.bio };
     saveChain = saveChain.then(async () => {
       const e = await aesEnc(key, utf8.encode(json));
-      localStorage.setItem(ENC_KEY, JSON.stringify(Object.assign({ v: 1 }, head, { iv: b64(e.iv), ct: b64(e.ct), meta })));
+      const rec = vaultRecord() || {}; // второй слот не трогаем — пишем только свой
+      if (decoy) Object.assign(rec, { salt2: head.salt, iter2: head.iter, wrapIv2: head.wrapIv, wrapped2: head.wrapped, iv2: b64(e.iv), ct2: b64(e.ct) });
+      else { Object.assign(rec, { v: 1, salt: head.salt, iter: head.iter, wrapIv: head.wrapIv, wrapped: head.wrapped, iv: b64(e.iv), ct: b64(e.ct), meta }); if (!rec.salt2) Object.assign(rec, noiseSlot2()); }
+      localStorage.setItem(ENC_KEY, JSON.stringify(rec));
       storeOk = true;
     }).catch(() => { storeOk = false; });
     if (typeof syncTouch === 'function') syncTouch();
@@ -492,13 +496,16 @@ function parseAmount(str, allowNeg) {
 
 /* ---------- чеки (фото хранятся отдельно, в IndexedDB) ---------- */
 const files = {
-  db: null,
-  open() {
+  db: null, name: '',
+  open(name) {
+    name = name || DB_NAME;
+    if (files.db && files.name === name) return Promise.resolve();
+    if (files.db) { try { files.db.close(); } catch (e) { /* и так закрыта */ } files.db = null; }
     return new Promise(res => {
       try {
-        const r = indexedDB.open(DB_NAME, 1);
+        const r = indexedDB.open(name, 1);
         r.onupgradeneeded = () => r.result.createObjectStore('receipts');
-        r.onsuccess = () => { files.db = r.result; res(); };
+        r.onsuccess = () => { files.db = r.result; files.name = name; res(); };
         r.onerror = () => res();
       } catch (e) { res(); }
     });
@@ -625,7 +632,7 @@ let draftCache = null;
 async function loadDraftStore() {
   draftCache = null;
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    const d = JSON.parse(localStorage.getItem(aDraft()) || 'null');
     if (d && d.enc) { if (dek) draftCache = JSON.parse(utf8d.decode(await aesDec(dek, unb64(d.iv), unb64(d.ct)))); }
     else if (d && !dek) draftCache = d;
   } catch (e) { draftCache = null; }
@@ -641,13 +648,13 @@ function saveDraft(f) {
   draftCache = clone(f);
   const json = JSON.stringify(draftCache), seq = ++draftSeq;
   try {
-    if (!dek) { localStorage.setItem(DRAFT_KEY, json); return; }
+    if (!dek) { localStorage.setItem(aDraft(), json); return; }
     aesEnc(dek, utf8.encode(json)).then(e => {
-      if (seq === draftSeq) localStorage.setItem(DRAFT_KEY, JSON.stringify({ enc: 1, iv: b64(e.iv), ct: b64(e.ct) }));
+      if (seq === draftSeq) localStorage.setItem(aDraft(), JSON.stringify({ enc: 1, iv: b64(e.iv), ct: b64(e.ct) }));
     }).catch(() => { /* не страшно */ });
   } catch (e) { /* не страшно */ }
 }
-function clearDraft() { draftCache = null; draftSeq++; try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
+function clearDraft() { draftCache = null; draftSeq++; try { localStorage.removeItem(aDraft()); } catch (e) { /* не страшно */ } }
 
 /* ---------- SHA-256: нужен только чтобы открыть замок старой версии ---------- */
 function sha256(bytes) {
