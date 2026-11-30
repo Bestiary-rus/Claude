@@ -213,3 +213,6 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .nochip{background:var(--exp-soft)!important;border-color:transparent!important}
 .tagchip{font-size:13px;padding:3px 9px;color:var(--muted)}
 .fsect{margin:18px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0 0 8px}
+.crumbs button{padding:4px 6px}
+.crumbs button.here{color:var(--text);font-weight:700}

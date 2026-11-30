@@ -23,6 +23,37 @@ screens.more = view => {
 };
 
 /* ---------- счета ---------- */
+/** Удаляет счёт. Его операции уходят в корзину на 30 дней, планы по нему убираются. true — удалён. */
+function deleteAccount(a) {
+  if (state.accounts.length < 2) { toast('Это единственный счёт — сначала добавьте другой, потом удалите этот'); return false; }
+  const of = t => t.acc === a.id || t.toAcc === a.id;
+  const ops = state.tx.filter(of), plans = state.plans.filter(of);
+  const what = [ops.length ? 'операций: ' + ops.length + ' (30 дней пролежат в корзине)' : '', plans.length ? 'запланированных: ' + plans.length : ''].filter(Boolean).join(', ');
+  if (!confirm('Удалить счёт «' + a.name + '»?' + (what ? ' Вместе с ним удалятся ' + what + '. Если счёт просто больше не нужен, а историю жалко — лучше скройте его в «Изменить».' : ''))) return false;
+  const t = todayStr();
+  ops.forEach(o => state.trash.push(Object.assign({}, o, { deletedAt: t })));
+  state.tx = state.tx.filter(o => !of(o));
+  state.plans = state.plans.filter(o => !of(o));
+  state.accounts = state.accounts.filter(x => x.id !== a.id);
+  const rest = activeAccounts()[0] || state.accounts[0];
+  rest.archived = false;
+  state.subs.concat(state.loans).forEach(x => { if (x.acc === a.id) x.acc = rest.id; });
+  state.cards.forEach(c => { if (c.acc === a.id) c.acc = ''; });
+  if (flt.acc === a.id) flt.acc = '';
+  commit(); toast('Счёт «' + a.name + '» удалён');
+  return true;
+}
+/** Меню счёта на главном экране. */
+function accountMenu(a) {
+  openSheet(a.icon + ' ' + a.name, (body, close) => {
+    const item = (ic, t, s, fn, cls) => el('button', { class: 'item', onclick: () => { close(); fn(); } }, el('span', { class: 'ic' }, ic), el('span', { class: 't' }, el('b', { class: cls || '' }, t), el('small', null, s)));
+    body.appendChild(el('div', null,
+      item('📋', 'Операции по счёту', 'Что приходило и уходило', () => openTxWith({ acc: a.id })),
+      item('＋', 'Новая операция', 'Расход, доход или перевод с этого счёта', () => openTxForm({ preset: { acc: a.id } })),
+      item('✎', 'Изменить', 'Название, значок, валюта, начальный остаток, скрыть', () => openAccountForm(a)),
+      item('🗑️', 'Удалить счёт', state.accounts.length < 2 ? 'Это единственный счёт' : 'Если он вам не нужен', () => deleteAccount(a), 'exp')));
+  });
+}
 function openAccountForm(a) {
   const f = a ? clone(a) : { name: '', icon: ACC_ICONS.card, type: 'card', initial: 0, archived: false, cur: '' };
   let iconTouched = !!a;
@@ -48,12 +79,7 @@ function openAccountForm(a) {
     el('p', { class: 'muted', style: 'font-size:13px;margin-top:-6px' }, 'Для кредитки с долгом введите число с минусом, например -15000.'),
     a ? el('label', { class: 'row', style: 'margin-bottom:12px' }, arch, 'Скрыть счёт (закрыт или не используется)') : null,
     el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
-      a ? el('button', { class: 'danger', type: 'button', onclick: () => {
-        if (state.accounts.length < 2) { toast('Это единственный счёт — его удалить нельзя'); return; }
-        const used = state.tx.some(t => t.acc === a.id || t.toAcc === a.id) || state.plans.some(t => t.acc === a.id || t.toAcc === a.id);
-        if (used) { toast('По счёту есть операции. Его можно скрыть галочкой выше.'); return; }
-        if (confirm('Удалить счёт «' + a.name + '»?')) { state.accounts = state.accounts.filter(x => x.id !== a.id); close(); commit(); }
-      } }, 'Удалить') : null)));
+      a ? el('button', { class: 'danger', type: 'button', onclick: () => { if (deleteAccount(a)) close(); } }, 'Удалить') : null)));
   });
 }
 screens.accounts = view => {

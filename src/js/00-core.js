@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -78,6 +78,8 @@ const LOCK_OPTS = { 1: 'Через минуту', 5: 'Через 5 минут', 
 const CONTACT_KINDS = { phone: ['📞', 'Телефон'], email: ['✉️', 'Почта'], tg: ['✈️', 'Telegram'], wa: ['💬', 'WhatsApp'], vk: ['🅥', 'ВКонтакте'], ig: ['📷', 'Instagram'], web: ['🌐', 'Сайт'], addr: ['📍', 'Адрес'], other: ['🔗', 'Другое'] };
 const MEET_KINDS = { meet: ['🤝', 'Встреча'], call: ['📞', 'Звонок'], msg: ['💬', 'Переписка'], gift: ['🎁', 'Подарок'], note: ['📝', 'Заметка'] };
 const EVERY_OPTS = { 0: 'Не напоминать', 7: 'Раз в неделю', 14: 'Раз в 2 недели', 30: 'Раз в месяц', 90: 'Раз в 3 месяца', 180: 'Раз в полгода', 365: 'Раз в год' };
+/** Путь папки: «Работа/Почта». Убирает лишние пробелы и пустые части, не глубже 5 уровней. */
+const cleanPath = s => String(s == null ? '' : s).split('/').map(x => x.trim().slice(0, 40)).filter(Boolean).slice(0, 5).join('/');
 const REC_TYPES = { login: ['🔑', 'Логин'], note: ['📝', 'Заметка'], doc: ['🪪', 'Документ'], wifi: ['📶', 'Wi‑Fi'], key: ['🗝️', 'Ключ'] };
 const LOG_KINDS = { open: ['🔓', 'Вход по паролю'], bio: ['👆', 'Вход по отпечатку'], fail: ['⛔', 'Неверный пароль'], pw: ['🔐', 'Сменён мастер-пароль'], cloud: ['☁️', 'Подключено облако'],
   adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия в файл'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
@@ -171,7 +173,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], people: [], peopleTrash: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
@@ -184,7 +186,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], people: [], peopleTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -338,13 +340,15 @@ function normalize(d) {
   const login = x => {
     const name = S(x && x.name, 80).trim(); if (!name) return null;
     return { id: ID(x.id), type: REC_TYPES[x.type] ? x.type : 'login', kind: S(x.kind, 40).trim(), name, user: S(x.user, 200), pass: S(x.pass, 1000),
-      urls: A(x.urls).map(u => S(u, 500).trim()).filter(Boolean).slice(0, 10), totp: S(x.totp, 500).trim(), note: S(x.note, 5000), folder: S(x.folder, 40).trim(), fav: !!x.fav,
+      urls: A(x.urls).map(u => S(u, 500).trim()).filter(Boolean).slice(0, 10), totp: S(x.totp, 500).trim(), note: S(x.note, 5000), folder: cleanPath(x.folder), fav: !!x.fav,
       fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000), hid: !!(f && f.hid) })).filter(f => f.k || f.v),
       files: A(x.files).slice(0, 10).map(f => ({ id: S(f && f.id, 40).replace(/[^\w-]/g, ''), name: S(f && f.name, 120).trim() || 'файл', size: Math.max(0, I(f && f.size)), mime: S(f && f.mime, 80) })).filter(f => f.id),
       hist: A(x.hist).slice(-10).map(h => ({ p: S(h && h.p, 1000), d: D(h && h.d) || todayStr() })).filter(h => h.p),
       created: D(x.created) || todayStr(), changed: D(x.changed) || D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
   };
   A(d.logins).forEach(x => { const r = login(x); if (r) out.logins.push(r); });
+  const seenF = {};
+  A(d.pwFolders).slice(0, 300).forEach(x => { const name = cleanPath(x && x.name); if (name && !seenF[name]) { seenF[name] = 1; out.pwFolders.push({ id: ID(x.id), name }); } });
   A(d.pwTrash).slice(-200).forEach(x => { const r = login(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.pwTrash.push(r); } });
   A(d.log).slice(-300).forEach(x => { const t = Number(x && x.t); if (t > 0 && isFinite(t) && LOG_KINDS[x.kind]) out.log.push({ id: ID(x.id), t, dev: S(x.dev, 40), d: S(x.d, 12).replace(/[^\w]/g, ''), kind: x.kind, n: Math.max(0, I(x.n)) }); });
   out.log.sort((a, b) => a.t - b.t);

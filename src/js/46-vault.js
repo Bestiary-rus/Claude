@@ -204,7 +204,76 @@ function showQr(text, title, hint) {
 const wifiQr = x => { const e = s => String(s).replace(/([\;,:"])/g, '\\$1'); return 'WIFI:T:' + (x.pass ? 'WPA' : 'nopass') + ';S:' + e(x.user || x.name) + ';' + (x.pass ? 'P:' + e(x.pass) + ';' : '') + ';'; };
 
 /* ----- список ----- */
-let vq = '', vfilter = 'all';
+let vq = '', vfilter = 'tree', vpath = '';
+/* Папки и подпапки. Путь хранится строкой «Работа/Почта»; пустые папки — в state.pwFolders. */
+const folderName = p => p.slice(p.lastIndexOf('/') + 1);
+const folderParent = p => p.indexOf('/') < 0 ? '' : p.slice(0, p.lastIndexOf('/'));
+const inFolder = (f, p) => f === p || f.slice(0, p.length + 1) === p + '/';
+function allFolders() {
+  const set = {};
+  state.pwFolders.map(f => f.name).concat(state.logins.map(x => x.folder)).forEach(f => { for (; f; f = folderParent(f)) set[f] = 1; });
+  return Object.keys(set).sort((a, b) => a.localeCompare(b, 'ru'));
+}
+const folderLabel = p => p.split('/').join(' › ');
+function addFolder(path) {
+  path = cleanPath(path);
+  if (path && !state.pwFolders.some(f => f.name === path)) state.pwFolders.push({ id: uid(), name: path });
+  return path;
+}
+/** Переносит папку со всем содержимым: и подпапки, и записи. to === null — папка удаляется, содержимое поднимается на уровень выше. */
+function moveFolder(from, to) {
+  const dest = to === null ? folderParent(from) : to, map = f => cleanPath(dest + f.slice(from.length));
+  state.logins.concat(state.pwTrash).forEach(x => { if (inFolder(x.folder, from)) { x.folder = map(x.folder); touch(x); } });
+  const seen = {};
+  state.pwFolders = state.pwFolders.map(f => inFolder(f.name, from) ? { id: f.id, name: map(f.name) } : f).filter(f => f.name && !seen[f.name] && (seen[f.name] = 1));
+  if (to !== null) addFolder(to);
+  if (inFolder(vpath, from)) vpath = map(vpath);
+}
+function newFolder(parent, onDone) {
+  openSheet('Новая папка', (body, close) => {
+    const name = el('input', { maxLength: 40, placeholder: 'Например: Работа, Банки, Игры', autocomplete: 'off' }), f = { parent };
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const n = name.value.replace(/\//g, ' ').trim();
+      if (!n) { toast('Назовите папку'); return; }
+      const path = cleanPath((f.parent ? f.parent + '/' : '') + n);
+      if (path.split('/').length < (f.parent ? f.parent.split('/').length + 1 : 1)) { toast('Глубже пяти уровней папку не вложить'); return; }
+      if (allFolders().indexOf(path) >= 0) { toast('Такая папка уже есть'); return; }
+      addFolder(path); close(); commit();
+      if (onDone) onDone(path);
+    } }, field('Название', name),
+    field('Где создать', selectOf([['', '📁 В корне — рядом с остальными']].concat(allFolders().filter(p => p.split('/').length < 5).map(p => [p, 'Внутри «' + folderLabel(p) + '»'])), f.parent, v => { f.parent = v; })),
+    el('button', { class: 'primary', style: 'width:100%' }, 'Создать')));
+    setTimeout(() => name.focus(), 50);
+  });
+}
+function folderMenu(path) {
+  openSheet('📁 ' + folderLabel(path), (body, close) => {
+    const name = el('input', { maxLength: 40, value: folderName(path), autocomplete: 'off' }), f = { parent: folderParent(path) };
+    const n = state.logins.filter(x => inFolder(x.folder, path)).length, subs = allFolders().filter(p => p !== path && inFolder(p, path)).length;
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const nm = name.value.replace(/\//g, ' ').trim();
+      if (!nm) { toast('Назовите папку'); return; }
+      const to = cleanPath((f.parent ? f.parent + '/' : '') + nm);
+      if (to === path) { close(); return; }
+      if (allFolders().indexOf(to) >= 0) { toast('Папка «' + folderLabel(to) + '» уже есть'); return; }
+      moveFolder(path, to); close(); commit(); toast('Готово');
+    } }, field('Название', name),
+    field('Находится', selectOf([['', '📁 В корне']].concat(allFolders().filter(p => !inFolder(p, path) && p.split('/').length < 5).map(p => [p, 'Внутри «' + folderLabel(p) + '»'])), f.parent, v => { f.parent = v; })),
+    el('div', { class: 'row', style: 'flex-wrap:wrap' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      el('button', { type: 'button', onclick: () => { close(); newFolder(path); } }, '＋ Подпапка'),
+      el('button', { type: 'button', class: 'danger', onclick: () => {
+        if (!confirm('Удалить папку «' + folderName(path) + '»?' + (n || subs ? ' Записи (' + n + ') и подпапки (' + subs + ') не удалятся — они поднимутся на уровень выше.' : ''))) return;
+        moveFolder(path, null); close(); commit();
+      } }, 'Удалить')),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'Записей внутри: ' + n + (subs ? ', подпапок: ' + subs : '') + '. Чтобы переложить запись в другую папку, откройте её и нажмите «Изменить».')));
+  });
+}
+function newLogin() {
+  if (!dek) { toast('Сначала поставьте мастер-пароль — без него пароли не хранятся'); if (subtle) openPasswordForm(); return; }
+  openLoginForm();
+}
 const appOf = u => /^androidapp:\/\//i.test(u) ? u.replace(/^androidapp:\/\//i, '') : '';
 function loginSub(x) {
   if (x.type === 'note') return 'Защищённая заметка';
@@ -235,32 +304,60 @@ screens.vault = view => {
   const t = todayStr(), soon = state.logins.map(x => ({ x, d: recExpiry(x) })).filter(o => o.d && daysBetween(t, o.d) <= 60).sort((a, b) => a.d < b.d ? -1 : 1);
   soon.forEach(o => view.appendChild(el('button', { class: 'banner' + (o.d < t ? ' bad' : ''), style: 'width:100%;text-align:left', onclick: () => showLogin(o.x) },
     el('div', { class: 'grow' }, el('b', null, (o.d < t ? '⛔ Срок истёк: ' : '⏰ Скоро истекает: ') + o.x.name), el('div', null, 'Действует до ' + fmtDate(o.d, true))))));
+  view.appendChild(el('div', { class: 'row', style: 'margin-bottom:10px' },
+    el('button', { class: 'primary grow', onclick: newLogin }, '＋ Новая запись'),
+    el('button', { onclick: () => newFolder(vfilter === 'tree' ? vpath : '') }, '📁 Новая папка')));
+  const folders = allFolders();
+  if (vpath && folders.indexOf(vpath) < 0) vpath = '';
   const list = el('div');
+  const rowOf = x => el('div', { class: 'item' },
+    el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+      el('span', { class: 't' }, el('b', null, (x.fav ? '⭐ ' : '') + x.name + (x.files.length ? ' 📎' : '')), el('small', null, loginSub(x) + (x.folder && (vfilter !== 'tree' || vq.trim()) ? ' · 📁 ' + folderLabel(x.folder) : '')))),
+    x.type === 'login' && x.user ? el('button', { class: 'small ghost', 'aria-label': 'Скопировать логин', title: 'Скопировать логин', onclick: () => copySecret(x.user, 'Логин') }, '👤') : null,
+    x.type === 'wifi' ? el('button', { class: 'small', 'aria-label': 'Показать QR-код сети', title: 'QR-код для подключения', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦') : null,
+    (x.type === 'login' || x.type === 'wifi') && x.pass ? el('button', { class: 'small', 'aria-label': 'Скопировать пароль', title: 'Скопировать пароль', onclick: () => copySecret(x.pass, 'Пароль') }, '📋') : null);
+  const byName = (a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name, 'ru');
   const draw = () => {
     list.textContent = '';
-    const q = vq.trim().toLowerCase();
+    const q = vq.trim().toLowerCase(), tree = vfilter === 'tree' && !q;
+    if (tree) { // как в проводнике: путь, подпапки, потом записи этой папки
+      if (vpath) {
+        const crumbs = el('div', { class: 'crumbs' }, el('button', { class: 'small ghost', onclick: () => { vpath = ''; draw(); } }, '📁 Все папки'));
+        vpath.split('/').forEach((n, i, arr) => { const p = arr.slice(0, i + 1).join('/'); crumbs.appendChild(el('span', { class: 'muted' }, '›')); crumbs.appendChild(el('button', { class: 'small ghost' + (p === vpath ? ' here' : ''), onclick: () => { vpath = p; draw(); } }, n)); });
+        list.appendChild(crumbs);
+      }
+      const subs = folders.filter(p => folderParent(p) === vpath), here = state.logins.filter(x => x.folder === vpath).sort(byName);
+      if (subs.length) {
+        const c = el('div', { class: 'card' });
+        subs.forEach(p => { const n = state.logins.filter(x => inFolder(x.folder, p)).length, k = folders.filter(o => folderParent(o) === p).length;
+          c.appendChild(el('div', { class: 'item' }, el('button', { class: 'rowbtn', onclick: () => { vpath = p; draw(); window.scrollTo(0, 0); } }, el('span', { class: 'ic' }, '📁'),
+            el('span', { class: 't' }, el('b', null, folderName(p)), el('small', null, 'Записей: ' + n + (k ? ' · подпапок: ' + k : '')))),
+            el('button', { class: 'small ghost', 'aria-label': 'Переименовать, переместить или удалить папку', title: 'Переименовать, переместить, удалить', onclick: () => folderMenu(p) }, '⋯'))); });
+        list.appendChild(c);
+      }
+      if (here.length) {
+        if (subs.length || vpath) list.appendChild(el('div', { class: 'lbl', style: 'margin:4px 2px 6px' }, vpath ? 'В этой папке' : 'Без папки'));
+        const c = el('div', { class: 'card' });
+        here.forEach(x => c.appendChild(rowOf(x)));
+        list.appendChild(c);
+      } else if (vpath) list.appendChild(el('div', { class: 'card empty' }, subs.length ? 'В самой папке записей нет — они в подпапках.' : 'В этой папке пока пусто. Нажмите «＋ Новая запись» — она сразу попадёт сюда.'));
+      else if (!state.logins.length) list.appendChild(el('div', { class: 'card empty' }, 'Здесь будут ваши логины, пароли, документы и заметки. Нажмите «＋ Новая запись», чтобы добавить первую, или перенесите всё разом из Bitwarden, Chrome или другого менеджера — кнопка ⋯ вверху.'));
+      return;
+    }
     const items = state.logins.filter(x => {
       if (vfilter === 'fav' && !x.fav) return false;
       if (vfilter[0] === ':' && x.type !== vfilter.slice(1)) return false;
-      if (vfilter[0] === '/' && x.folder !== vfilter.slice(1)) return false;
       return !q || [x.name, x.user, x.folder, x.kind, x.urls.join(' '), x.type === 'login' ? x.note : ''].join(' ').toLowerCase().indexOf(q) >= 0;
-    }).sort((a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name, 'ru'));
-    if (!state.logins.length) { list.appendChild(el('div', { class: 'card empty' }, 'Здесь будут ваши логины, пароли, документы и заметки. Нажмите ＋ внизу, чтобы добавить первую запись, или перенесите всё разом из Bitwarden, Chrome или другого менеджера — кнопка ⋯ вверху.')); return; }
-    if (!items.length) { list.appendChild(el('div', { class: 'card empty' }, 'Ничего не найдено')); return; }
+    }).sort(byName);
+    if (!items.length) { list.appendChild(el('div', { class: 'card empty' }, state.logins.length ? 'Ничего не найдено' : 'Записей пока нет — нажмите «＋ Новая запись».')); return; }
     const c = el('div', { class: 'card' });
-    items.forEach(x => c.appendChild(el('div', { class: 'item' },
-      el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
-        el('span', { class: 't' }, el('b', null, (x.fav ? '⭐ ' : '') + x.name + (x.files.length ? ' 📎' : '')), el('small', null, loginSub(x)))),
-      x.type === 'login' && x.user ? el('button', { class: 'small ghost', 'aria-label': 'Скопировать логин', title: 'Скопировать логин', onclick: () => copySecret(x.user, 'Логин') }, '👤') : null,
-      x.type === 'wifi' ? el('button', { class: 'small', 'aria-label': 'Показать QR-код сети', title: 'QR-код для подключения', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦') : null,
-      (x.type === 'login' || x.type === 'wifi') && x.pass ? el('button', { class: 'small', 'aria-label': 'Скопировать пароль', title: 'Скопировать пароль', onclick: () => copySecret(x.pass, 'Пароль') }, '📋') : null)));
+    items.forEach(x => c.appendChild(rowOf(x)));
     list.appendChild(c);
   };
-  const folders = Array.from(new Set(state.logins.map(x => x.folder).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
   const types = Object.keys(REC_TYPES).filter(k => state.logins.some(x => x.type === k));
-  if ((vfilter[0] === '/' && folders.indexOf(vfilter.slice(1)) < 0) || (vfilter[0] === ':' && types.indexOf(vfilter.slice(1)) < 0)) vfilter = 'all';
+  if (vfilter[0] === ':' && types.indexOf(vfilter.slice(1)) < 0) vfilter = 'tree';
   const chips = el('div', { class: 'chips', style: 'margin-bottom:12px' });
-  [['all', 'Все ' + state.logins.length], ['fav', '⭐ Избранное']].concat(types.length > 1 ? types.map(k => [':' + k, REC_TYPES[k][0] + ' ' + REC_TYPES[k][1]]) : [], folders.map(f => ['/' + f, '📁 ' + f])).forEach(p =>
+  [['tree', '📁 По папкам'], ['all', 'Все ' + state.logins.length], ['fav', '⭐ Избранное']].concat(types.length > 1 ? types.map(k => [':' + k, REC_TYPES[k][0] + ' ' + REC_TYPES[k][1]]) : []).forEach(p =>
     chips.appendChild(el('button', { class: 'chip' + (vfilter === p[0] ? ' on' : ''), onclick: e => { vfilter = p[0]; [].forEach.call(chips.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); } }, p[1])));
   if (state.logins.length) {
     view.appendChild(el('input', { type: 'search', placeholder: '🔍 Поиск по названию, логину, сайту', value: vq, 'aria-label': 'Поиск', style: 'margin-bottom:10px', oninput: e => { vq = e.target.value; draw(); } }));
@@ -329,7 +426,7 @@ function showLogin(x) {
       el('button', { class: 'small', 'aria-label': 'Скопировать заметку', onclick: () => copySecret(x.note, 'Заметка') }, '📋')));
     x.files.forEach(f => body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'Вложение · ' + fileSize(f.size)), el('div', { class: 'sv' }, '📎 ' + f.name)),
       el('button', { class: 'small', 'aria-label': 'Открыть вложение', onclick: () => openAttachment(f) }, /^image\/(jpeg|png|webp)$/.test(f.mime) ? '👁' : '⬇'))));
-    if (x.folder) body.appendChild(el('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, '📁 ' + x.folder));
+    if (x.folder) body.appendChild(el('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, '📁 ' + folderLabel(x.folder)));
     if (x.hist.length) {
       const h = el('div', { hidden: true });
       x.hist.slice().reverse().forEach(o => h.appendChild(row('До ' + fmtDate(o.d, true), o.p, { hidden: true, mono: true })));
@@ -346,7 +443,7 @@ function showLogin(x) {
 
 /* ----- добавление и изменение ----- */
 function openLoginForm(x, preset) {
-  const f = x ? clone(x) : Object.assign({ type: vfilter[0] === ':' ? vfilter.slice(1) : 'login', kind: '', name: '', user: '', pass: '', urls: [], totp: '', note: '', folder: vfilter[0] === '/' ? vfilter.slice(1) : '', fav: false, fields: [], files: [], hist: [] }, preset || {});
+  const f = x ? clone(x) : Object.assign({ type: vfilter[0] === ':' ? vfilter.slice(1) : 'login', kind: '', name: '', user: '', pass: '', urls: [], totp: '', note: '', folder: vfilter === 'tree' ? vpath : '', fav: false, fields: [], files: [], hist: [] }, preset || {});
   const added = [];
   openSheet(x ? 'Изменить запись' : 'Новая запись', (body, close) => {
     const name = el('input', { maxLength: 80, value: f.name, autocomplete: 'off' });
@@ -355,9 +452,15 @@ function openLoginForm(x, preset) {
     const m = meter(() => pass.value);
     const urls = el('textarea', { maxLength: 2000, placeholder: 'example.com — если несколько, каждый с новой строки', value: f.urls.join('\n'), rows: 1, autocapitalize: 'off', spellcheck: false, style: 'min-height:44px' });
     const totp = el('input', { maxLength: 500, placeholder: 'Ключ из настройки 2FA на сайте (необязательно)', value: f.totp, autocomplete: 'off', autocapitalize: 'off', spellcheck: false, class: 'mono' });
-    const folder = el('input', { maxLength: 40, placeholder: 'Например: Работа, Банки, Семья', value: f.folder, autocomplete: 'off' });
-    folder.setAttribute('list', 'pwfolders');
-    const dl = el('datalist', { id: 'pwfolders' }, Array.from(new Set(state.logins.map(i => i.folder).filter(Boolean))).map(n => el('option', { value: n })));
+    // папка: выбор из дерева или создание новой прямо отсюда
+    const folderBox = el('div', { class: 'grow' });
+    const drawFolder = () => {
+      folderBox.textContent = '';
+      folderBox.appendChild(selectOf([['', 'Без папки']].concat(Array.from(new Set(allFolders().concat(f.folder ? [f.folder] : []))).sort((a, b) => a.localeCompare(b, 'ru')).map(p => [p, '📁 ' + folderLabel(p)])), f.folder, v => { f.folder = v; }));
+    };
+    drawFolder();
+    const folderF = el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Папка'), el('div', { class: 'row' }, folderBox,
+      el('button', { type: 'button', 'aria-label': 'Создать папку', onclick: () => newFolder(f.folder, p => { f.folder = p; drawFolder(); }) }, '＋ Новая')));
     const note = el('textarea', { maxLength: 5000, value: f.note, rows: 2 });
     const fav = el('input', { type: 'checkbox', checked: f.fav });
     const fields = el('div');
@@ -424,11 +527,11 @@ function openLoginForm(x, preset) {
       e.preventDefault();
       const t = f.type, login = t === 'login', creds = login || t === 'wifi';
       const us = login ? urls.value.split('\n').map(s => s.trim()).filter(Boolean) : [];
-      const nm = name.value.trim() || (us[0] && hostOf(us[0])) || (t === 'doc' ? f.kind : t === 'wifi' ? user.value.trim() : '');
-      if (!nm) { toast('Назовите запись'); name.focus(); return; }
+      const nm = name.value.trim() || (us[0] && hostOf(us[0])) || (t === 'doc' ? f.kind : creds ? user.value.trim() : '') || (note.value.trim().split('\n')[0] || '').slice(0, 40);
+      if (!nm) { toast('Заполните хотя бы название'); name.focus(); return; }
       const tp = login ? totp.value.trim() : '';
       if (tp && !parseTotp(tp)) { toast('Ключ 2FA не похож на настоящий: в нём только буквы A–Z и цифры 2–7'); totp.focus(); return; }
-      const r = { type: t, kind: t === 'doc' ? f.kind : '', name: nm, user: creds ? user.value.trim() : '', pass: creds ? pass.value : '', urls: us, totp: tp, note: note.value.trim(), folder: folder.value.trim(), fav: fav.checked,
+      const r = { type: t, kind: t === 'doc' ? f.kind : '', name: nm, user: creds ? user.value.trim() : '', pass: creds ? pass.value : '', urls: us, totp: tp, note: note.value.trim(), folder: f.folder, fav: fav.checked,
         fields: readFields().filter(c => c.v || (c.k && t !== 'doc' && t !== 'key')), files: f.files };
       if (x) {
         if (x.pass && x.pass !== r.pass) { x.hist = x.hist.concat([{ p: x.pass, d: todayStr() }]).slice(-10); x.changed = todayStr(); }
@@ -442,7 +545,7 @@ function openLoginForm(x, preset) {
     noteF,
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — сканы, фото, PDF (до 5 МБ, шифруются вместе с базой)'), flist,
       el('button', { type: 'button', class: 'small', onclick: () => finput.click() }, '📎 Прикрепить файл'), finput),
-    field('Папка', folder), dl,
+    folderF,
     el('label', { class: 'row', style: 'margin-bottom:12px' }, fav, '⭐ В избранное — показывать вверху списка'),
     el('button', { class: 'primary', style: 'width:100%' }, 'Сохранить')));
     if (!x) setTimeout(() => name.focus(), 50);
@@ -649,7 +752,7 @@ function importLogins(file) {
     });
     if (!fresh.length) { toast('Все записи из файла уже есть'); return; }
     if (!confirm('Добавить записей: ' + fresh.length + (list.length > fresh.length ? ' (остальные ' + (list.length - fresh.length) + ' уже есть или пустые)' : '') + '?')) return;
-    fresh.forEach(x => state.logins.push(touch(x)));
+    fresh.forEach(x => { if (x.folder) addFolder(x.folder); state.logins.push(touch(x)); });
     commit(); toast('Добавлено: ' + fresh.length + '. Удалите исходный файл — в нём пароли лежат открыто');
   };
   r.readAsText(file);
@@ -657,7 +760,7 @@ function importLogins(file) {
 function exportLogins() {
   if (!state.logins.length) { toast('Пока нечего выгружать'); return; }
   if (!confirm('В файле пароли будут лежать ОТКРЫТО, без шифрования — он нужен только чтобы перенести их в другой менеджер. Для запасной копии лучше «Настройки → Сохранить копию»: она зашифрована. Выгрузить?')) return;
-  const folders = Array.from(new Set(state.logins.map(x => x.folder).filter(Boolean))).map(n => ({ id: 'f-' + n, name: n }));
+  const folders = allFolders().map(n => ({ id: 'f-' + n, name: n }));
   addLog('exp'); save();
   const items = state.logins.map(x => ({ type: x.type === 'login' ? 1 : 2, name: x.name, notes: x.note || null, favorite: x.fav, folderId: x.folder ? 'f-' + x.folder : null,
     fields: (x.type === 'wifi' ? [{ name: 'Сеть', value: x.user, type: 0 }, { name: 'Пароль', value: x.pass, type: 1 }] : []).concat(x.fields.map(f => ({ name: f.k, value: f.v, type: f.hid ? 1 : 0 }))),

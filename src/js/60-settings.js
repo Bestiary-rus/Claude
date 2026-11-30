@@ -168,7 +168,7 @@ async function applyBackup(d) {
   if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
   next.settings.lock = state.settings.lock;
   const dropped = !dek && (next.cards.length || next.logins.length);
-  if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; }
+  if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
   state = next; save(); clearDraft();
   await files.clear();
   const used = {};

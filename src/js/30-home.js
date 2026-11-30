@@ -13,7 +13,7 @@ const openTxWith = f => { Object.assign(flt, { acc: '', tag: '', type: '', q: ''
 const homeBlocks = {
   accounts(view, c) {
     view.appendChild(el('div', { class: 'hscroll' },
-      activeAccounts().map(a => el('button', { class: 'acc', onclick: () => openTxWith({ acc: a.id }) },
+      activeAccounts().map(a => el('button', { class: 'acc', onclick: () => accountMenu(a) },
         el('div', { class: 'i' }, a.icon), el('div', { class: 'n' }, a.name),
         el('div', { class: 'v num' + (c.bal[a.id] < 0 ? ' exp' : '') }, fmt(c.bal[a.id], a.cur)))),
       el('button', { class: 'acc add', 'aria-label': 'Добавить счёт', onclick: () => openAccountForm() }, '＋')));
