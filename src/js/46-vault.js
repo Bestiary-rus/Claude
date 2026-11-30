@@ -181,15 +181,30 @@ function recExpiry(x) {
   }
   return '';
 }
-const fileSize = n => n < 1024 ? n + ' Б' : n < 1048576 ? Math.round(n / 1024) + ' КБ' : (n / 1048576).toFixed(1).replace('.', ',') + ' МБ';
-const MAX_FILE = 5 * 1048576;
+const fileSize = n => n < 1024 ? n + ' Б' : n < 1048576 ? Math.round(n / 1024) + ' КБ' : n < 1073741824 ? (n / 1048576).toFixed(1).replace('.', ',') + ' МБ' : (n / 1073741824).toFixed(2).replace('.', ',') + ' ГБ';
+const MAX_FILE = 1024 * 1048576; // 1 ГБ
+/** Прикрепляет один файл к записи (f.files) или карточке человека. Общий код для паролей и людей. */
+async function addAttachment(f, file, added) {
+  if (file.size > MAX_FILE) { toast('«' + file.name + '» больше 1 ГБ — слишком большой'); return; }
+  if (file.size > INLINE_MAX && !dek) { toast('Файлы крупнее 2 МБ хранятся только зашифрованными — сначала поставьте мастер-пароль'); return; }
+  const id = uid();
+  pendingFiles[id] = 1; added.push(id);
+  let toastTimer2 = 0;
+  try {
+    if (file.size > 3 * 1048576) { toast('Добавляю «' + file.name + '»… 0%'); }
+    await putAttachment(id, file, file.size > 3 * 1048576 ? pct => { clearTimeout(toastTimer2); toastTimer2 = setTimeout(() => toast('Добавляю «' + file.name + '»… ' + Math.round(pct * 100) + '%'), 120); } : null);
+    clearTimeout(toastTimer2);
+    f.files.push({ id, name: file.name.slice(0, 120), size: file.size, mime: file.type || 'application/octet-stream' });
+  } catch (e) { clearTimeout(toastTimer2); delete pendingFiles[id]; added.pop(); toast('Не получилось прикрепить «' + file.name + '»'); }
+}
 function readDataUrl(file) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('read')); r.readAsDataURL(file); });
 }
 async function openAttachment(f) {
-  const url = await rget(f.id);
-  if (!url) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return; }
-  if (IMG_RE.test(url)) viewImage(url); else saveDataUrl(f.name, url);
+  const blob = await getAttachment(f.id);
+  if (!blob) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return; }
+  if (/^image\/(jpeg|png|webp|gif)$/.test(blob.type || f.mime)) { const u = URL.createObjectURL(blob); viewImage(u, null, () => URL.revokeObjectURL(u)); }
+  else saveBlob(f.name, blob);
 }
 /** Код на весь экран (QR для Wi‑Fi и для передачи записи). */
 function showQr(text, title, hint) {
@@ -384,13 +399,15 @@ function vaultMenu() {
 function showLogin(x) {
   let timer = 0;
   openSheet(x.name, (body, close) => {
-    const row = (label, value, opts) => {
+const row = (label, value, opts) => {
       opts = opts || {};
-      const val = el('div', { class: 'sv' + (opts.mono ? ' mono' : '') }, opts.hidden ? '••••••••••' : value);
+      const val = el('div', { class: 'sv tap' + (opts.mono ? ' mono' : ''), title: opts.open ? 'Открыть сайт' : 'Нажмите, чтобы скопировать' }, opts.hidden ? '••••••••••' : value);
+      const act = opts.open ? () => openUrl(value) : opts.nocopy ? null : () => copySecret(opts.copy || value, label);
+      if (act) val.onclick = act; else val.classList.remove('tap');
       const r = el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, label), val),
         opts.hidden ? el('button', { class: 'small', 'aria-label': 'Показать или скрыть', onclick: () => { val.textContent = val.textContent !== value ? value : '••••••••••'; } }, '👁') : null,
         opts.open ? el('button', { class: 'small', 'aria-label': 'Открыть сайт', onclick: () => openUrl(value) }, '↗') : null,
-        opts.nocopy ? null : el('button', { class: 'small', 'aria-label': 'Скопировать: ' + label, onclick: () => copySecret(value, label) }, '📋'));
+        opts.nocopy ? null : el('button', { class: 'small', 'aria-label': 'Скопировать: ' + label, onclick: () => copySecret(opts.copy || value, label) }, '📋'));
       r.val = val;
       return r;
     };
@@ -407,6 +424,7 @@ function showLogin(x) {
       const r = row('Код подтверждения (2FA)', '…', { mono: true, nocopy: true }), left = el('small', { class: 'muted' });
       let code = '';
       r.firstChild.appendChild(left);
+      r.val.classList.add('tap'); r.val.title = 'Нажмите, чтобы скопировать'; r.val.onclick = () => { if (code) copySecret(code, 'Код'); };
       r.appendChild(el('button', { class: 'small', 'aria-label': 'Скопировать код', onclick: () => { if (code) copySecret(code, 'Код'); } }, '📋'));
       const tick = async () => {
         const t = await totpCode(x.totp);
@@ -422,7 +440,7 @@ function showLogin(x) {
     x.fields.forEach(f => { if (f.v) body.appendChild(row(f.k || 'Поле', f.v, { hidden: f.hid, mono: f.hid })); });
     const ex = recExpiry(x);
     if (ex && daysBetween(todayStr(), ex) <= 60) body.appendChild(el('div', { class: ex < todayStr() ? 'exp' : 'warn', style: 'font-size:13px;margin-top:6px' }, ex < todayStr() ? '⛔ Срок действия истёк' : '⏰ До конца срока: ' + daysBetween(todayStr(), ex) + ' дн.'));
-    if (x.note) body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, x.type === 'note' ? 'Текст' : 'Заметка'), el('div', { class: 'sv', style: 'white-space:pre-wrap' }, x.note)),
+    if (x.note) body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, x.type === 'note' ? 'Текст' : 'Заметка'), el('div', { class: 'sv tap', style: 'white-space:pre-wrap', title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(x.note, 'Заметка') }, x.note)),
       el('button', { class: 'small', 'aria-label': 'Скопировать заметку', onclick: () => copySecret(x.note, 'Заметка') }, '📋')));
     x.files.forEach(f => body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'Вложение · ' + fileSize(f.size)), el('div', { class: 'sv' }, '📎 ' + f.name)),
       el('button', { class: 'small', 'aria-label': 'Открыть вложение', onclick: () => openAttachment(f) }, /^image\/(jpeg|png|webp)$/.test(f.mime) ? '👁' : '⬇'))));
@@ -433,11 +451,11 @@ function showLogin(x) {
       body.appendChild(el('button', { class: 'ghost small', style: 'padding-left:0', onclick: () => { h.hidden = !h.hidden; } }, '🕓 Прежние пароли: ' + x.hist.length));
       body.appendChild(h);
     }
-    body.appendChild(el('div', { class: 'row', style: 'margin-top:14px;flex-wrap:wrap' },
-      el('button', { class: 'primary grow', onclick: () => { close(); openLoginForm(x); } }, '✎ Изменить'),
-      el('button', { 'aria-label': 'Избранное', onclick: () => { x.fav = !x.fav; touch(x); close(); commit(); } }, x.fav ? '★ Убрать' : '☆ В избранное'),
-      el('button', { onclick: () => { close(); shareRecord(x); } }, '🤝 Поделиться'),
-      el('button', { class: 'danger', onclick: () => { if (confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) { close(); deleteLogin(x); } } }, 'Удалить')));
+    body.appendChild(el('button', { class: 'primary', style: 'width:100%;margin-top:14px', onclick: () => { close(); openLoginForm(x); } }, '✎ Изменить'));
+    body.appendChild(el('div', { class: 'row', style: 'margin-top:8px' },
+      el('button', { class: 'grow', onclick: () => { x.fav = !x.fav; touch(x); close(); commit(); } }, x.fav ? '★ Убрать' : '☆ В избранное'),
+      el('button', { class: 'grow', onclick: () => { close(); shareRecord(x); } }, '🤝 Поделиться'),
+      el('button', { class: 'danger grow', onclick: () => { if (confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) { close(); deleteLogin(x); } } }, '🗑 Удалить')));
   }, () => clearInterval(timer));
 }
 
@@ -505,15 +523,7 @@ function openLoginForm(x, preset) {
       const picked = [].slice.call(finput.files); finput.value = '';
       for (const file of picked) {
         if (f.files.length >= 10) { toast('К одной записи — не больше 10 файлов'); break; }
-        if (file.size > MAX_FILE) { toast('«' + file.name + '» больше 5 МБ — такой файл не прикрепить'); continue; }
-        try {
-          const url = await readDataUrl(file);
-          if (!DATA_RE.test(url)) { toast('Не получилось прочитать «' + file.name + '»'); continue; }
-          const id = uid();
-          pendingFiles[id] = 1; added.push(id);
-          await rput(id, url);
-          f.files.push({ id, name: file.name.slice(0, 120), size: file.size, mime: file.type || 'application/octet-stream' });
-        } catch (e) { toast('Не получилось прочитать «' + file.name + '»'); }
+        await addAttachment(f, file, added);
       }
       drawFiles();
     } });
@@ -543,7 +553,7 @@ function openLoginForm(x, preset) {
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Поля'), fields,
       el('button', { type: 'button', class: 'small', onclick: () => addField({ k: '', v: '', hid: false }) }, '＋ Своё поле')),
     noteF,
-    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — сканы, фото, PDF (до 5 МБ, шифруются вместе с базой)'), flist,
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — сканы, фото, PDF, документы (до 1 ГБ, шифруются)'), flist,
       el('button', { type: 'button', class: 'small', onclick: () => finput.click() }, '📎 Прикрепить файл'), finput),
     folderF,
     el('label', { class: 'row', style: 'margin-bottom:12px' }, fav, '⭐ В избранное — показывать вверху списка'),

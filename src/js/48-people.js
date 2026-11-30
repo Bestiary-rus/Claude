@@ -236,7 +236,7 @@ screens.person = view => {
 
   // контакты
   if (p.contacts.length) card('📇 Контакты', p.contacts.map(c => el('div', { class: 'srow' },
-    el('div', { class: 'grow' }, el('small', { class: 'muted' }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1]), el('div', { class: 'sv' }, c.v)),
+    el('div', { class: 'grow' }, el('small', { class: 'muted' }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1]), el('div', { class: 'sv tap', title: contactLink(c) ? 'Нажмите, чтобы открыть' : 'Нажмите, чтобы скопировать', onclick: () => contactLink(c) ? openLink(contactLink(c)) : copyText(c.v, CONTACT_KINDS[c.k][1]) }, c.v)),
     contactLink(c) ? el('button', { class: 'small', 'aria-label': 'Открыть', onclick: () => openLink(contactLink(c)) }, '↗') : null,
     el('button', { class: 'small', 'aria-label': 'Скопировать', onclick: () => copyText(c.v, CONTACT_KINDS[c.k][1]) }, '📋'))));
 
@@ -361,15 +361,7 @@ function openPersonForm(p) {
       const picked = [].slice.call(finput.files); finput.value = '';
       for (const file of picked) {
         if (f.files.length >= 10) { toast('К одной карточке — не больше 10 файлов'); break; }
-        if (file.size > MAX_FILE) { toast('«' + file.name + '» больше 5 МБ — такой файл не прикрепить'); continue; }
-        try {
-          const url = await readDataUrl(file);
-          if (!DATA_RE.test(url)) continue;
-          const id = uid();
-          pendingFiles[id] = 1; added.push(id);
-          await rput(id, url);
-          f.files.push({ id, name: file.name.slice(0, 120), size: file.size, mime: file.type || 'application/octet-stream' });
-        } catch (e) { toast('Не получилось прочитать «' + file.name + '»'); }
+        await addAttachment(f, file, added);
       }
       drawFiles();
     } });
@@ -416,7 +408,7 @@ function openPersonForm(p) {
     others.length ? listOf('Родные и общие знакомые из базы', rel, '＋ Связь', () => ({ p: others[0].id, t: '' })) : null,
     field('Напоминать связаться', selectOf(Object.keys(EVERY_OPTS).map(k => [k, EVERY_OPTS[k]]), String(f.every), v => { f.every = +v; })),
     sect('Остальное'), field('Заметки', note), listOf('Свои поля', fields, '＋ Своё поле', () => ({ k: '', v: '' })),
-    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — фото, документы (до 5 МБ)'), flist, el('button', { type: 'button', class: 'small', onclick: () => finput.click() }, '📎 Прикрепить файл'), finput),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — фото, документы (до 1 ГБ, шифруются)'), flist, el('button', { type: 'button', class: 'small', onclick: () => finput.click() }, '📎 Прикрепить файл'), finput),
     el('label', { class: 'row', style: 'margin-bottom:12px' }, fav, '⭐ Близкий человек — показывать вверху списка'),
     el('button', { class: 'primary', style: 'width:100%' }, 'Сохранить')));
     if (!p) setTimeout(() => name.focus(), 50);

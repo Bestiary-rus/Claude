@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -559,13 +559,64 @@ function usedFiles(st) {
   return Object.keys(u);
 }
 const pendingFiles = {}; // вложения из ещё не сохранённой формы
-/** Удаляет файлы, на которые больше никто не ссылается. */
+/* ---------- вложения: до 1 ГБ, хранятся кусками, сырые байты шифруются без base64 ---------- */
+const CHUNK = 4 * 1048576;           // размер куска открытого текста
+const INLINE_MAX = 2 * 1048576;      // мелкие файлы лежат одним data-URL, как раньше
+function dataUrlToBlob(u) {
+  const m = /^data:([^;]*);base64,(.*)$/.exec(u || '');
+  if (!m) return null;
+  try { return new Blob([unb64(m[2])], { type: m[1] || 'application/octet-stream' }); } catch (e) { return null; }
+}
+/** Кладёт файл в хранилище. Крупный — кусками (каждый кусок шифруется отдельно). onProgress(0..1). */
+async function putAttachment(id, file, onProgress) {
+  if (file.size <= INLINE_MAX) {
+    const url = await readDataUrl(file);
+    if (!DATA_RE.test(url)) throw new Error('read');
+    await rput(id, url);
+    if (onProgress) onProgress(1);
+    return;
+  }
+  if (!dek) { await files.put(id, file); if (onProgress) onProgress(1); return; } // без пароля — целым Blob, в облако не уходит
+  const n = Math.max(1, Math.ceil(file.size / CHUNK));
+  for (let i = 0; i < n; i++) {
+    const buf = new Uint8Array(await file.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());
+    const e = await aesEnc(dek, buf);
+    await files.put(id + '#' + i, { iv: e.iv, ct: e.ct });
+    if (onProgress) onProgress((i + 1) / n);
+  }
+  await files.put(id, { v: 2, n, mime: file.type || 'application/octet-stream' });
+}
+/** Возвращает вложение как Blob, собирая и расшифровывая куски. Понимает все форматы хранения. */
+async function getAttachment(id) {
+  const head = await files.get(id);
+  if (head == null) return null;
+  if (head instanceof Blob) return head;
+  if (typeof head === 'string') return dataUrlToBlob(head);
+  if (head.v === 2) {
+    if (!dek) return null;
+    const parts = [];
+    for (let i = 0; i < head.n; i++) {
+      const c = await files.get(id + '#' + i);
+      if (!c || !c.iv) return null;
+      try { parts.push(await aesDec(dek, c.iv, c.ct)); } catch (e) { return null; }
+    }
+    return new Blob(parts, { type: head.mime || 'application/octet-stream' });
+  }
+  if (head.iv && head.ct) { if (!dek) return null; try { return dataUrlToBlob(utf8d.decode(await aesDec(dek, head.iv, head.ct))); } catch (e) { return null; } }
+  return null;
+}
+async function delAttachment(id) {
+  const head = await files.get(id);
+  await files.del(id);
+  if (head && head.v === 2) for (let i = 0; i < head.n; i++) await files.del(id + '#' + i);
+}
+/** Удаляет файлы, на которые больше никто не ссылается (куски привязаны к своему id через «#»). */
 async function cleanReceipts() {
   const used = Object.assign({}, pendingFiles);
   usedFiles(state).forEach(r => { used[r] = 1; });
   const d = loadDraft();
   if (d) (d.receipts || []).forEach(r => { used[r] = 1; });
-  (await files.keys()).forEach(k => { if (!used[k]) files.del(k); });
+  (await files.keys()).forEach(k => { if (!used[String(k).replace(/#\d+$/, '')]) files.del(k); });
 }
 
 /* ---------- черновик новой операции ---------- */

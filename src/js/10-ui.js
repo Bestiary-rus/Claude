@@ -92,12 +92,26 @@ function askAmount(title, okLabel, onOk, hint) {
     setTimeout(() => a.focus(), 50);
   });
 }
-function viewImage(src, onDelete) {
-  const v = el('div', { class: 'viewer' }, el('img', { src, alt: 'Чек' }),
+function viewImage(src, onDelete, onClose) {
+  const shut = () => { v.remove(); if (onClose) onClose(); };
+  const v = el('div', { class: 'viewer' }, el('img', { src, alt: 'Фото' }),
     el('div', { class: 'bar2' },
-      onDelete ? el('button', { class: 'danger', onclick: () => { if (confirm('Удалить это фото?')) { v.remove(); onDelete(); } } }, 'Удалить фото') : null,
-      el('button', { onclick: () => v.remove() }, 'Закрыть')));
+      onDelete ? el('button', { class: 'danger', onclick: () => { if (confirm('Удалить это фото?')) { shut(); onDelete(); } } }, 'Удалить фото') : null,
+      el('button', { onclick: shut }, 'Закрыть')));
   document.body.appendChild(v);
+}
+/** Сохраняет файл-вложение (Blob любого размера). */
+function saveBlob(name, blob) {
+  if (bridge && bridge.saveFileB64) {
+    if (blob.size > 45 * 1048576) { toast('Файл большой — откройте «Мой сейф» в браузере на компьютере и сохраните его там'); return; }
+    const r = new FileReader();
+    r.onload = () => { const s = String(r.result), i = s.indexOf(','); try { bridge.saveFileB64(name, s.slice(i + 1), blob.type || 'application/octet-stream'); } catch (e) { toast('Не удалось сохранить файл'); } };
+    r.readAsDataURL(blob);
+    return;
+  }
+  const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 /* ---------- переходы между экранами ---------- */

@@ -290,27 +290,51 @@ function syncApply(data, head) {
 async function pushFiles(cloud, known) {
   const have = {};
   known.forEach(id => { have[id] = 1; });
+  const putOnce = async (name, text) => { try { await cloud.put(name, text); } catch (e) { if (!e.conflict) throw e; } };
   for (const id of usedReceipts(state)) {
     if (have[id]) continue;
-    const v = await files.get(id);
-    if (!v || !v.iv) continue;
-    try { await cloud.put('files/' + id + '.json', JSON.stringify({ iv: b64(v.iv), ct: b64(v.ct) })); }
-    catch (e) { if (!e.conflict) throw e; } // уже лежит в облаке с прошлой попытки
+    const head = await files.get(id);
+    if (!head) continue;
+    try {
+      if (head.v === 2) { // крупное вложение: каждый кусок — отдельный файл, плюс «шапка»
+        for (let i = 0; i < head.n; i++) {
+          const c = await files.get(id + '#' + i);
+          if (!c || !c.iv) throw new Error('chunk');
+          await putOnce('files/' + id + '.' + i + '.json', JSON.stringify({ iv: b64(c.iv), ct: b64(c.ct) }));
+        }
+        await putOnce('files/' + id + '.json', JSON.stringify({ v: 2, n: head.n, mime: head.mime }));
+      } else if (head.iv) await putOnce('files/' + id + '.json', JSON.stringify({ iv: b64(head.iv), ct: b64(head.ct) }));
+      else continue; // без пароля в облако не кладём
+    } catch (e) { if (e.message === 'net') throw e; continue; }
     have[id] = 1;
   }
   return Object.keys(have);
 }
 async function pullFiles(cloud, remoteFiles) {
   const local = {}, remote = {};
-  (await files.keys()).forEach(k => { local[k] = 1; });
+  (await files.keys()).forEach(k => { local[String(k).replace(/#\d+$/, '')] = 1; });
   remoteFiles.forEach(id => { remote[id] = 1; });
   for (const id of usedReceipts(state)) {
     if (local[id] || !remote[id]) continue;
     try {
       const g = await cloud.get('files/' + id + '.json');
       if (!g) continue;
-      const d = JSON.parse(g.text), iv = unb64(d.iv), ct = unb64(d.ct);
-      if (DATA_RE.test(utf8d.decode(await aesDec(dek, iv, ct)))) await files.put(id, { iv, ct });
+      const d = JSON.parse(g.text);
+      if (d.v === 2) {
+        let ok = true;
+        for (let i = 0; i < d.n && ok; i++) {
+          const c = await cloud.get('files/' + id + '.' + i + '.json');
+          if (!c) { ok = false; break; }
+          const cd = JSON.parse(c.text), iv = unb64(cd.iv), ct = unb64(cd.ct);
+          try { await aesDec(dek, iv, ct); } catch (e) { ok = false; break; } // наш ли ключ
+          await files.put(id + '#' + i, { iv, ct });
+        }
+        if (ok) await files.put(id, { v: 2, n: d.n, mime: d.mime });
+        else for (let i = 0; i < d.n; i++) await files.del(id + '#' + i);
+      } else if (d.iv) {
+        const iv = unb64(d.iv), ct = unb64(d.ct);
+        if (DATA_RE.test(utf8d.decode(await aesDec(dek, iv, ct)))) await files.put(id, { iv, ct });
+      }
     } catch (e) { if (e.message === 'net') throw e; }
   }
 }
