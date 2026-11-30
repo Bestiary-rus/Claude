@@ -6,6 +6,7 @@ set -e
 cd "$(dirname "$0")"
 : "${TOOLS:?укажите TOOLS=/путь/к/инструментам}"
 OUT=out; rm -rf $OUT; mkdir -p $OUT/assets $OUT/classes $OUT/sign
+python3 ../src/build.py >/dev/null
 cp ../budget.html $OUT/assets/
 "$TOOLS/prebuilt/linux/aapt2" compile --dir res -o $OUT/res.zip
 "$TOOLS/prebuilt/linux/aapt2" link -o $OUT/base.apk --manifest AndroidManifest.xml \

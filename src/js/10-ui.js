@@ -1,0 +1,143 @@
+/* ---------- оформление ---------- */
+function applyTheme() {
+  let id = state.settings.theme;
+  if (id === 'auto') id = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const t = THEMES[id] || THEMES.light, st = document.documentElement.style;
+  Object.keys(t).forEach(k => {
+    if (k !== 'name' && k !== 'light') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
+  });
+  try { if (bridge && bridge.setBars) bridge.setBars(t.bg, t.card, !!t.light); } catch (e) { /* старая оболочка */ }
+}
+if (window.matchMedia) {
+  const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme();
+  if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on);
+}
+
+let toastTimer;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+/* ---------- всплывающие окна ---------- */
+const sheets = [];
+/** Открывает окно. build(body, close) наполняет его; возвращает функцию закрытия. */
+function openSheet(title, build, onClose) {
+  const body = el('div', { class: 'body' });
+  const wrap = el('div', { class: 'sheetwrap' },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-label': title },
+      el('header', null, el('h2', null, title), el('button', { class: 'ghost', 'aria-label': 'Закрыть', onclick: () => close() }, '✕')),
+      body));
+  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
+  function close() {
+    const i = sheets.indexOf(close);
+    if (i < 0) return;
+    sheets.splice(i, 1);
+    wrap.remove();
+    if (onClose) onClose();
+  }
+  sheets.push(close);
+  $('sheets').appendChild(wrap);
+  build(body, close);
+  return close;
+}
+
+const field = (label, input) => el('label', { class: 'f' }, el('span', null, label), input);
+function seg(options, value, onPick) {
+  const box = el('div', { class: 'seg' });
+  options.forEach(o => box.appendChild(el('button', {
+    type: 'button', class: (o.cls || '') + (o.value === value ? ' on' : ''),
+    onclick: e => { [].forEach.call(box.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on'); onPick(o.value); }
+  }, o.label)));
+  return box;
+}
+function selectOf(pairs, value, onChange) {
+  const s = el('select', { onchange: () => onChange(s.value) });
+  pairs.forEach(p => s.appendChild(el('option', { value: p[0], textContent: p[1] })));
+  s.value = value;
+  return s;
+}
+/** Кнопка выбора иконки. */
+function iconField(value, onPick) {
+  const btn = el('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Выбрать иконку', onclick: () => {
+    openSheet('Иконка', (body, close) => {
+      const pick = v => { btn.textContent = v; onPick(v); close(); };
+      const own = el('input', { placeholder: 'Свой эмодзи', maxLength: 8 });
+      body.appendChild(el('div', { class: 'icongrid' }, ICONS.map(i => el('button', { type: 'button', onclick: () => pick(i) }, i))));
+      body.appendChild(el('div', { class: 'row', style: 'margin-top:12px' }, el('div', { class: 'grow' }, own),
+        el('button', { type: 'button', onclick: () => { if (own.value.trim()) pick(own.value.trim()); } }, 'Выбрать')));
+    });
+  } }, value);
+  return btn;
+}
+/** Маленькое окно «сумма + дата» — для пополнений и платежей. */
+function askAmount(title, okLabel, onOk, hint) {
+  openSheet(title, (body, close) => {
+    const a = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0' });
+    const d = el('input', { type: 'date', value: todayStr() });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const v = parseAmount(a.value);
+      if (!v) { toast('Введите сумму больше нуля'); a.focus(); return; }
+      onOk(v, d.value || todayStr()); close();
+    } }, hint ? el('p', { class: 'muted', style: 'margin-top:0' }, hint) : null,
+    field('Сумма, ' + state.settings.currency, a), field('Дата', d), el('button', { class: 'primary', style: 'width:100%' }, okLabel)));
+    setTimeout(() => a.focus(), 50);
+  });
+}
+function viewImage(src, onDelete) {
+  const v = el('div', { class: 'viewer' }, el('img', { src, alt: 'Чек' }),
+    el('div', { class: 'bar2' },
+      onDelete ? el('button', { class: 'danger', onclick: () => { if (confirm('Удалить это фото?')) { v.remove(); onDelete(); } } }, 'Удалить фото') : null,
+      el('button', { onclick: () => v.remove() }, 'Закрыть')));
+  document.body.appendChild(v);
+}
+
+/* ---------- переходы между экранами ---------- */
+const screens = {};
+let navStack = ['home'];
+let cur = todayStr().slice(0, 7); // выбранный месяц
+function go(name, reset) {
+  if (reset) navStack = [name]; else navStack.push(name);
+  render();
+  window.scrollTo(0, 0);
+}
+function back() {
+  const v = document.querySelector('.viewer');
+  if (v) { v.remove(); return true; }
+  if (sheets.length) { sheets[sheets.length - 1](); return true; }
+  if (navStack.length > 1) { navStack.pop(); render(); return true; }
+  return false;
+}
+window.__back = back;
+function render() {
+  const name = navStack[navStack.length - 1], view = $('view');
+  view.textContent = '';
+  screens[name](view);
+  document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
+}
+function commit() { save(); render(); }
+function header(title, extra) {
+  return el('div', { class: 'head' },
+    navStack.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Назад', onclick: back }, '←') : null,
+    el('h1', null, title), extra);
+}
+function monthNav() {
+  const shift = n => {
+    let y = +cur.slice(0, 4), m = +cur.slice(5, 7) - 1 + n;
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    cur = y + '-' + pad(m + 1); render();
+  };
+  return el('div', { class: 'month' },
+    el('button', { 'aria-label': 'Предыдущий месяц', onclick: () => shift(-1) }, '‹'),
+    el('b', null, MONTHS[+cur.slice(5, 7) - 1] + ' ' + cur.slice(0, 4)),
+    el('button', { 'aria-label': 'Следующий месяц', onclick: () => shift(1) }, '›'));
+}
+function download(name, text, mime) {
+  if (bridge && bridge.saveFile) { bridge.saveFile(name, text, mime); return; }
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

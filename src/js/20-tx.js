@@ -1,0 +1,199 @@
+/* ---------- форма операции (и запланированной операции) ---------- */
+function blankOp() {
+  const a = activeAccounts();
+  return { type: 'expense', amountStr: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
+}
+/** opts: {mode:'tx'|'plan', rec — редактируемая запись, preset — начальные значения} */
+function openTxForm(opts) {
+  opts = opts || {};
+  const mode = opts.mode || 'tx', rec = opts.rec, isPlan = mode === 'plan';
+  const useDraft = !isPlan && !rec && !opts.preset;
+  let f = blankOp(), restored = false;
+  if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount) });
+  else if (opts.preset) Object.assign(f, opts.preset);
+  else {
+    const d = loadDraft();
+    if (d) {
+      restored = true;
+      ['type', 'amountStr', 'acc', 'toAcc', 'cat', 'date', 'note'].forEach(k => { if (typeof d[k] === 'string') f[k] = d[k]; });
+      f.tags = (d.tags || []).filter(tagById); f.receipts = (d.receipts || []).filter(x => typeof x === 'string');
+      if (!accById(f.acc)) f.acc = blankOp().acc;
+      if (['expense', 'income', 'transfer'].indexOf(f.type) < 0) f.type = 'expense';
+    }
+  }
+  const original = rec ? (rec.receipts || []).slice() : [];
+  const changed = () => { if (useDraft) saveDraft(f); };
+  const title = rec ? (isPlan ? 'Запланированная операция' : 'Изменить операцию') : (isPlan ? 'Запланировать' : 'Новая операция');
+
+  openSheet(title, (body, close) => {
+    function draw() {
+      body.textContent = '';
+      if (restored) body.appendChild(el('div', { class: 'banner' }, el('div', { class: 'grow' }, '📝 Восстановлен черновик'),
+        el('button', { class: 'small', type: 'button', onclick: () => { clearDraft(); f = blankOp(); restored = false; cleanReceipts(); draw(); } }, 'Очистить')));
+      body.appendChild(seg([{ value: 'expense', label: 'Расход', cls: 'e' }, { value: 'income', label: 'Доход', cls: 'i' }, { value: 'transfer', label: 'Перевод' }],
+        f.type, v => { f.type = v; f.cat = ''; changed(); draw(); }));
+
+      const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + state.settings.currency, value: f.amountStr, 'aria-label': 'Сумма',
+        oninput: () => { f.amountStr = amount.value; changed(); } });
+      body.appendChild(el('label', { class: 'f' }, amount));
+
+      const accs = state.accounts.filter(a => !a.archived || a.id === f.acc || a.id === f.toAcc).map(a => [a.id, a.icon + ' ' + a.name]);
+      const accSel = selectOf(accs, f.acc, v => { f.acc = v; changed(); });
+      if (f.type === 'transfer') {
+        if (!accById(f.toAcc) || f.toAcc === f.acc) { const o = accs.find(a => a[0] !== f.acc); f.toAcc = o ? o[0] : ''; }
+        body.appendChild(el('div', { class: 'two' }, field('Со счёта', accSel), field('На счёт', selectOf(accs, f.toAcc, v => { f.toAcc = v; changed(); }))));
+      } else {
+        body.appendChild(field(f.type === 'income' ? 'На счёт' : 'Со счёта', accSel));
+        const cats = state.cats.filter(c => c.type === f.type);
+        if (!cats.some(c => c.id === f.cat)) f.cat = cats[0] ? cats[0].id : '';
+        const grid = el('div', { class: 'catgrid' });
+        cats.forEach(c => grid.appendChild(el('button', { type: 'button', class: c.id === f.cat ? 'on' : '', onclick: e => {
+          f.cat = c.id; changed();
+          [].forEach.call(grid.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on');
+        } }, el('span', null, c.icon), c.name)));
+        body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Категория'), grid));
+      }
+
+      const date = el('input', { type: 'date', value: f.date, onchange: () => { f.date = date.value; changed(); } });
+      if (isPlan) body.appendChild(el('div', { class: 'two' }, field('Дата', date),
+        field('Повтор', selectOf(Object.keys(REPEATS).map(k => [k, REPEATS[k]]), f.repeat, v => { f.repeat = v; }))));
+      else body.appendChild(field('Дата', date));
+
+      const note = el('textarea', { maxLength: 500, placeholder: 'Например: что купили и где', value: f.note, oninput: () => { f.note = note.value; changed(); } });
+      body.appendChild(field('Описание', note));
+
+      if (state.tags.length) {
+        const chips = el('div', { class: 'chips' });
+        state.tags.forEach(t => chips.appendChild(el('button', { type: 'button', class: 'chip' + (f.tags.indexOf(t.id) >= 0 ? ' on' : ''), onclick: e => {
+          const i = f.tags.indexOf(t.id);
+          if (i >= 0) f.tags.splice(i, 1); else f.tags.push(t.id);
+          e.currentTarget.classList.toggle('on', i < 0); changed();
+        } }, t.icon + ' ' + t.name)));
+        body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Метки'), chips));
+      }
+
+      if (!isPlan) {
+        const thumbs = el('div', { class: 'thumbs' });
+        const drawThumbs = () => {
+          thumbs.textContent = '';
+          f.receipts.forEach(id => {
+            const img = el('img', { alt: 'Чек' });
+            files.get(id).then(src => { if (src) { img.src = src; img.onclick = () => viewImage(src, () => { f.receipts = f.receipts.filter(x => x !== id); changed(); drawThumbs(); }); } });
+            thumbs.appendChild(img);
+          });
+          if (f.receipts.length < 10) {
+            const inp = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async () => {
+              const list = [].slice.call(inp.files, 0, 10 - f.receipts.length);
+              inp.value = '';
+              for (const file of list) {
+                try {
+                  const id = uid();
+                  await files.put(id, await shrinkImage(file));
+                  if (await files.get(id)) f.receipts.push(id); else toast('Не удалось сохранить фото');
+                } catch (e) { toast('Этот файл не похож на фото'); }
+              }
+              changed(); drawThumbs();
+            } });
+            thumbs.appendChild(inp);
+            thumbs.appendChild(el('button', { type: 'button', class: 'addph', onclick: () => inp.click() }, el('span', null, '📷'), 'Добавить чек'));
+          }
+        };
+        drawThumbs();
+        body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Чеки и фото'), thumbs));
+      }
+
+      body.appendChild(el('div', { class: 'row' },
+        el('button', { class: 'primary grow', type: 'button', onclick: submit }, rec ? 'Сохранить' : (isPlan ? 'Запланировать' : 'Добавить')),
+        rec ? el('button', { class: 'danger', type: 'button', onclick: remove }, 'Удалить') : null));
+    }
+
+    function submit() {
+      const amount = parseAmount(f.amountStr);
+      if (!amount) { toast('Введите сумму больше нуля'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) { toast('Укажите дату'); return; }
+      if (f.type === 'transfer' && (!accById(f.toAcc) || f.toAcc === f.acc)) { toast('Для перевода нужны два разных счёта'); return; }
+      const r = { id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
+        cat: f.type === 'transfer' ? '' : f.cat, note: f.note.trim(), tags: f.tags.slice() };
+      if (isPlan) {
+        r.repeat = f.repeat; r.anchor = +f.date.slice(8, 10);
+        state.plans = rec ? state.plans.map(x => x.id === r.id ? r : x) : state.plans.concat(r);
+      } else {
+        r.receipts = f.receipts.slice();
+        state.tx = rec ? state.tx.map(x => x.id === r.id ? r : x) : state.tx.concat(r);
+        original.filter(x => r.receipts.indexOf(x) < 0).forEach(x => files.del(x));
+        cur = r.date.slice(0, 7);
+        if (useDraft) clearDraft();
+        if (opts.onSaved) opts.onSaved(r);
+      }
+      close(); commit();
+      toast(rec ? 'Сохранено' : (isPlan ? 'Запланировано' : 'Операция добавлена'));
+    }
+    function remove() {
+      if (!confirm(isPlan ? 'Удалить запланированную операцию?' : 'Удалить эту операцию?')) return;
+      if (isPlan) state.plans = state.plans.filter(x => x.id !== rec.id);
+      else { state.tx = state.tx.filter(x => x.id !== rec.id); original.forEach(x => files.del(x)); }
+      close(); commit();
+    }
+    draw();
+    if (!rec && !restored) setTimeout(() => { const a = body.querySelector('.amount'); if (a) a.focus(); }, 50);
+  }, () => { if (!rec) render(); });
+}
+
+/* ---------- строка операции ---------- */
+function opAmount(t) {
+  const cls = t.type === 'income' ? 'inc' : t.type === 'expense' ? 'exp' : '';
+  return el('span', { class: 'num ' + cls }, (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount));
+}
+function opTitle(t) {
+  if (t.type !== 'transfer') return catView(t).name;
+  const a = accById(t.acc), b = accById(t.toAcc);
+  return (a ? a.name : '?') + ' → ' + (b ? b.name : '?');
+}
+function txRow(t) {
+  const acc = accById(t.acc), bits = [];
+  if (t.type !== 'transfer' && acc) bits.push(acc.icon + ' ' + acc.name);
+  if (t.type === 'transfer') bits.push('Перевод');
+  t.tags.forEach(id => { const g = tagById(id); if (g) bits.push(g.icon); });
+  if (t.receipts && t.receipts.length) bits.push('📎' + t.receipts.length);
+  if (t.note) bits.push(t.note.split('\n')[0]);
+  return el('button', { class: 'item', onclick: () => openTxForm({ rec: t }) },
+    el('span', { class: 'ic' }, catView(t).icon),
+    el('span', { class: 't' }, el('b', null, opTitle(t)), el('small', null, bits.join(' · '))),
+    el('span', { class: 'a' }, opAmount(t)));
+}
+
+/* ---------- экран «Операции» ---------- */
+const flt = { type: '', acc: '', tag: '', q: '' };
+screens.tx = view => {
+  view.appendChild(header('Операции'));
+  view.appendChild(monthNav());
+  const search = el('input', { type: 'search', placeholder: 'Поиск по описанию и категории', value: flt.q, oninput: () => { flt.q = search.value; drawList(); } });
+  const filters = el('div', { class: 'two', style: 'margin:8px 0' },
+    selectOf([['', 'Все счета']].concat(state.accounts.map(a => [a.id, a.icon + ' ' + a.name])), flt.acc, v => { flt.acc = v; drawList(); }),
+    selectOf([['', 'Все метки']].concat(state.tags.map(t => [t.id, t.icon + ' ' + t.name])), flt.tag, v => { flt.tag = v; drawList(); }));
+  const box = el('div', { class: 'card' });
+  view.appendChild(seg([{ value: '', label: 'Все' }, { value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }, { value: 'transfer', label: 'Переводы' }],
+    flt.type, v => { flt.type = v; drawList(); }));
+  view.appendChild(search); view.appendChild(filters); view.appendChild(box);
+  function drawList() {
+    box.textContent = '';
+    const q = flt.q.trim().toLowerCase();
+    const rows = state.tx.filter(t => t.date.slice(0, 7) === cur
+      && (!flt.type || t.type === flt.type)
+      && (!flt.acc || t.acc === flt.acc || t.toAcc === flt.acc)
+      && (!flt.tag || t.tags.indexOf(flt.tag) >= 0)
+      && (!q || (opTitle(t) + ' ' + t.note).toLowerCase().indexOf(q) >= 0))
+      .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1));
+    if (!rows.length) { box.appendChild(el('div', { class: 'empty' }, 'Здесь пока пусто. Нажмите ＋ внизу, чтобы добавить операцию.')); return; }
+    let day = '';
+    rows.forEach(t => {
+      if (t.date !== day) {
+        day = t.date;
+        const sum = rows.filter(x => x.date === day).reduce((s, x) => s + (x.type === 'income' ? x.amount : x.type === 'expense' ? -x.amount : 0), 0);
+        box.appendChild(el('div', { class: 'day' }, el('span', null, dayLabel(day)), el('span', { class: 'num' }, sum ? (sum > 0 ? '+' : '') + fmt(sum) : '')));
+      }
+      box.appendChild(txRow(t));
+    });
+  }
+  drawList();
+};

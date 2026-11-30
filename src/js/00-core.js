@@ -1,0 +1,412 @@
+/* ---------- константы ---------- */
+const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft';
+const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const NBSP = ' ';
+
+const THEMES = {
+  light:    { name: 'Светлая',  light: 1, bg: '#f3f4f7', card: '#ffffff', text: '#1c2230', muted: '#6b7385', line: '#e3e6ec', accent: '#3b6cf6', accentText: '#ffffff', accentSoft: '#e6edff', inc: '#12894f', exp: '#cf3a3a', warn: '#b97400', incSoft: '#e3f5ec', expSoft: '#fbe9e9', track: '#eceef3' },
+  dark:     { name: 'Тёмная',   light: 0, bg: '#12151c', card: '#1b1f29', text: '#e8ebf2', muted: '#98a0b3', line: '#2b3140', accent: '#6b90ff', accentText: '#0d1220', accentSoft: '#1f2b4d', inc: '#4fd08e', exp: '#ff7b7b', warn: '#f0b24a', incSoft: '#173426', expSoft: '#3a1f22', track: '#272c39' },
+  amoled:   { name: 'Чёрная',   light: 0, bg: '#000000', card: '#0e0e10', text: '#f2f2f4', muted: '#9a9aa3', line: '#232327', accent: '#8ab4ff', accentText: '#001233', accentSoft: '#14213d', inc: '#5ad897', exp: '#ff8080', warn: '#f0b24a', incSoft: '#10291d', expSoft: '#331618', track: '#1c1c20' },
+  ocean:    { name: 'Океан',    light: 0, bg: '#0b1d2a', card: '#12293a', text: '#e3f1f8', muted: '#8fb0c2', line: '#1f3d52', accent: '#35c2d6', accentText: '#04222a', accentSoft: '#12404d', inc: '#5fdc9c', exp: '#ff8f8f', warn: '#f5c063', incSoft: '#143a2c', expSoft: '#42242a', track: '#1a3547' },
+  forest:   { name: 'Лес',      light: 1, bg: '#eef4ee', card: '#ffffff', text: '#1c2a1f', muted: '#62746a', line: '#d9e5db', accent: '#2f8f55', accentText: '#ffffff', accentSoft: '#dff2e6', inc: '#1b7f4b', exp: '#c9433a', warn: '#a86e00', incSoft: '#dff2e6', expSoft: '#fae6e4', track: '#e3ece4' },
+  sunset:   { name: 'Закат',    light: 1, bg: '#fbf3ec', card: '#ffffff', text: '#33221b', muted: '#86695c', line: '#f0dfd2', accent: '#e2622b', accentText: '#ffffff', accentSoft: '#fde6d9', inc: '#1f8a55', exp: '#c7344a', warn: '#a86e00', incSoft: '#e1f4e9', expSoft: '#fbe4e8', track: '#f3e6dc' },
+  lavender: { name: 'Сирень',   light: 1, bg: '#f4f1fb', card: '#ffffff', text: '#251f38', muted: '#6f6889', line: '#e4def3', accent: '#7a55e0', accentText: '#ffffff', accentSoft: '#ebe4fd', inc: '#16895a', exp: '#cc3a5c', warn: '#a86e00', incSoft: '#e1f4ea', expSoft: '#fbe5eb', track: '#ebe6f6' },
+  rose:     { name: 'Роза',     light: 1, bg: '#fcf1f4', card: '#ffffff', text: '#35202a', muted: '#8a6876', line: '#f3dde4', accent: '#d6457c', accentText: '#ffffff', accentSoft: '#fde3ec', inc: '#17875a', exp: '#c2362f', warn: '#a86e00', incSoft: '#e1f4ea', expSoft: '#fbe6e4', track: '#f5e4ea' },
+  graphite: { name: 'Графит',   light: 0, bg: '#1e1f22', card: '#2a2b2f', text: '#eceef1', muted: '#a2a6ae', line: '#3a3c42', accent: '#f0a742', accentText: '#2a1a00', accentSoft: '#45371f', inc: '#62d49a', exp: '#ff8a80', warn: '#f0b24a', incSoft: '#1f3a2d', expSoft: '#452826', track: '#35373c' }
+};
+
+const NUMFMTS = {
+  'space-comma': { g: NBSP, d: ',', ex: '1 234,56' },
+  'space-dot':   { g: NBSP, d: '.', ex: '1 234.56' },
+  'comma-dot':   { g: ',', d: '.', ex: '1,234.56' },
+  'dot-comma':   { g: '.', d: ',', ex: '1.234,56' },
+  'apos-dot':    { g: "'", d: '.', ex: "1'234.56" },
+  'apos-comma':  { g: "'", d: ',', ex: "1'234,56" },
+  'none-comma':  { g: '', d: ',', ex: '1234,56' },
+  'none-dot':    { g: '', d: '.', ex: '1234.56' },
+  'indian':      { g: ',', d: '.', indian: 1, ex: '12,34,567.89' }
+};
+const KOP = { auto: 'Только когда есть', always: 'Всегда', never: 'Не показывать (округлять)' };
+const CURRENCIES = ['₽', '$', '€', '₸', '₴', 'Br', '£', '¥', '₺', '₾', '֏', 'сом', 'сум', 'zł', '₹', '₩'];
+const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
+const ACC_TYPES = { cash: 'Наличные', card: 'Дебетовая карта', credit: 'Кредитная карта', bank: 'Банковский счёт', saving: 'Накопления / вклад', wallet: 'Электронный кошелёк', other: 'Другое' };
+const ACC_ICONS = { cash: '💵', card: '💳', credit: '🏧', bank: '🏦', saving: '🐖', wallet: '📲', other: '👛' };
+const REPEATS = { none: 'Один раз', week: 'Каждую неделю', month: 'Каждый месяц', year: 'Каждый год' };
+const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
+
+/* ---------- мелочи ---------- */
+const $ = id => document.getElementById(id);
+const pad = n => (n < 10 ? '0' : '') + n;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const bridge = window.AndroidBridge || null;
+
+function el(tag, props) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else if (k in e) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  const add = c => {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) c.forEach(add);
+    else e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  };
+  for (let i = 2; i < arguments.length; i++) add(arguments[i]);
+  return e;
+}
+
+/* ---------- даты ---------- */
+function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayStr() { return ymd(new Date()); }
+function parseDate(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return ymd(d); }
+function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 864e5); }
+function fmtDate(s, withYear) {
+  if (!s) return '';
+  const y = +s.slice(0, 4);
+  return +s.slice(8, 10) + ' ' + MONTHS_GEN[+s.slice(5, 7) - 1] + (withYear || y !== new Date().getFullYear() ? ' ' + y : '');
+}
+function dayLabel(s) {
+  const t = todayStr();
+  if (s === t) return 'Сегодня';
+  if (s === addDays(t, -1)) return 'Вчера';
+  if (s === addDays(t, 1)) return 'Завтра';
+  return fmtDate(s);
+}
+/** Следующая дата повторяющейся операции; anchor — исходный день месяца. */
+function nextDate(s, repeat, anchor) {
+  if (repeat === 'week') return addDays(s, 7);
+  let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1;
+  if (repeat === 'year') y++; else m++;
+  if (m > 11) { m = 0; y++; }
+  const last = new Date(y, m + 1, 0).getDate();
+  return y + '-' + pad(m + 1) + '-' + pad(Math.min(anchor || +s.slice(8, 10), last));
+}
+
+/* ---------- данные ---------- */
+function defaults() {
+  const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
+  return {
+    v: 2,
+    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, salt: '', hash: '', bio: false } },
+    accounts: [
+      { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false },
+      { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false }
+    ],
+    cats: [
+      c('Продукты', '🛒', 'expense'), c('Жильё и ЖКХ', '🏠', 'expense'), c('Транспорт', '🚌', 'expense'),
+      c('Кафе и рестораны', '🍽️', 'expense'), c('Здоровье', '💊', 'expense'), c('Одежда', '👕', 'expense'),
+      c('Развлечения', '🎬', 'expense'), c('Связь и интернет', '📱', 'expense'), c('Подарки', '🎁', 'expense'), c('Прочее', '📦', 'expense'),
+      c('Зарплата', '💼', 'income'), c('Подработка', '🛠️', 'income'), c('Подарки', '🎁', 'income'),
+      c('Проценты и кэшбэк', '🏦', 'income'), c('Прочее', '💰', 'income')
+    ],
+    tags: [
+      { id: uid(), name: 'Импульсивная покупка', icon: '⚡' }, { id: uid(), name: 'Нежданная трата', icon: '😬' },
+      { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
+      { id: uid(), name: 'Можно было дешевле', icon: '💸' }
+    ],
+    tx: [], plans: [], goals: [], debts: []
+  };
+}
+
+/** Приводит любые загруженные данные к корректному виду: всё лишнее и битое отбрасывается. */
+function normalize(d) {
+  const def = defaults();
+  const S = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const I = v => { v = Math.round(Number(v)); return isFinite(v) ? v : 0; };
+  const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
+  const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
+  const A = v => Array.isArray(v) ? v : [];
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [] };
+  const s = d.settings || {};
+  if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
+  if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
+  if (KOP[s.kop]) out.settings.kop = s.kop;
+  if (s.currency) out.settings.currency = S(s.currency, 4).trim() || '₽';
+  const l = s.lock || {};
+  if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash))
+    out.settings.lock = { enabled: true, salt: l.salt, hash: l.hash, bio: !!l.bio };
+
+  A(d.accounts).forEach(a => {
+    const name = S(a && a.name, 40).trim(); if (!name) return;
+    const type = ACC_TYPES[a.type] ? a.type : 'other';
+    out.accounts.push({ id: ID(a.id), name, icon: S(a.icon, 8) || ACC_ICONS[type], type, initial: I(a.initial), archived: !!a.archived });
+  });
+  if (!out.accounts.length) out.accounts = def.accounts;
+  A(d.cats).forEach(c => {
+    const name = S(c && c.name, 40).trim(); if (!name) return;
+    out.cats.push({ id: ID(c.id), name, icon: S(c.icon, 8) || '📦', type: c.type === 'income' ? 'income' : 'expense', limit: Math.max(0, I(c.limit)) });
+  });
+  ['expense', 'income'].forEach(t => {
+    if (!out.cats.some(c => c.type === t)) out.cats.push({ id: uid(), name: 'Прочее', icon: t === 'income' ? '💰' : '📦', type: t, limit: 0 });
+  });
+  A(d.tags).forEach(t => {
+    const name = S(t && t.name, 40).trim(); if (!name) return;
+    out.tags.push({ id: ID(t.id), name, icon: S(t.icon, 8) || '🏷️' });
+  });
+  const accIds = out.accounts.map(a => a.id), tagIds = out.tags.map(t => t.id);
+  const op = t => {
+    if (!t) return null;
+    const type = ['income', 'transfer'].indexOf(t.type) >= 0 ? t.type : 'expense';
+    const amount = I(t.amount), date = D(t.date);
+    if (!(amount > 0) || !date) return null;
+    const acc = accIds.indexOf(t.acc) >= 0 ? t.acc : accIds[0];
+    const r = { id: ID(t.id), date, type, amount, acc, toAcc: '', cat: '', note: S(t.note, 500), tags: A(t.tags).filter(x => tagIds.indexOf(x) >= 0) };
+    if (type === 'transfer') {
+      if (accIds.indexOf(t.toAcc) < 0 || t.toAcc === acc) return null;
+      r.toAcc = t.toAcc;
+    } else r.cat = S(t.cat, 40);
+    return r;
+  };
+  A(d.tx).forEach(t => {
+    const r = op(t); if (!r) return;
+    r.receipts = A(t.receipts).slice(0, 10).map(x => S(x, 40).replace(/[^\w-]/g, '')).filter(Boolean);
+    out.tx.push(r);
+  });
+  A(d.plans).forEach(p => {
+    const r = op(p); if (!r) return;
+    r.repeat = REPEATS[p.repeat] ? p.repeat : 'none';
+    r.anchor = Math.min(31, Math.max(1, I(p.anchor) || +r.date.slice(8, 10)));
+    out.plans.push(r);
+  });
+  A(d.goals).forEach(g => {
+    const name = S(g && g.name, 60).trim(); if (!name) return;
+    out.goals.push({
+      id: ID(g.id), name, icon: S(g.icon, 8) || '🎯', target: Math.max(0, I(g.target)), deadline: D(g.deadline),
+      ops: A(g.ops).map(o => ({ id: ID(o && o.id), date: D(o && o.date) || todayStr(), amount: I(o && o.amount) })).filter(o => o.amount)
+    });
+  });
+  A(d.debts).forEach(x => {
+    const person = S(x && x.person, 60).trim(), amount = I(x && x.amount);
+    if (!person || !(amount > 0)) return;
+    out.debts.push({
+      id: ID(x.id), dir: x.dir === 'lent' ? 'lent' : 'owe', person, amount, date: D(x.date) || todayStr(), due: D(x.due), note: S(x.note, 300),
+      pays: A(x.pays).map(o => ({ id: ID(o && o.id), date: D(o && o.date) || todayStr(), amount: I(o && o.amount) })).filter(o => o.amount > 0)
+    });
+  });
+  return out;
+}
+
+/** Перенос данных из первой версии приложения. */
+function migrateV1(old) {
+  const d = defaults();
+  const find = (name, type) => {
+    let c = d.cats.find(x => x.type === type && x.name === name);
+    if (!c) { c = { id: uid(), name: String(name).slice(0, 40) || 'Прочее', icon: type === 'income' ? '💰' : '📦', type, limit: 0 }; d.cats.push(c); }
+    return c;
+  };
+  ['expense', 'income'].forEach(t => {
+    const names = (old.cats && old.cats[t]) || [];
+    d.cats = d.cats.filter(c => c.type !== t || names.indexOf(c.name) >= 0);
+    names.forEach(n => find(n, t));
+  });
+  Object.keys(old.limits || {}).forEach(n => { find(n, 'expense').limit = old.limits[n]; });
+  d.tx = (old.tx || []).map(t => {
+    const type = t.type === 'income' ? 'income' : 'expense';
+    return { id: t.id, date: t.date, type, amount: t.amount, acc: d.accounts[0].id, cat: find(t.cat, type).id, note: t.note, tags: [], receipts: [] };
+  });
+  return d;
+}
+
+let storeOk = true;
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return normalize(JSON.parse(raw));
+    const old = localStorage.getItem(OLD_KEY);
+    if (old) return normalize(migrateV1(JSON.parse(old)));
+  } catch (e) { storeOk = false; }
+  return defaults();
+}
+let state = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storeOk = true; } catch (e) { storeOk = false; }
+}
+
+const accById = id => state.accounts.find(a => a.id === id);
+const catById = id => state.cats.find(c => c.id === id);
+const tagById = id => state.tags.find(t => t.id === id);
+const activeAccounts = () => state.accounts.filter(a => !a.archived);
+function catView(t) {
+  if (t.type === 'transfer') return { icon: '🔄', name: 'Перевод' };
+  return catById(t.cat) || { icon: '❔', name: 'Без категории' };
+}
+function balances() {
+  const b = {};
+  state.accounts.forEach(a => { b[a.id] = a.initial; });
+  state.tx.forEach(t => {
+    if (t.type === 'income') b[t.acc] += t.amount;
+    else if (t.type === 'expense') b[t.acc] -= t.amount;
+    else { b[t.acc] -= t.amount; b[t.toAcc] += t.amount; }
+  });
+  return b;
+}
+const goalSaved = g => g.ops.reduce((s, o) => s + o.amount, 0);
+const debtLeft = d => Math.max(0, d.amount - d.pays.reduce((s, o) => s + o.amount, 0));
+
+/* ---------- числа ---------- */
+function groupInt(s, f) {
+  if (f.indian) return s.length <= 3 ? s : s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3);
+  return f.g ? s.replace(/\B(?=(\d{3})+(?!\d))/g, f.g) : s;
+}
+function num(k) {
+  const st = state.settings, f = NUMFMTS[st.numFmt];
+  let a = Math.abs(k);
+  if (st.kop === 'never') a = Math.round(a / 100) * 100;
+  const c = a % 100;
+  let s = groupInt(String(Math.floor(a / 100)), f);
+  if (st.kop === 'always' || (st.kop === 'auto' && c)) s += f.d + pad(c);
+  return s;
+}
+function fmt(k) {
+  const cur = state.settings.currency, s = num(k);
+  return (k < 0 ? '−' : '') + (PREFIX_CUR.indexOf(cur) >= 0 ? cur + s : s + NBSP + cur);
+}
+/** Сумма для поля ввода: без разделителей тысяч, с выбранным знаком копеек. */
+function toInput(k) {
+  const a = Math.abs(k), c = a % 100;
+  return (k < 0 ? '-' : '') + Math.floor(a / 100) + (c ? NUMFMTS[state.settings.numFmt].d + pad(c) : '');
+}
+/** Понимает и запятую, и точку: «1 234,56», «1,234.56», «349.9». Возвращает копейки или null. */
+function parseAmount(str, allowNeg) {
+  let s = String(str == null ? '' : str).trim().replace(/[\s '’]/g, ''), neg = false;
+  if (/^[-−]/.test(s)) { neg = true; s = s.slice(1); }
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc >= 0 && ld >= 0) {
+    const dec = Math.max(lc, ld);
+    s = s.slice(0, dec).replace(/[.,]/g, '') + '.' + s.slice(dec + 1);
+  } else if (lc >= 0 || ld >= 0) {
+    const ch = lc >= 0 ? ',' : '.', parts = s.split(ch), f = NUMFMTS[state.settings.numFmt];
+    const thousands = parts.length > 2 || (ch === f.g && parts[1].length === 3 && parts[0] !== '0' && parts[0] !== '');
+    s = thousands ? parts.join('') : parts[0] + '.' + parts[1];
+  }
+  if (!/^\d*\.?\d*$/.test(s) || !/\d/.test(s)) return null;
+  const n = Math.round(Number(s) * 100);
+  if (!isFinite(n) || n > 1e13) return null;
+  if (neg && !allowNeg) return null;
+  return neg ? -n : n;
+}
+
+/* ---------- чеки (фото хранятся отдельно, в IndexedDB) ---------- */
+const files = {
+  db: null,
+  open() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('my-budget-files', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('receipts');
+        r.onsuccess = () => { files.db = r.result; res(); };
+        r.onerror = () => res();
+      } catch (e) { res(); }
+    });
+  },
+  run(mode, fn) {
+    return new Promise(res => {
+      if (!files.db) return res(null);
+      try {
+        const tx = files.db.transaction('receipts', mode), rq = fn(tx.objectStore('receipts'));
+        tx.oncomplete = () => res(rq ? rq.result : null);
+        tx.onerror = tx.onabort = () => res(null);
+      } catch (e) { res(null); }
+    });
+  },
+  put(id, data) { return files.run('readwrite', s => s.put(data, id)); },
+  get(id) { return files.run('readonly', s => s.get(id)); },
+  del(id) { return files.run('readwrite', s => s.delete(id)); },
+  keys() { return files.run('readonly', s => s.getAllKeys()).then(k => k || []); },
+  clear() { return files.run('readwrite', s => s.clear()); }
+};
+const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+/** Уменьшает фото до разумного размера и возвращает data-URL. */
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+    img.src = url;
+  });
+}
+/** Удаляет фото, на которые больше никто не ссылается. */
+async function cleanReceipts() {
+  const used = {};
+  state.tx.forEach(t => t.receipts.forEach(r => { used[r] = 1; }));
+  const d = loadDraft();
+  if (d) (d.receipts || []).forEach(r => { used[r] = 1; });
+  (await files.keys()).forEach(k => { if (!used[k]) files.del(k); });
+}
+
+/* ---------- черновик новой операции ---------- */
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!d || typeof d !== 'object') return null;
+    if (!String(d.amountStr || '').trim() && !String(d.note || '').trim() && !(d.receipts || []).length) return null;
+    return d;
+  } catch (e) { return null; }
+}
+function saveDraft(f) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch (e) { /* не страшно */ } }
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
+
+/* ---------- SHA-256 для пароля ---------- */
+function sha256(bytes) {
+  const K = sha256.K || (sha256.K = (() => {
+    const k = [], isP = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+    for (let n = 2; k.length < 64; n++) if (isP(n)) k.push((Math.cbrt(n) % 1) * 4294967296 | 0);
+    return k;
+  })());
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const l = bytes.length, total = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(total), w = new Int32Array(64);
+  m.set(bytes); m[l] = 0x80;
+  const bits = l * 8;
+  m[total - 4] = bits >>> 24; m[total - 3] = bits >>> 16; m[total - 2] = bits >>> 8; m[total - 1] = bits;
+  m[total - 5] = Math.floor(l / 536870912);
+  const rr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < total; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (m[o + i * 4] << 24) | (m[o + i * 4 + 1] << 16) | (m[o + i * 4 + 2] << 8) | m[o + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = (w[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + w[i - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  const out = new Uint8Array(32);
+  H.forEach((x, i) => { out[i * 4] = x >>> 24; out[i * 4 + 1] = x >>> 16; out[i * 4 + 2] = x >>> 8; out[i * 4 + 3] = x; });
+  return out;
+}
+const hex = b => Array.prototype.map.call(b, x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+function randomHex(n) {
+  const b = new Uint8Array(n);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for (let i = 0; i < n; i++) b[i] = Math.random() * 256;
+  return hex(b);
+}
+/** Хеш пароля: соль + многократное SHA-256, чтобы пароль нельзя было быстро подобрать. */
+function passHash(password, salt) {
+  const enc = new TextEncoder(), s = enc.encode(salt);
+  let h = sha256(enc.encode(salt + ':' + password));
+  const buf = new Uint8Array(32 + s.length);
+  buf.set(s, 32);
+  for (let i = 0; i < 20000; i++) { buf.set(h, 0); h = sha256(buf); }
+  return hex(h);
+}

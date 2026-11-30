@@ -1,9 +1,17 @@
 package ru.mybudget.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.database.Cursor;
+import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -14,13 +22,14 @@ import android.widget.Toast;
 
 import java.io.OutputStream;
 
-/** Оболочка: показывает budget.html из assets и даёт ему сохранять и открывать файлы. */
+/** Оболочка: показывает budget.html из assets и даёт ему файлы, камеру, отпечаток и цвет системных панелей. */
 public class MainActivity extends Activity {
     private static final int REQ_OPEN = 1;
     private static final int REQ_SAVE = 2;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri cameraUri;
     private String pendingText;
 
     @Override
@@ -37,13 +46,11 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
                 try {
-                    startActivityForResult(i, REQ_OPEN);
+                    startActivityForResult(chooser(p), REQ_OPEN);
                 } catch (Exception e) {
                     fileCallback = null;
+                    dropCameraUri();
                     cb.onReceiveValue(null);
                     toast("Не удалось открыть выбор файла");
                 }
@@ -54,7 +61,61 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/budget.html");
     }
 
-    private class Bridge {
+    /** Выбор файла; для фото на Android 10+ дополнительно предлагается камера. */
+    private Intent chooser(WebChromeClient.FileChooserParams p) {
+        boolean image = false;
+        String[] types = p.getAcceptTypes();
+        if (types != null) for (String t : types) if (t != null && t.startsWith("image/")) image = true;
+        Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.setType(image ? "image/*" : "*/*");
+        if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        cameraUri = null;
+        if (!image || Build.VERSION.SDK_INT < 29) return pick;
+        Intent chooser = Intent.createChooser(pick, "Добавить чек");
+        try {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, "check-" + System.currentTimeMillis() + ".jpg");
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            cameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (cameraUri != null) {
+                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+                cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+            }
+        } catch (Exception e) {
+            cameraUri = null;
+        }
+        return chooser;
+    }
+
+    private boolean cameraWrote() {
+        if (cameraUri == null) return false;
+        try {
+            Cursor c = getContentResolver().query(cameraUri, new String[]{OpenableColumns.SIZE}, null, null, null);
+            if (c == null) return false;
+            try {
+                return c.moveToFirst() && c.getLong(0) > 0;
+            } finally {
+                c.close();
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void dropCameraUri() {
+        if (cameraUri == null) return;
+        try {
+            getContentResolver().delete(cameraUri, null, null);
+        } catch (Exception e) {
+            // запись для несделанного снимка останется пустой — не критично
+        }
+        cameraUri = null;
+    }
+
+    public final class Bridge {
         @JavascriptInterface
         public void saveFile(final String name, final String text, final String mime) {
             runOnUiThread(new Runnable() {
@@ -74,16 +135,98 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public boolean bioAvailable() {
+            try {
+                return Build.VERSION.SDK_INT >= 28 && Bio.available(MainActivity.this);
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void bioAuth() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (Build.VERSION.SDK_INT < 28) {
+                        bioResult(false);
+                        return;
+                    }
+                    try {
+                        Bio.ask(MainActivity.this, new Bio.Result() {
+                            @Override
+                            public void done(boolean ok) {
+                                bioResult(ok);
+                            }
+                        });
+                    } catch (Throwable e) {
+                        bioResult(false);
+                    }
+                }
+            });
+        }
+
+        /** Красит системные панели под тему приложения. */
+        @JavascriptInterface
+        public void setBars(final String statusColor, final String navColor, final boolean light) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        getWindow().setStatusBarColor(Color.parseColor(statusColor));
+                        getWindow().setNavigationBarColor(Color.parseColor(navColor));
+                        int flags = 0;
+                        if (light) {
+                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                        }
+                        getWindow().getDecorView().setSystemUiVisibility(flags);
+                    } catch (Exception e) {
+                        // неизвестный цвет — оставляем как было
+                    }
+                }
+            });
+        }
+    }
+
+    private void bioResult(boolean ok) {
+        web.evaluateJavascript("window.__bio&&window.__bio(" + ok + ")", null);
+    }
+
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("window.__back?window.__back():false", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String handled) {
+                if (!"true".equals(handled)) finish();
+            }
+        });
     }
 
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
-        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
         if (req == REQ_OPEN) {
-            if (fileCallback != null) fileCallback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+            Uri[] uris = null;
+            if (result == RESULT_OK) {
+                ClipData clip = data == null ? null : data.getClipData();
+                if (clip != null && clip.getItemCount() > 0) {
+                    uris = new Uri[clip.getItemCount()];
+                    for (int i = 0; i < uris.length; i++) uris[i] = clip.getItemAt(i).getUri();
+                } else if (data != null && data.getData() != null) {
+                    uris = new Uri[]{data.getData()};
+                } else if (cameraWrote()) {
+                    uris = new Uri[]{cameraUri};
+                    cameraUri = null; // снимок сделан — оставляем его в галерее
+                }
+            }
+            dropCameraUri();
+            if (fileCallback != null) fileCallback.onReceiveValue(uris);
             fileCallback = null;
         } else if (req == REQ_SAVE) {
+            Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             String text = pendingText;
             pendingText = null;
             if (uri == null || text == null) return;
