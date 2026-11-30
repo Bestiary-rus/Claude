@@ -6,6 +6,7 @@ function applyTheme() {
   Object.keys(t).forEach(k => {
     if (k !== 'name' && k !== 'light') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
   });
+  (t.light ? SERIES_LIGHT : SERIES_DARK).forEach((c, i) => st.setProperty('--s' + (i + 1), c));
   try { if (bridge && bridge.setBars) bridge.setBars(t.bg, t.card, !!t.light); } catch (e) { /* старая оболочка */ }
 }
 if (window.matchMedia) {
@@ -118,7 +119,7 @@ function render() {
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
 }
-function commit() { save(); render(); }
+function commit() { checkAch(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
     navStack.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Назад', onclick: back }, '←') : null,
@@ -134,6 +135,16 @@ function monthNav() {
     el('button', { 'aria-label': 'Предыдущий месяц', onclick: () => shift(-1) }, '‹'),
     el('b', null, MONTHS[+cur.slice(5, 7) - 1] + ' ' + cur.slice(0, 4)),
     el('button', { 'aria-label': 'Следующий месяц', onclick: () => shift(1) }, '›'));
+}
+function copyText(text, what) {
+  const done = () => toast((what || 'Текст') + ' — скопировано');
+  const old = () => {
+    const t = el('textarea', { value: text, style: 'position:fixed;opacity:0' });
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Не удалось скопировать'); }
+    t.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
 function download(name, text, mime) {
   if (bridge && bridge.saveFile) { bridge.saveFile(name, text, mime); return; }

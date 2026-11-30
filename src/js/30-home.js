@@ -41,6 +41,12 @@ screens.home = view => {
     view.appendChild(card);
   }
 
+  const sm = subsSummary();
+  if (sm.list.length) view.appendChild(el('button', { class: 'card subcard', onclick: () => go('subs') },
+    el('div', { class: 'cardhead' }, el('h2', null, '🔁 Подписки'), el('b', { class: 'num' }, fmt(sm.monthly) + ' в месяц')),
+    el('div', { class: 'muted' }, 'Сервисов: ' + sm.list.length + ' · ближайшая оплата: '),
+    el('div', null, sm.nearest.icon + ' ' + sm.nearest.name + ' — ' + fmt(sm.nearest.amount) + ', ' + subWhen(sm.nearest))));
+
   view.appendChild(monthNav());
   const card = el('div', { class: 'card' });
   card.appendChild(seg([{ value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }], homeType, v => { homeType = v; render(); }));
@@ -76,11 +82,14 @@ screens.home = view => {
   const owe = state.debts.filter(d => d.dir === 'owe').reduce((s, d) => s + debtLeft(d), 0);
   const lent = state.debts.filter(d => d.dir === 'lent').reduce((s, d) => s + debtLeft(d), 0);
   const saved = state.goals.reduce((s, g) => s + goalSaved(g), 0);
+  const tile = (to, icon, name, sub) => el('button', { class: 'tile', onclick: () => go(to) }, el('div', { class: 'i' }, icon), el('b', null, name), el('small', null, sub));
   view.appendChild(el('div', { class: 'tiles' },
-    el('button', { class: 'tile', onclick: () => go('goals') }, el('div', { class: 'i' }, '🎯'), el('b', null, 'Цели'),
-      el('small', null, state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?')),
-    el('button', { class: 'tile', onclick: () => go('debts') }, el('div', { class: 'i' }, '🤝'), el('b', null, 'Долги'),
-      el('small', null, owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'))));
+    tile('stats', '📊', 'Аналитика', 'Графики и отчёты'),
+    tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
+    tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
+    tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
+    tile('cards', '💳', 'Мои карты', state.cards.length ? 'Карт: ' + state.cards.length : 'Данные под паролем'),
+    tile('ach', '🏆', 'Достижения', Object.keys(state.ach).length + ' из ' + ACH.length)));
 
   const recent = state.tx.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)).slice(0, 5);
   if (recent.length) {
@@ -95,6 +104,7 @@ screens.home = view => {
 function postPlan(p) {
   const r = { id: uid(), date: p.date, type: p.type, amount: p.amount, acc: p.acc, toAcc: p.toAcc, cat: p.cat, note: p.note, tags: p.tags.slice(), receipts: [] };
   state.tx.push(r);
+  state.counters.posted++;
   advancePlan(p);
   commit(); toast('Операция проведена');
 }

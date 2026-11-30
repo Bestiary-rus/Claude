@@ -1,41 +1,75 @@
-/* ---------- блокировка ---------- */
-let locked = false, hiddenAt = 0;
-function bioAvailable() { try { return !!(bridge && bridge.bioAvailable && bridge.bioAvailable()); } catch (e) { return false; } }
+/* ---------- вход и блокировка ---------- */
+let locked = false, hiddenAt = 0, justEncrypted = false;
+const noLock = () => ({ enabled: false, enc: false, bio: false, salt: '', hash: '' });
+function bioAvailable() { try { return !!(bridge && bridge.bioAvailable && bridge.bioEnroll && bridge.bioAvailable()); } catch (e) { return false; } }
 function askBio() { try { bridge.bioAuth(); } catch (e) { /* нет оболочки */ } }
-window.__bio = ok => { if (ok && locked) unlock(); };
-function unlock() {
+/** Телефон после отпечатка отдаёт ключ базы — им она и открывается. */
+window.__bio = async (ok, key) => {
+  if (!locked || !ok || !key) return;
+  try { await vault.open(unb64(key)); await enterApp(); }
+  catch (e) { const err = document.querySelector('#lock .err'); if (err) err.textContent = 'По отпечатку открыть не удалось — введите пароль'; }
+};
+window.__bioEnrolled = ok => {
+  if (!dek) return;
+  state.settings.lock.bio = !!ok;
+  commit(); toast(ok ? 'Вход по отпечатку включён' : 'Отпечаток не подтверждён');
+};
+async function enterApp() {
   locked = false;
+  await loadDraftStore();
+  cleanReceipts();
   $('lock').hidden = true; $('lock').textContent = '';
   $('app').hidden = false;
+  applyTheme();
+  if (checkAch(true)) save();
   render();
+  if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
-function lockNow() {
-  if (!state.settings.lock.enabled) return;
+/** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
+async function tryPassword(pw) {
+  if (vaultRecord()) { try { await vault.unlock(pw); return true; } catch (e) { return false; } }
+  const l = state.settings.lock;
+  if (passHash(pw, l.salt) !== l.hash) return false;
+  if (subtle) { try { await vault.enable(pw); justEncrypted = true; } catch (e) { /* остаётся старый замок */ } }
+  return true;
+}
+function showLock() {
   locked = true;
-  while (sheets.length) sheets[sheets.length - 1]();
-  document.querySelectorAll('.viewer').forEach(v => v.remove());
   $('app').hidden = true; $('view').textContent = '';
-  const lock = state.settings.lock, box = $('lock'), useBio = lock.bio && bioAvailable();
+  const rec = vaultRecord(), box = $('lock'), useBio = !!(rec && rec.meta && rec.meta.bio) && bioAvailable();
   const pass = el('input', { type: 'password', placeholder: 'Пароль', autocomplete: 'current-password', 'aria-label': 'Пароль' });
-  const err = el('div', { class: 'err' });
-  let fails = 0;
+  const err = el('div', { class: 'err' }), btn = el('button', { class: 'primary' }, 'Войти');
+  let fails = 0, busy = false;
   box.textContent = '';
-  box.appendChild(el('form', { class: 'box', onsubmit: e => {
+  box.appendChild(el('form', { class: 'box', onsubmit: async e => {
     e.preventDefault();
-    if (passHash(pass.value, lock.salt) === lock.hash) { unlock(); return; }
+    if (busy) return;
+    if (rec && !subtle) { err.textContent = 'В этом браузере шифрование недоступно — откройте в Chrome, Edge или Firefox'; return; }
+    busy = true; btn.textContent = 'Проверяю…'; err.textContent = '';
+    const ok = await tryPassword(pass.value);
+    busy = false; btn.textContent = 'Войти';
+    if (ok) { enterApp(); return; }
     fails++; pass.value = '';
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
-  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой бюджет'), pass, err,
-  el('button', { class: 'primary' }, 'Войти'),
+  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой бюджет'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
-  el('button', { type: 'button', class: 'ghost small', onclick: () => {
-    if (!confirm('Пароль восстановить нельзя. Можно только стереть ВСЕ данные приложения и начать заново. Стереть?')) return;
-    if (!confirm('Точно стереть все счета, операции, цели и долги? Отменить будет нельзя.')) return;
-    clearDraft(); files.clear(); state = defaults(); save(); applyTheme(); unlock();
+  el('button', { type: 'button', class: 'ghost small', onclick: async () => {
+    if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
+    if (!confirm('Точно стереть все счета, операции, карты, цели и долги? Отменить будет нельзя.')) return;
+    await files.clear();
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+    try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
+    location.reload();
   } }, 'Забыли пароль?')));
   box.hidden = false;
   if (useBio) setTimeout(askBio, 300); else setTimeout(() => pass.focus(), 50);
+}
+/** Блокировка: дожидаемся записи и перезагружаем страницу — ключ и данные исчезают из памяти. */
+function lockNow() {
+  if (!state.settings.lock.enabled || locked) return;
+  locked = true;
+  saveChain.then(() => location.reload());
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
@@ -43,44 +77,63 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function openPasswordForm() {
-  const lock = state.settings.lock;
-  openSheet(lock.enabled ? 'Сменить пароль' : 'Поставить пароль', (body, close) => {
+  if (!subtle) { alert('В этом браузере шифрование недоступно. Откройте приложение в Chrome, Edge или Firefox.'); return; }
+  const has = !!dek;
+  openSheet(has ? 'Сменить пароль' : 'Поставить пароль', (body, close) => {
     const old = el('input', { type: 'password', autocomplete: 'current-password' });
     const p1 = el('input', { type: 'password', autocomplete: 'new-password' }), p2 = el('input', { type: 'password', autocomplete: 'new-password' });
-    body.appendChild(el('form', { onsubmit: e => {
+    const btn = el('button', { class: 'primary', style: 'width:100%' }, has ? 'Сменить пароль' : 'Зашифровать базу');
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
       e.preventDefault();
-      if (lock.enabled && passHash(old.value, lock.salt) !== lock.hash) { toast('Текущий пароль неверный'); return; }
-      if (p1.value.length < 4) { toast('Пароль — минимум 4 символа'); return; }
+      if (busy) return;
+      if (p1.value.length < 6) { toast('Пароль — минимум 6 символов'); return; }
       if (p1.value !== p2.value) { toast('Пароли не совпадают'); return; }
-      const salt = randomHex(16);
-      state.settings.lock = { enabled: true, salt, hash: passHash(p1.value, salt), bio: lock.bio };
-      close(); commit(); toast('Пароль установлен');
+      busy = true; btn.textContent = 'Шифрую…';
+      try {
+        if (has) {
+          if (!(await vault.check(old.value))) { toast('Текущий пароль неверный'); busy = false; btn.textContent = 'Сменить пароль'; return; }
+          await vault.changePassword(p1.value);
+        } else await vault.enable(p1.value);
+        close(); commit(); toast(has ? 'Пароль изменён' : 'База зашифрована');
+      } catch (e2) { busy = false; btn.textContent = 'Повторить'; toast('Не получилось зашифровать — данные не изменены'); }
     } },
-    lock.enabled ? field('Текущий пароль', old) : null, field('Новый пароль', p1), field('Ещё раз', p2),
-    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Запомните пароль: восстановить его нельзя, можно только стереть все данные.'),
-    el('button', { class: 'primary', style: 'width:100%' }, 'Сохранить')));
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Вся база — операции, счета, карты, чеки — будет зашифрована этим паролем (AES-256). Без пароля её не открыть никому, включая вас: восстановить пароль нельзя.'),
+    has ? field('Текущий пароль', old) : null, field('Новый пароль (от 6 символов)', p1), field('Ещё раз', p2), btn));
   });
 }
 function removePassword() {
-  const lock = state.settings.lock;
   openSheet('Убрать пароль', (body, close) => {
     const old = el('input', { type: 'password', autocomplete: 'current-password' });
-    body.appendChild(el('form', { onsubmit: e => {
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
       e.preventDefault();
-      if (passHash(old.value, lock.salt) !== lock.hash) { toast('Пароль неверный'); return; }
-      state.settings.lock = { enabled: false, salt: '', hash: '', bio: false };
-      close(); commit(); toast('Пароль убран');
-    } }, field('Текущий пароль', old), el('button', { class: 'danger', style: 'width:100%' }, 'Убрать пароль')));
+      if (busy) return;
+      busy = true;
+      if (!(await vault.check(old.value))) { busy = false; toast('Пароль неверный'); return; }
+      if (state.cards.length && !confirm('Сохранённые карты (' + state.cards.length + ') будут удалены: без шифрования их данные не хранятся. Продолжить?')) { busy = false; return; }
+      await vault.disable();
+      try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
+      close(); commit(); toast('Пароль убран, база больше не зашифрована');
+    } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'База будет расшифрована и станет доступна без пароля.'),
+    field('Текущий пароль', old), el('button', { class: 'danger', style: 'width:100%' }, 'Убрать пароль')));
   });
 }
 
 /* ---------- копии ---------- */
 async function exportBackup() {
   const receipts = {};
-  for (const k of await files.keys()) receipts[k] = await files.get(k);
+  for (const k of await files.keys()) { const v = await rget(k); if (v) receipts[k] = v; }
+  state.counters.backups++;
   const data = clone(state);
   delete data.settings.lock;
-  download('budget-' + todayStr() + '.json', JSON.stringify({ app: 'my-budget', v: 2, data, receipts }), 'application/json');
+  let out = { app: 'my-budget', v: 3, data, receipts };
+  if (dek) { // копия шифруется тем же паролем, что и база
+    const e = await aesEnc(dek, utf8.encode(JSON.stringify({ data, receipts })));
+    out = { app: 'my-budget', v: 3, enc: Object.assign({}, encHead, { iv: b64(e.iv), ct: b64(e.ct) }) };
+  }
+  download('budget-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
+  commit();
 }
 function exportCsv() {
   const q = s => { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -90,32 +143,55 @@ function exportCsv() {
     q(t.type === 'transfer' ? '' : catView(t).name), String(t.amount / 100).replace('.', ','), q(t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', ')), q(t.note)].join(';'));
   download('budget-' + todayStr() + '.csv', '﻿' + ['Дата;Тип;Счёт;На счёт;Категория;Сумма;Метки;Описание'].concat(rows).join('\r\n'), 'text/csv');
 }
+async function applyBackup(d) {
+  let next = null, receipts = {};
+  try {
+    if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
+    else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
+  } catch (e) { next = null; }
+  if (!next) { alert('Это не файл копии «Моего бюджета».'); return; }
+  if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
+  next.settings.lock = state.settings.lock;
+  const dropped = !dek && next.cards.length;
+  if (!dek) next.cards = [];
+  state = next; save(); clearDraft();
+  await files.clear();
+  const used = {};
+  state.tx.forEach(t => t.receipts.forEach(id => { used[id] = 1; }));
+  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && IMG_RE.test(receipts[k])) await rput(k, receipts[k]);
+  applyTheme(); navStack = ['home']; render();
+  toast(dropped ? 'Восстановлено. Карты не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
+}
 function importBackup(file) {
   const r = new FileReader();
-  r.onload = async () => {
+  r.onload = () => {
     let d = null;
     try { d = JSON.parse(r.result); } catch (e) { /* ниже */ }
-    let next = null, receipts = {};
-    try {
-      if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
-      else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
-    } catch (e) { next = null; }
-    if (!next) { alert('Это не файл копии «Моего бюджета».'); return; }
-    if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
-    next.settings.lock = state.settings.lock;
-    state = next; save(); clearDraft();
-    await files.clear();
-    const used = {};
-    state.tx.forEach(t => t.receipts.forEach(id => { used[id] = 1; }));
-    for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && IMG_RE.test(receipts[k])) await files.put(k, receipts[k]);
-    applyTheme(); navStack = ['home']; render(); toast('Данные восстановлены');
+    if (!(d && d.app === 'my-budget' && d.enc)) { applyBackup(d); return; }
+    if (!subtle) { alert('Эта копия зашифрована, а в этом браузере шифрование недоступно.'); return; }
+    openSheet('Зашифрованная копия', (body, close) => {
+      const pw = el('input', { type: 'password', autocomplete: 'off' });
+      let busy = false;
+      body.appendChild(el('form', { onsubmit: async e => {
+        e.preventDefault();
+        if (busy) return;
+        busy = true;
+        try {
+          const key = await importDek(await unwrapDek(pw.value, d.enc));
+          const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(d.enc.iv), unb64(d.enc.ct))));
+          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts });
+        } catch (e2) { busy = false; toast('Пароль не подошёл'); }
+      } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите пароль, который стоял в приложении, когда сохраняли эту копию.'),
+      field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));
+      setTimeout(() => pw.focus(), 50);
+    });
   };
   r.readAsText(file);
 }
 
 /* ---------- настройки ---------- */
 screens.settings = view => {
-  const st = state.settings, set = (k, v) => { st[k] = v; applyTheme(); commit(); };
+  const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
   view.appendChild(header('Настройки'));
 
   const themes = el('div', { class: 'themes' });
@@ -132,15 +208,18 @@ screens.settings = view => {
     el('div', { class: 'muted' }, 'Пример: ', el('b', { class: 'num' }, fmt(123456789)), ' и ', el('b', { class: 'num' }, fmt(50000))),
     el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'При вводе суммы можно ставить и запятую, и точку — приложение поймёт.')));
 
-  const sec = el('div', { class: 'card' }, el('h2', null, 'Безопасность'));
-  if (!st.lock.enabled) {
-    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Поставьте пароль, чтобы приложение спрашивало его при входе.'));
-    sec.appendChild(el('button', { class: 'primary', onclick: openPasswordForm }, '🔒 Поставить пароль'));
+  const sec = el('div', { class: 'card' }, el('h2', null, 'Пароль и шифрование'));
+  if (!dek) {
+    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Поставьте пароль — и вся база будет зашифрована: без пароля её не прочитать, даже если достать файлы приложения.'));
+    sec.appendChild(el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Поставить пароль'));
   } else {
-    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Пароль включён. Приложение блокируется при запуске и после минуты в фоне.'));
+    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, '🔐 База зашифрована (AES-256). Приложение блокируется при запуске и после минуты в фоне.'));
     if (bridge) {
       const can = bioAvailable();
-      const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => { st.lock.bio = cb.checked; commit(); } });
+      const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => {
+        if (cb.checked) { cb.checked = false; try { bridge.bioEnroll(b64(dekRaw)); } catch (e) { toast('Не удалось включить отпечаток'); } }
+        else { try { bridge.bioClear(); } catch (e) { /* нет оболочки */ } st.lock.bio = false; commit(); }
+      } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, cb,
         can ? '👆 Вход по отпечатку пальца' : 'Отпечаток недоступен: нужен Android 9+ и добавленный в телефон отпечаток'));
     } else sec.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Вход по отпечатку работает в приложении на телефоне.'));
@@ -152,7 +231,8 @@ screens.settings = view => {
 
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'Всё хранится только на этом устройстве. Сохраняйте копию в файл — из неё можно всё восстановить, в том числе на другом устройстве. Операций: ' + state.tx.length + '.'),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Всё хранится только на этом устройстве. Сохраняйте копию в файл — из неё можно всё восстановить, в том числе на другом устройстве. Операций: ' + state.tx.length + '.'
+      + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),

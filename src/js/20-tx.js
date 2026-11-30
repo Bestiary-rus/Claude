@@ -11,7 +11,7 @@ function openTxForm(opts) {
   let f = blankOp(), restored = false;
   if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount) });
   else if (opts.preset) Object.assign(f, opts.preset);
-  else {
+  else if (useDraft) {
     const d = loadDraft();
     if (d) {
       restored = true;
@@ -78,7 +78,7 @@ function openTxForm(opts) {
           thumbs.textContent = '';
           f.receipts.forEach(id => {
             const img = el('img', { alt: 'Чек' });
-            files.get(id).then(src => { if (src) { img.src = src; img.onclick = () => viewImage(src, () => { f.receipts = f.receipts.filter(x => x !== id); changed(); drawThumbs(); }); } });
+            rget(id).then(src => { if (src) { img.src = src; img.onclick = () => viewImage(src, () => { f.receipts = f.receipts.filter(x => x !== id); changed(); drawThumbs(); }); } });
             thumbs.appendChild(img);
           });
           if (f.receipts.length < 10) {
@@ -88,8 +88,8 @@ function openTxForm(opts) {
               for (const file of list) {
                 try {
                   const id = uid();
-                  await files.put(id, await shrinkImage(file));
-                  if (await files.get(id)) f.receipts.push(id); else toast('Не удалось сохранить фото');
+                  await rput(id, await shrinkImage(file));
+                  if (await rget(id)) f.receipts.push(id); else toast('Не удалось сохранить фото');
                 } catch (e) { toast('Этот файл не похож на фото'); }
               }
               changed(); drawThumbs();

@@ -128,6 +128,36 @@ td.num,th.num{text-align:right}
 #lock button{width:100%;margin-bottom:8px}
 #lock .err{color:var(--exp);min-height:22px;font-size:14px}
 [hidden]{display:none!important}
+.subcard{display:block;width:100%;text-align:left}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.swatch{width:40px;height:28px;border-radius:8px;padding:0}
+.swatch.on{outline:3px solid var(--accent);outline-offset:1px}
+.paycard{color:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:420px}
+.paycard .pn{font-size:20px;letter-spacing:1px;margin:18px 0 14px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.paycard small{opacity:.8;font-size:11px}
+.paycard .row{gap:14px}
+.chart{width:100%;height:auto;display:block}
+.chart .ax,.donut .ax{font-size:9px;fill:var(--muted)}
+.chart .hit,.donut .hit{cursor:pointer}
+.donut{width:150px;height:150px;flex:none}
+.donut .dn-big{font-size:17px;font-weight:700;fill:var(--text)}
+.donutrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dlegend{flex:1;min-width:190px}
+.dlegend .item{padding:5px 0}
+.dlegend i,.legend i{flex:none;display:inline-block;width:10px;height:10px;border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:6px}
+.legend span{display:flex;align-items:center;gap:5px}
+.readout{font-size:13px;color:var(--text);margin-top:8px;min-height:20px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{margin:0;padding:12px}
+.kpi b{display:block;font-size:19px}
+.kpi small{font-size:12px}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach{margin:0;padding:12px;display:flex;flex-direction:column;gap:3px;opacity:.65}
+.ach.done{opacity:1;border-color:var(--accent)}
+.ach .i{font-size:30px}
+.ach small{font-size:12px}
+.donut text,.chart text{pointer-events:none}
 
 </style>
 </head>
@@ -149,7 +179,7 @@ td.num,th.num{text-align:right}
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft';
+const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft', ENC_KEY = 'my-budget-enc';
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -184,6 +214,11 @@ const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
 const ACC_TYPES = { cash: 'Наличные', card: 'Дебетовая карта', credit: 'Кредитная карта', bank: 'Банковский счёт', saving: 'Накопления / вклад', wallet: 'Электронный кошелёк', other: 'Другое' };
 const ACC_ICONS = { cash: '💵', card: '💳', credit: '🏧', bank: '🏦', saving: '🐖', wallet: '📲', other: '👛' };
 const REPEATS = { none: 'Один раз', week: 'Каждую неделю', month: 'Каждый месяц', year: 'Каждый год' };
+const SUB_PERIODS = { week: 'Каждую неделю', month: 'Каждый месяц', quarter: 'Раз в 3 месяца', year: 'Раз в год' };
+const SUB_PER_MONTH = { week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
+const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -233,9 +268,8 @@ function dayLabel(s) {
 /** Следующая дата повторяющейся операции; anchor — исходный день месяца. */
 function nextDate(s, repeat, anchor) {
   if (repeat === 'week') return addDays(s, 7);
-  let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1;
-  if (repeat === 'year') y++; else m++;
-  if (m > 11) { m = 0; y++; }
+  let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1 + (repeat === 'year' ? 12 : repeat === 'quarter' ? 3 : 1);
+  y += Math.floor(m / 12); m %= 12;
   const last = new Date(y, m + 1, 0).getDate();
   return y + '-' + pad(m + 1) + '-' + pad(Math.min(anchor || +s.slice(8, 10), last));
 }
@@ -245,7 +279,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, salt: '', hash: '', bio: false } },
+    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false }
@@ -262,7 +296,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: []
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
 
@@ -274,15 +308,16 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [] };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
   if (KOP[s.kop]) out.settings.kop = s.kop;
   if (s.currency) out.settings.currency = S(s.currency, 4).trim() || '₽';
   const l = s.lock || {};
-  if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash))
-    out.settings.lock = { enabled: true, salt: l.salt, hash: l.hash, bio: !!l.bio };
+  if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
+  else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
+    out.settings.lock = { enabled: true, enc: false, bio: false, salt: l.salt, hash: l.hash };
 
   A(d.accounts).forEach(a => {
     const name = S(a && a.name, 40).trim(); if (!name) return;
@@ -341,6 +376,21 @@ function normalize(d) {
       pays: A(x.pays).map(o => ({ id: ID(o && o.id), date: D(o && o.date) || todayStr(), amount: I(o && o.amount) })).filter(o => o.amount > 0)
     });
   });
+  A(d.subs).forEach(x => {
+    const name = S(x && x.name, 60).trim(), amount = I(x && x.amount), next = D(x && x.next);
+    if (!name || !(amount > 0) || !next) return;
+    out.subs.push({ id: ID(x.id), name, icon: S(x.icon, 8) || '🔁', amount, period: SUB_PERIODS[x.period] ? x.period : 'month', next,
+      anchor: Math.min(31, Math.max(1, I(x.anchor) || +next.slice(8, 10))), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40) });
+  });
+  A(d.cards).forEach(c => {
+    const number = S(c && c.number, 40).replace(/\D/g, '').slice(0, 19);
+    if (number.length < 12) return;
+    out.cards.push({ id: ID(c.id), name: S(c.name, 40).trim() || 'Карта', number, holder: S(c.holder, 60).trim(),
+      exp: /^\d{2}\/\d{2}$/.test(c.exp) ? c.exp : '', cvv: S(c.cvv, 4).replace(/\D/g, ''), acc: accIds.indexOf(c.acc) >= 0 ? c.acc : '',
+      color: CARD_COLORS.indexOf(c.color) >= 0 ? c.color : CARD_COLORS[0], note: S(c.note, 300) });
+  });
+  if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
+  if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
   return out;
 }
 
@@ -366,8 +416,21 @@ function migrateV1(old) {
 }
 
 let storeOk = true;
+/** Запись зашифрованной базы (если она есть): её нельзя прочитать без пароля. */
+function vaultRecord() {
+  try {
+    const r = JSON.parse(localStorage.getItem(ENC_KEY) || 'null');
+    return r && r.salt && r.wrapped && r.ct ? r : null;
+  } catch (e) { return null; }
+}
 function load() {
   try {
+    const rec = vaultRecord();
+    if (rec) { // до ввода пароля знаем только тему оформления
+      const d = defaults();
+      if (rec.meta && (rec.meta.theme === 'auto' || THEMES[rec.meta.theme])) d.settings.theme = rec.meta.theme;
+      return d;
+    }
     const raw = localStorage.getItem(KEY);
     if (raw) return normalize(JSON.parse(raw));
     const old = localStorage.getItem(OLD_KEY);
@@ -376,7 +439,18 @@ function load() {
   return defaults();
 }
 let state = load();
+let saveChain = Promise.resolve();
+/** Сохраняет базу. С паролем — только в зашифрованном виде. */
 function save() {
+  if (dek) {
+    const json = JSON.stringify(state), head = encHead, key = dek, meta = { theme: state.settings.theme, bio: state.settings.lock.bio };
+    saveChain = saveChain.then(async () => {
+      const e = await aesEnc(key, utf8.encode(json));
+      localStorage.setItem(ENC_KEY, JSON.stringify(Object.assign({ v: 1 }, head, { iv: b64(e.iv), ct: b64(e.ct), meta })));
+      storeOk = true;
+    }).catch(() => { storeOk = false; });
+    return;
+  }
   try { localStorage.setItem(KEY, JSON.stringify(state)); storeOk = true; } catch (e) { storeOk = false; }
 }
 
@@ -490,6 +564,19 @@ function shrinkImage(file) {
     img.src = url;
   });
 }
+/** Чек из хранилища: с паролем фото лежат зашифрованными. */
+async function rget(id) {
+  const v = await files.get(id);
+  if (!v) return null;
+  if (typeof v === 'string') return v;
+  if (!dek || !v.iv || !v.ct) return null;
+  try { return utf8d.decode(await aesDec(dek, v.iv, v.ct)); } catch (e) { return null; }
+}
+async function rput(id, data) {
+  if (!dek) return files.put(id, data);
+  const e = await aesEnc(dek, utf8.encode(data));
+  return files.put(id, { iv: e.iv, ct: e.ct });
+}
 /** Удаляет фото, на которые больше никто не ссылается. */
 async function cleanReceipts() {
   const used = {};
@@ -500,18 +587,36 @@ async function cleanReceipts() {
 }
 
 /* ---------- черновик новой операции ---------- */
-function loadDraft() {
+let draftCache = null;
+/** Читает черновик из хранилища (с паролем он зашифрован). Вызывается при входе. */
+async function loadDraftStore() {
+  draftCache = null;
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-    if (!d || typeof d !== 'object') return null;
-    if (!String(d.amountStr || '').trim() && !String(d.note || '').trim() && !(d.receipts || []).length) return null;
-    return d;
-  } catch (e) { return null; }
+    if (d && d.enc) { if (dek) draftCache = JSON.parse(utf8d.decode(await aesDec(dek, unb64(d.iv), unb64(d.ct)))); }
+    else if (d && !dek) draftCache = d;
+  } catch (e) { draftCache = null; }
 }
-function saveDraft(f) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch (e) { /* не страшно */ } }
-function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
+function loadDraft() {
+  const d = draftCache;
+  if (!d || typeof d !== 'object') return null;
+  if (!String(d.amountStr || '').trim() && !String(d.note || '').trim() && !(d.receipts || []).length) return null;
+  return clone(d);
+}
+let draftSeq = 0;
+function saveDraft(f) {
+  draftCache = clone(f);
+  const json = JSON.stringify(draftCache), seq = ++draftSeq;
+  try {
+    if (!dek) { localStorage.setItem(DRAFT_KEY, json); return; }
+    aesEnc(dek, utf8.encode(json)).then(e => {
+      if (seq === draftSeq) localStorage.setItem(DRAFT_KEY, JSON.stringify({ enc: 1, iv: b64(e.iv), ct: b64(e.ct) }));
+    }).catch(() => { /* не страшно */ });
+  } catch (e) { /* не страшно */ }
+}
+function clearDraft() { draftCache = null; draftSeq++; try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
 
-/* ---------- SHA-256 для пароля ---------- */
+/* ---------- SHA-256: нужен только чтобы открыть замок старой версии ---------- */
 function sha256(bytes) {
   const K = sha256.K || (sha256.K = (() => {
     const k = [], isP = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
@@ -561,6 +666,99 @@ function passHash(password, salt) {
   return hex(h);
 }
 
+/* ---------- шифрование базы ----------
+   Данные шифруются случайным ключом (AES-256-GCM). Сам ключ хранится только в зашифрованном виде:
+   его закрывает ключ, полученный из пароля (PBKDF2-SHA256). Без пароля базу не прочитать. */
+const subtle = (window.crypto && window.crypto.subtle) || null;
+const PBKDF2_ITER = 250000;
+const utf8 = new TextEncoder(), utf8d = new TextDecoder();
+let dek = null, dekRaw = null, encHead = null;
+
+function b64(bytes) {
+  const b = new Uint8Array(bytes);
+  let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function unb64(s) {
+  const bin = atob(s), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+async function kekFrom(password, salt, iter) {
+  const base = await subtle.importKey('raw', utf8.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function aesEnc(key, bytes) {
+  const iv = rnd(12);
+  return { iv, ct: new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)) };
+}
+async function aesDec(key, iv, ct) { return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)); }
+const importDek = raw => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+/** Достаёт ключ данных из «шапки» паролем. Неверный пароль — исключение. */
+async function unwrapDek(password, head) {
+  const iter = Math.min(5000000, Math.max(1000, +head.iter || PBKDF2_ITER));
+  return aesDec(await kekFrom(password, unb64(head.salt), iter), unb64(head.wrapIv), unb64(head.wrapped));
+}
+async function wrapDek(password, raw) {
+  const salt = rnd(16), w = await aesEnc(await kekFrom(password, salt, PBKDF2_ITER), raw);
+  return { salt: b64(salt), iter: PBKDF2_ITER, wrapIv: b64(w.iv), wrapped: b64(w.ct) };
+}
+const persistDraft = () => { if (draftCache) saveDraft(draftCache); else clearDraft(); };
+
+const vault = {
+  /** Открывает базу паролем. */
+  async unlock(password) {
+    const rec = vaultRecord();
+    await vault.open(await unwrapDek(password, rec), rec);
+  },
+  /** Открывает базу готовым ключом (его отдаёт телефон после отпечатка). */
+  async open(raw, rec) {
+    rec = rec || vaultRecord();
+    const key = await importDek(raw);
+    const next = normalize(JSON.parse(utf8d.decode(await aesDec(key, unb64(rec.iv), unb64(rec.ct)))));
+    next.settings.lock = { enabled: true, enc: true, bio: !!next.settings.lock.bio, salt: '', hash: '' };
+    state = next; dek = key; dekRaw = raw;
+    encHead = { salt: rec.salt, iter: rec.iter, wrapIv: rec.wrapIv, wrapped: rec.wrapped };
+  },
+  /** Включает шифрование: шифрует базу, чеки и черновик, открытую копию стирает. */
+  async enable(password) {
+    const raw = rnd(32), head = await wrapDek(password, raw), key = await importDek(raw);
+    const plain = {};
+    for (const k of await files.keys()) { const v = await files.get(k); if (typeof v === 'string') plain[k] = v; }
+    dek = key; dekRaw = raw; encHead = head;
+    state.settings.lock = { enabled: true, enc: true, bio: false, salt: '', hash: '' };
+    save(); await saveChain;
+    if (!vaultRecord()) { // не получилось записать — откатываемся, открытые данные не трогаем
+      dek = dekRaw = encHead = null;
+      state.settings.lock = { enabled: false, enc: false, bio: false, salt: '', hash: '' };
+      throw new Error('store');
+    }
+    for (const k of Object.keys(plain)) await rput(k, plain[k]);
+    localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY);
+    persistDraft();
+  },
+  async check(password) { try { await unwrapDek(password, encHead); return true; } catch (e) { return false; } },
+  async changePassword(password) {
+    encHead = await wrapDek(password, dekRaw);
+    save(); await saveChain;
+  },
+  /** Выключает шифрование. Данные карт при этом удаляются — без шифрования они не хранятся. */
+  async disable() {
+    const plain = {};
+    for (const k of await files.keys()) { const v = await rget(k); if (v) plain[k] = v; }
+    await saveChain;
+    dek = dekRaw = encHead = null;
+    state.cards = [];
+    state.settings.lock = { enabled: false, enc: false, bio: false, salt: '', hash: '' };
+    save();
+    localStorage.removeItem(ENC_KEY);
+    for (const k of Object.keys(plain)) await files.put(k, plain[k]);
+    persistDraft();
+  }
+};
+
 /* ---------- оформление ---------- */
 function applyTheme() {
   let id = state.settings.theme;
@@ -569,6 +767,7 @@ function applyTheme() {
   Object.keys(t).forEach(k => {
     if (k !== 'name' && k !== 'light') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
   });
+  (t.light ? SERIES_LIGHT : SERIES_DARK).forEach((c, i) => st.setProperty('--s' + (i + 1), c));
   try { if (bridge && bridge.setBars) bridge.setBars(t.bg, t.card, !!t.light); } catch (e) { /* старая оболочка */ }
 }
 if (window.matchMedia) {
@@ -681,7 +880,7 @@ function render() {
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
 }
-function commit() { save(); render(); }
+function commit() { checkAch(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
     navStack.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Назад', onclick: back }, '←') : null,
@@ -697,6 +896,16 @@ function monthNav() {
     el('button', { 'aria-label': 'Предыдущий месяц', onclick: () => shift(-1) }, '‹'),
     el('b', null, MONTHS[+cur.slice(5, 7) - 1] + ' ' + cur.slice(0, 4)),
     el('button', { 'aria-label': 'Следующий месяц', onclick: () => shift(1) }, '›'));
+}
+function copyText(text, what) {
+  const done = () => toast((what || 'Текст') + ' — скопировано');
+  const old = () => {
+    const t = el('textarea', { value: text, style: 'position:fixed;opacity:0' });
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Не удалось скопировать'); }
+    t.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
 function download(name, text, mime) {
   if (bridge && bridge.saveFile) { bridge.saveFile(name, text, mime); return; }
@@ -718,7 +927,7 @@ function openTxForm(opts) {
   let f = blankOp(), restored = false;
   if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount) });
   else if (opts.preset) Object.assign(f, opts.preset);
-  else {
+  else if (useDraft) {
     const d = loadDraft();
     if (d) {
       restored = true;
@@ -785,7 +994,7 @@ function openTxForm(opts) {
           thumbs.textContent = '';
           f.receipts.forEach(id => {
             const img = el('img', { alt: 'Чек' });
-            files.get(id).then(src => { if (src) { img.src = src; img.onclick = () => viewImage(src, () => { f.receipts = f.receipts.filter(x => x !== id); changed(); drawThumbs(); }); } });
+            rget(id).then(src => { if (src) { img.src = src; img.onclick = () => viewImage(src, () => { f.receipts = f.receipts.filter(x => x !== id); changed(); drawThumbs(); }); } });
             thumbs.appendChild(img);
           });
           if (f.receipts.length < 10) {
@@ -795,8 +1004,8 @@ function openTxForm(opts) {
               for (const file of list) {
                 try {
                   const id = uid();
-                  await files.put(id, await shrinkImage(file));
-                  if (await files.get(id)) f.receipts.push(id); else toast('Не удалось сохранить фото');
+                  await rput(id, await shrinkImage(file));
+                  if (await rget(id)) f.receipts.push(id); else toast('Не удалось сохранить фото');
                 } catch (e) { toast('Этот файл не похож на фото'); }
               }
               changed(); drawThumbs();
@@ -948,6 +1157,12 @@ screens.home = view => {
     view.appendChild(card);
   }
 
+  const sm = subsSummary();
+  if (sm.list.length) view.appendChild(el('button', { class: 'card subcard', onclick: () => go('subs') },
+    el('div', { class: 'cardhead' }, el('h2', null, '🔁 Подписки'), el('b', { class: 'num' }, fmt(sm.monthly) + ' в месяц')),
+    el('div', { class: 'muted' }, 'Сервисов: ' + sm.list.length + ' · ближайшая оплата: '),
+    el('div', null, sm.nearest.icon + ' ' + sm.nearest.name + ' — ' + fmt(sm.nearest.amount) + ', ' + subWhen(sm.nearest))));
+
   view.appendChild(monthNav());
   const card = el('div', { class: 'card' });
   card.appendChild(seg([{ value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }], homeType, v => { homeType = v; render(); }));
@@ -983,11 +1198,14 @@ screens.home = view => {
   const owe = state.debts.filter(d => d.dir === 'owe').reduce((s, d) => s + debtLeft(d), 0);
   const lent = state.debts.filter(d => d.dir === 'lent').reduce((s, d) => s + debtLeft(d), 0);
   const saved = state.goals.reduce((s, g) => s + goalSaved(g), 0);
+  const tile = (to, icon, name, sub) => el('button', { class: 'tile', onclick: () => go(to) }, el('div', { class: 'i' }, icon), el('b', null, name), el('small', null, sub));
   view.appendChild(el('div', { class: 'tiles' },
-    el('button', { class: 'tile', onclick: () => go('goals') }, el('div', { class: 'i' }, '🎯'), el('b', null, 'Цели'),
-      el('small', null, state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?')),
-    el('button', { class: 'tile', onclick: () => go('debts') }, el('div', { class: 'i' }, '🤝'), el('b', null, 'Долги'),
-      el('small', null, owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'))));
+    tile('stats', '📊', 'Аналитика', 'Графики и отчёты'),
+    tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
+    tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
+    tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
+    tile('cards', '💳', 'Мои карты', state.cards.length ? 'Карт: ' + state.cards.length : 'Данные под паролем'),
+    tile('ach', '🏆', 'Достижения', Object.keys(state.ach).length + ' из ' + ACH.length)));
 
   const recent = state.tx.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)).slice(0, 5);
   if (recent.length) {
@@ -1002,6 +1220,7 @@ screens.home = view => {
 function postPlan(p) {
   const r = { id: uid(), date: p.date, type: p.type, amount: p.amount, acc: p.acc, toAcc: p.toAcc, cat: p.cat, note: p.note, tags: p.tags.slice(), receipts: [] };
   state.tx.push(r);
+  state.counters.posted++;
   advancePlan(p);
   commit(); toast('Операция проведена');
 }
@@ -1150,13 +1369,160 @@ screens.debts = view => {
   view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Долги — это отдельный учёт: остатки на счетах они не меняют.'));
 };
 
+/* ---------- подписки ---------- */
+const subMonthly = s => Math.round(s.amount * SUB_PER_MONTH[s.period]);
+function subsSummary() {
+  const list = state.subs.slice().sort((a, b) => a.next < b.next ? -1 : 1);
+  return { list, monthly: list.reduce((s, x) => s + subMonthly(x), 0), nearest: list[0] || null };
+}
+function paySub(s) {
+  const tag = state.tags.find(t => t.name.toLowerCase() === 'подписка');
+  const cat = catById(s.cat) && catById(s.cat).type === 'expense' ? s.cat : (state.cats.find(c => c.type === 'expense') || {}).id || '';
+  state.tx.push({ id: uid(), date: s.next <= todayStr() ? s.next : todayStr(), type: 'expense', amount: s.amount, acc: accById(s.acc) ? s.acc : state.accounts[0].id,
+    toAcc: '', cat, note: s.name, tags: tag ? [tag.id] : [], receipts: [] });
+  s.next = nextDate(s.next, s.period, s.anchor);
+  commit(); toast('Оплата записана, следующая — ' + fmtDate(s.next));
+}
+function openSubForm(s) {
+  const exp = state.cats.filter(c => c.type === 'expense');
+  const f = s ? clone(s) : { name: '', icon: '🔁', amount: 0, period: 'month', next: todayStr(), acc: activeAccounts()[0].id, cat: (exp.find(c => /связь|подпис|развлеч/i.test(c.name)) || exp[0]).id };
+  openSheet(s ? 'Изменить подписку' : 'Новая подписка', (body, close) => {
+    const name = el('input', { maxLength: 60, placeholder: 'Например: Яндекс Плюс, Netflix, спортзал', value: f.name });
+    const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
+    const next = el('input', { type: 'date', value: f.next });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const a = parseAmount(amount.value);
+      if (!name.value.trim()) { toast('Назовите подписку'); return; }
+      if (!a) { toast('Введите сумму больше нуля'); return; }
+      if (!next.value) { toast('Укажите дату следующей оплаты'); return; }
+      const r = { name: name.value.trim(), icon: f.icon, amount: a, period: f.period, next: next.value, anchor: +next.value.slice(8, 10), acc: f.acc, cat: f.cat };
+      if (s) Object.assign(s, r); else state.subs.push(Object.assign({ id: uid() }, r));
+      close(); commit();
+    } },
+    el('div', { class: 'row' }, iconField(f.icon, v => { f.icon = v; }), el('div', { class: 'grow' }, field('Название', name))),
+    el('div', { class: 'two' }, field('Сумма, ' + state.settings.currency, amount), field('Как часто', selectOf(Object.keys(SUB_PERIODS).map(k => [k, SUB_PERIODS[k]]), f.period, v => { f.period = v; }))),
+    field('Следующая оплата', next),
+    el('div', { class: 'two' }, field('С какого счёта', selectOf(activeAccounts().map(a => [a.id, a.icon + ' ' + a.name]), f.acc, v => { f.acc = v; })),
+      field('Категория', selectOf(exp.map(c => [c.id, c.icon + ' ' + c.name]), f.cat, v => { f.cat = v; }))),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      s ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить подписку «' + s.name + '»?')) { state.subs = state.subs.filter(x => x.id !== s.id); close(); commit(); } } }, 'Удалить') : null)));
+  });
+}
+function subWhen(s) {
+  const d = daysBetween(todayStr(), s.next);
+  return d < 0 ? 'просрочено на ' + (-d) + ' дн.' : d === 0 ? 'сегодня' : d === 1 ? 'завтра' : 'через ' + d + ' дн., ' + fmtDate(s.next);
+}
+screens.subs = view => {
+  view.appendChild(header('Подписки', el('button', { class: 'primary small', onclick: () => openSubForm() }, '＋ Подписка')));
+  const sm = subsSummary();
+  if (!sm.list.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте сюда всё, что списывается регулярно: кино, музыку, облако, связь, спортзал. Увидите, сколько это съедает в месяц и когда ближайшая оплата.')); return; }
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Подписки съедают в месяц'), el('div', { class: 'big num' }, fmt(sm.monthly)),
+    el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Сервисов'), el('b', null, sm.list.length)),
+      el('div', null, el('span', { class: 'l' }, 'В год'), el('b', { class: 'num' }, fmt(sm.monthly * 12))),
+      el('div', null, el('span', { class: 'l' }, 'Ближайшая оплата'), el('b', null, sm.nearest.name + ' — ' + subWhen(sm.nearest).split(',')[0])))));
+  const c = el('div', { class: 'card' });
+  sm.list.forEach(s => {
+    const late = s.next <= todayStr();
+    c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, s.icon),
+      el('button', { class: 't ghost', style: 'padding:0;text-align:left;color:inherit', onclick: () => openSubForm(s) },
+        el('b', null, s.name), el('small', { class: late ? 'exp' : '' }, SUB_PERIODS[s.period] + ' · ' + subWhen(s))),
+      el('span', { class: 'a num' }, fmt(s.amount), s.period !== 'month' ? el('small', null, '≈ ' + fmt(subMonthly(s)) + '/мес') : null),
+      el('button', { class: 'small' + (late ? ' primary' : ''), title: 'Оплачено', onclick: () => paySub(s) }, '✓')));
+  });
+  view.appendChild(c);
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Нажмите ✓, когда подписка списалась: расход запишется сам, а дата сдвинется на следующий срок.'));
+};
+
+/* ---------- банковские карты ---------- */
+function cardBrand(n) {
+  if (/^4/.test(n)) return 'VISA';
+  if (/^220[0-4]/.test(n)) return 'МИР';
+  if (/^(5[1-5]|2[2-7])/.test(n)) return 'Mastercard';
+  if (/^62/.test(n)) return 'UnionPay';
+  if (/^3[47]/.test(n)) return 'AmEx';
+  if (/^(50|5[6-9]|6)/.test(n)) return 'Maestro';
+  return '';
+}
+function luhn(n) {
+  let sum = 0;
+  for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } sum += d; }
+  return sum % 10 === 0;
+}
+const groupCard = n => n.replace(/(.{4})/g, '$1 ').trim();
+function openCardForm(c) {
+  const f = c ? clone(c) : { name: '', number: '', holder: '', exp: '', cvv: '', acc: '', color: CARD_COLORS[state.cards.length % CARD_COLORS.length], note: '' };
+  openSheet(c ? 'Изменить карту' : 'Новая карта', (body, close) => {
+    const name = el('input', { maxLength: 40, placeholder: 'Например: Сбер зарплатная', value: f.name });
+    const number = el('input', { inputMode: 'numeric', autocomplete: 'off', placeholder: '0000 0000 0000 0000', value: groupCard(f.number),
+      oninput: () => { number.value = groupCard(number.value.replace(/\D/g, '').slice(0, 19)); } });
+    const holder = el('input', { maxLength: 60, autocomplete: 'off', placeholder: 'IVAN IVANOV', value: f.holder, style: 'text-transform:uppercase' });
+    const exp = el('input', { inputMode: 'numeric', autocomplete: 'off', placeholder: 'ММ/ГГ', maxLength: 5, value: f.exp,
+      oninput: () => { const d = exp.value.replace(/\D/g, '').slice(0, 4); exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; } });
+    const cvv = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, placeholder: 'Необязательно', value: f.cvv });
+    const note = el('input', { maxLength: 300, placeholder: 'Например: кодовое слово, лимиты, тариф', value: f.note });
+    const colors = el('div', { class: 'chips' });
+    CARD_COLORS.forEach(col => colors.appendChild(el('button', { type: 'button', class: 'swatch' + (col === f.color ? ' on' : ''), 'aria-label': 'Цвет карты',
+      style: 'background:linear-gradient(135deg,' + col + ')', onclick: e => { f.color = col; [].forEach.call(colors.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on'); } })));
+    body.appendChild(el('form', { autocomplete: 'off', onsubmit: e => {
+      e.preventDefault();
+      const n = number.value.replace(/\D/g, '');
+      if (n.length < 12) { toast('Введите номер карты полностью'); return; }
+      if (exp.value && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp.value)) { toast('Срок действия — в виде ММ/ГГ'); return; }
+      if (!luhn(n) && !confirm('Похоже, в номере опечатка (не сходится контрольная цифра). Сохранить всё равно?')) return;
+      const r = { name: name.value.trim() || 'Карта', number: n, holder: holder.value.trim().toUpperCase(), exp: exp.value, cvv: cvv.value.replace(/\D/g, ''), acc: f.acc, color: f.color, note: note.value.trim() };
+      if (c) Object.assign(c, r); else state.cards.push(Object.assign({ id: uid() }, r));
+      close(); commit();
+    } },
+    field('Название', name), field('Номер карты', number), field('Владелец (как на карте)', holder),
+    el('div', { class: 'two' }, field('Срок действия', exp), field('CVV / CVC', cvv)),
+    field('Привязать к счёту', selectOf([['', 'Не привязывать']].concat(state.accounts.map(a => [a.id, a.icon + ' ' + a.name])), f.acc, v => { f.acc = v; })),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Цвет'), colors), field('Заметка', note),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'ПИН-код сюда не записывайте — его нельзя хранить нигде, кроме головы.'),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      c ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить карту «' + c.name + '»?')) { state.cards = state.cards.filter(x => x.id !== c.id); close(); commit(); } } }, 'Удалить') : null)));
+  });
+}
+const shownCards = {};
+screens.cards = view => {
+  if (!dek) {
+    view.appendChild(header('Мои карты'));
+    view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, '🔐 Данные карт хранятся только в зашифрованном виде. Сначала поставьте пароль — после этого здесь можно будет сохранить свои карты: номер, срок, владельца, CVV.'),
+      subtle ? el('button', { class: 'primary', onclick: openPasswordForm }, 'Поставить пароль') : el('p', { class: 'exp' }, 'В этом браузере шифрование недоступно.')));
+    return;
+  }
+  view.appendChild(header('Мои карты', el('button', { class: 'primary small', onclick: () => openCardForm() }, '＋ Карта')));
+  if (!state.cards.length) view.appendChild(el('div', { class: 'card empty' }, 'Карт пока нет. Добавьте — и данные всегда будут под рукой, под защитой пароля.'));
+  const bal = balances();
+  state.cards.forEach(c => {
+    const show = !!shownCards[c.id], acc = accById(c.acc);
+    const masked = groupCard(c.number.replace(/\d(?=\d{4})/g, '•'));
+    view.appendChild(el('div', { class: 'paycard', style: 'background:linear-gradient(135deg,' + c.color + ')' },
+      el('div', { class: 'row' }, el('b', { class: 'grow' }, c.name), el('span', null, cardBrand(c.number))),
+      el('div', { class: 'pn num' }, show ? groupCard(c.number) : masked),
+      el('div', { class: 'row', style: 'align-items:flex-end' },
+        el('div', { class: 'grow' }, el('small', null, 'Владелец'), el('div', null, c.holder || '—')),
+        el('div', null, el('small', null, 'Срок'), el('div', { class: 'num' }, c.exp || '—')),
+        el('div', null, el('small', null, 'CVV'), el('div', { class: 'num' }, c.cvv ? (show ? c.cvv : '•••') : '—'))),
+      acc ? el('div', { style: 'margin-top:8px' }, el('small', null, acc.icon + ' ' + acc.name + ': '), el('b', { class: 'num' }, fmt(bal[acc.id]))) : null,
+      show && c.note ? el('div', { style: 'margin-top:6px;font-size:13px' }, c.note) : null));
+    view.appendChild(el('div', { class: 'row', style: 'margin:-4px 0 14px' },
+      el('button', { class: 'small grow', onclick: () => { shownCards[c.id] = !show; render(); } }, show ? '🙈 Скрыть' : '👁 Показать'),
+      el('button', { class: 'small grow', onclick: () => copyText(c.number, 'Номер карты') }, '📋 Номер'),
+      el('button', { class: 'small', 'aria-label': 'Изменить карту', onclick: () => openCardForm(c) }, '✎')));
+  });
+  if (state.cards.length) view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Данные карт зашифрованы вместе со всей базой и не попадают в выгрузку для Excel.'));
+};
+
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
   view.appendChild(header('Ещё'));
-  const items = [['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
+  const items = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['subs', '🔁', 'Подписки', 'Что списывается регулярно'],
+    ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
+    ['cards', '💳', 'Мои карты', 'Номера и данные карт под паролем'], ['ach', '🏆', 'Достижения', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
     ['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
-    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['year', '📊', 'Год по месяцам', 'Доходы и расходы за год'],
-    ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль, копии']];
+    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'],
+    ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль и шифрование, копии']];
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
     el('span', { class: 't' }, el('b', null, i[2]), el('small', null, i[3])), el('span', { class: 'muted' }, '›'))));
@@ -1279,70 +1645,372 @@ screens.tags = view => {
   view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Метки ставятся на операцию при добавлении. На главной видно, сколько ушло, например, на импульсивные покупки.'));
 };
 
-/* ---------- год ---------- */
-let yearShown = 0;
-screens.year = view => {
-  const y = yearShown || +cur.slice(0, 4);
-  view.appendChild(header('Год по месяцам'));
-  view.appendChild(el('div', { class: 'month' }, el('button', { 'aria-label': 'Предыдущий год', onclick: () => { yearShown = y - 1; render(); } }, '‹'),
-    el('b', null, y + ' год'), el('button', { 'aria-label': 'Следующий год', onclick: () => { yearShown = y + 1; render(); } }, '›')));
-  const data = MONTHS.map(() => ({ inc: 0, exp: 0 }));
-  state.tx.forEach(t => { if (+t.date.slice(0, 4) === y && t.type !== 'transfer') data[+t.date.slice(5, 7) - 1][t.type === 'income' ? 'inc' : 'exp'] += t.amount; });
-  const max = Math.max.apply(null, data.map(d => Math.max(d.inc, d.exp)).concat(1));
-  const chart = el('div', { class: 'year' }), tb = el('tbody');
-  let ti = 0, te = 0;
-  const row = (n, i, e, bold) => el('tr', { style: bold ? 'font-weight:700' : '' }, el('td', null, n), el('td', { class: 'num inc' }, fmt(i)), el('td', { class: 'num exp' }, fmt(e)), el('td', { class: 'num' + (i - e < 0 ? ' exp' : '') }, fmt(i - e)));
-  data.forEach((d, i) => {
-    chart.appendChild(el('button', { class: 'ym', title: MONTHS[i] + ': доходы ' + fmt(d.inc) + ', расходы ' + fmt(d.exp), onclick: () => { cur = y + '-' + pad(i + 1); go('home', true); } },
-      el('div', { class: 'bars' }, el('i', { class: 'a', style: 'height:' + d.inc / max * 100 + '%' }), el('i', { class: 'b', style: 'height:' + d.exp / max * 100 + '%' })),
-      el('small', null, SHORT[i])));
-    ti += d.inc; te += d.exp;
-    if (d.inc || d.exp) tb.appendChild(row(MONTHS[i], d.inc, d.exp));
+
+/* ---------- графики (SVG) ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  for (let i = 2; i < arguments.length; i++) {
+    const c = arguments[i];
+    (Array.isArray(c) ? c : [c]).forEach(x => { if (x != null) e.appendChild(typeof x === 'object' ? x : document.createTextNode(String(x))); });
+  }
+  return e;
+}
+/** Короткая запись суммы для осей: 12 тыс, 1,5 млн. */
+function shortNum(k) {
+  const v = Math.abs(k) / 100, d = NUMFMTS[state.settings.numFmt].d, sign = k < 0 ? '−' : '';
+  const f = (x, unit) => sign + String(Math.round(x * 10) / 10).replace('.', d) + unit;
+  if (v >= 1e9) return f(v / 1e9, ' млрд');
+  if (v >= 1e6) return f(v / 1e6, ' млн');
+  if (v >= 1e4) return f(v / 1e3, ' тыс');
+  return sign + Math.round(v);
+}
+/** «Круглая» верхняя граница оси. */
+function niceMax(v) {
+  if (v <= 0) return 100;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function legend(series) {
+  return el('div', { class: 'legend' }, series.map(s => el('span', null, el('i', { style: 'background:' + s.color + (s.dash ? ';opacity:.55' : '') }), s.name)));
+}
+/** Карточка графика: заголовок, сам график, легенда и строка, куда выводится значение под пальцем. */
+function chartCard(title, hint, build) {
+  const read = el('div', { class: 'readout' }, hint);
+  const card = el('div', { class: 'card' }, el('h2', null, title));
+  const parts = build(text => { read.textContent = text; });
+  [].concat(parts).forEach(p => { if (p) card.appendChild(p); });
+  card.appendChild(read);
+  return card;
+}
+const CW = 340, CH = 170, PL = 40, PR = 8, PT = 10, PB = 20;
+function axes(lo, hi, labels, step) {
+  const g = sv('g', null), y = v => PT + (CH - PT - PB) * (1 - (v - lo) / (hi - lo));
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4;
+    g.appendChild(sv('line', { x1: PL, x2: CW - PR, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': 1 }));
+    g.appendChild(sv('text', { x: PL - 5, y: y(v) + 3.5, 'text-anchor': 'end', class: 'ax' }, shortNum(v)));
+  }
+  const band = (CW - PL - PR) / labels.length;
+  labels.forEach((l, i) => { if (i % (step || 1) === 0) g.appendChild(sv('text', { x: PL + band * (i + 0.5), y: CH - 5, 'text-anchor': 'middle', class: 'ax' }, l)); });
+  return { g, y, band };
+}
+/** Столбцы: одна или несколько серий рядом. opts: {labels, series:[{name,color,values}], say(i)} */
+function barChart(o) {
+  const hi = niceMax(Math.max.apply(null, o.series.map(s => Math.max.apply(null, s.values)).concat(1)));
+  const a = axes(0, hi, o.labels, o.step), svg = sv('svg', { viewBox: '0 0 ' + CW + ' ' + CH, class: 'chart', role: 'img', 'aria-label': o.title }, a.g);
+  const n = o.series.length, w = Math.min(24, Math.max(3, (a.band - 4) / n - 2));
+  o.labels.forEach((l, i) => {
+    const x0 = PL + a.band * i + (a.band - (w + 2) * n + 2) / 2;
+    o.series.forEach((s, k) => {
+      const v = s.values[i], y = a.y(v), h = a.y(0) - y, x = x0 + k * (w + 2), r = Math.min(4, w / 2, h);
+      if (h > 0.3) svg.appendChild(sv('path', { fill: s.color, d: 'M' + x + ' ' + (y + h) + 'V' + (y + r) + 'q0 ' + (-r) + ' ' + r + ' ' + (-r) + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (y + h) + 'z' }));
+    });
+    const hit = sv('rect', { x: PL + a.band * i, y: PT, width: a.band, height: CH - PT - PB, fill: 'transparent', class: 'hit' });
+    const on = () => o.say(i);
+    hit.addEventListener('click', on); hit.addEventListener('mouseenter', on);
+    svg.appendChild(hit);
   });
-  tb.appendChild(row('Итого', ti, te, true));
-  view.appendChild(el('div', { class: 'card' }, chart, el('div', { class: 'muted', style: 'font-size:13px' }, el('span', { class: 'inc' }, '■'), ' доходы  ', el('span', { class: 'exp' }, '■'), ' расходы')));
-  view.appendChild(el('div', { class: 'card' }, el('table', null,
-    el('thead', null, el('tr', null, el('th', null, 'Месяц'), el('th', { class: 'num' }, 'Доходы'), el('th', { class: 'num' }, 'Расходы'), el('th', { class: 'num' }, 'Остаток'))), tb)));
+  return svg;
+}
+/** Линии. opts: {labels, series:[{name,color,values,dash}], say(i)}; values могут содержать null (нет данных). */
+function lineChart(o) {
+  const all = [].concat.apply([], o.series.map(s => s.values)).filter(v => v != null);
+  let lo = Math.min.apply(null, all.concat(0)), hi = Math.max.apply(null, all.concat(1));
+  hi = niceMax(hi); lo = lo < 0 ? -niceMax(-lo) : 0;
+  const a = axes(lo, hi, o.labels, o.step), svg = sv('svg', { viewBox: '0 0 ' + CW + ' ' + CH, class: 'chart', role: 'img', 'aria-label': o.title }, a.g);
+  const x = i => PL + a.band * (i + 0.5);
+  if (lo < 0) svg.appendChild(sv('line', { x1: PL, x2: CW - PR, y1: a.y(0), y2: a.y(0), stroke: 'var(--muted)', 'stroke-width': 1 }));
+  const mark = sv('line', { y1: PT, y2: CH - PB, stroke: 'var(--muted)', 'stroke-width': 1, visibility: 'hidden' });
+  svg.appendChild(mark);
+  o.series.forEach(s => {
+    let d = '', last = -1;
+    s.values.forEach((v, i) => { if (v != null) { d += (d ? 'L' : 'M') + x(i) + ' ' + a.y(v); last = i; } });
+    if (!d) return;
+    svg.appendChild(sv('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': s.dash ? '5 4' : null, opacity: s.dash ? 0.6 : null }));
+    svg.appendChild(sv('circle', { cx: x(last), cy: a.y(s.values[last]), r: 4, fill: s.color, stroke: 'var(--card)', 'stroke-width': 2 }));
+  });
+  o.labels.forEach((l, i) => {
+    const hit = sv('rect', { x: PL + a.band * i, y: PT, width: a.band, height: CH - PT - PB, fill: 'transparent', class: 'hit' });
+    const on = () => { mark.setAttribute('x1', x(i)); mark.setAttribute('x2', x(i)); mark.setAttribute('visibility', 'visible'); o.say(i); };
+    hit.addEventListener('click', on); hit.addEventListener('mouseenter', on);
+    svg.appendChild(hit);
+  });
+  return svg;
+}
+/** Кольцевая диаграмма. parts: [{name, value, color}] */
+function donut(parts, total, say) {
+  const R = 62, r = 40, C = 75, svg = sv('svg', { viewBox: '0 0 150 150', class: 'donut', role: 'img', 'aria-label': 'Структура по категориям' });
+  const big = sv('text', { x: C, y: C - 2, 'text-anchor': 'middle', class: 'dn-big' }, shortNum(total));
+  const small = sv('text', { x: C, y: C + 14, 'text-anchor': 'middle', class: 'ax' }, 'всего');
+  let ang = -Math.PI / 2;
+  const pt = (rad, a) => (C + rad * Math.cos(a)) + ' ' + (C + rad * Math.sin(a));
+  parts.forEach(p => {
+    const da = p.value / total * Math.PI * 2, a0 = ang, a1 = ang + Math.min(da, Math.PI * 2 - 0.0001), lg = da > Math.PI ? 1 : 0;
+    ang += da;
+    const seg = sv('path', { fill: p.color, stroke: 'var(--card)', 'stroke-width': 2, class: 'hit',
+      d: 'M' + pt(R, a0) + 'A' + R + ' ' + R + ' 0 ' + lg + ' 1 ' + pt(R, a1) + 'L' + pt(r, a1) + 'A' + r + ' ' + r + ' 0 ' + lg + ' 0 ' + pt(r, a0) + 'z' });
+    const on = () => { big.textContent = Math.round(p.value / total * 100) + '%'; small.textContent = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name; say(p); };
+    seg.addEventListener('click', on); seg.addEventListener('mouseenter', on);
+    p.pick = on;
+    svg.appendChild(seg);
+  });
+  svg.appendChild(big); svg.appendChild(small);
+  return svg;
+}
+
+/* ---------- аналитика ---------- */
+let statType = 'expense';
+const prevMonth = m => { let y = +m.slice(0, 4), k = +m.slice(5, 7) - 2; if (k < 0) { k = 11; y--; } return y + '-' + pad(k + 1); };
+screens.stats = view => {
+  view.appendChild(header('Аналитика'));
+  view.appendChild(monthNav());
+  const prev = prevMonth(cur), mtx = monthTx(), ptx = state.tx.filter(t => t.date.slice(0, 7) === prev);
+  const inc = sumType(mtx, 'income'), exp = sumType(mtx, 'expense'), pexp = sumType(ptx, 'expense');
+  const days = new Date(+cur.slice(0, 4), +cur.slice(5, 7), 0).getDate(), today = todayStr();
+  const passed = cur === today.slice(0, 7) ? +today.slice(8, 10) : cur < today.slice(0, 7) ? days : 0;
+  const kpi = (l, v, cls, sub) => el('div', { class: 'card kpi' }, el('div', { class: 'muted' }, l), el('b', { class: 'num ' + (cls || '') }, v), sub ? el('small', { class: 'muted' }, sub) : null);
+  const delta = pexp ? Math.round((exp - pexp) / pexp * 100) : null;
+  view.appendChild(el('div', { class: 'kpis' },
+    kpi('Доходы', fmt(inc)), kpi('Расходы', fmt(exp)),
+    kpi('Остаток за месяц', fmt(inc - exp), inc - exp < 0 ? 'exp' : ''),
+    kpi('Норма сбережений', inc ? Math.round((inc - exp) / inc * 100) + '%' : '—', '', 'доля дохода, которая осталась'),
+    kpi('В среднем в день', passed ? fmt(Math.round(exp / passed)) : '—', '', 'расходы за прошедшие дни'),
+    kpi('К прошлому месяцу', delta === null ? '—' : (delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '') + delta + '%', '', delta === null ? 'нет данных' : delta > 0 ? 'тратите больше' : delta < 0 ? 'тратите меньше' : 'без изменений')));
+
+  // структура по категориям
+  const by = {};
+  mtx.forEach(t => { if (t.type === statType) by[t.cat] = (by[t.cat] || 0) + t.amount; });
+  const total = Object.keys(by).reduce((s, k) => s + by[k], 0);
+  const sorted = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  const top = sorted.slice(0, 7), order = state.cats.map(c => c.id);
+  const slot = {}; // цвет закрепляется за категорией по её месту в списке, а не по размеру доли
+  top.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach((id, i) => { slot[id] = 'var(--s' + (i + 1) + ')'; });
+  const parts = top.map(id => { const c = catById(id) || { icon: '❔', name: 'Без категории' }; return { name: c.name, icon: c.icon, value: by[id], color: slot[id] }; });
+  const rest = sorted.slice(7).reduce((s, k) => s + by[k], 0);
+  if (rest) parts.push({ name: 'Остальное', icon: '…', value: rest, color: 'var(--muted)' });
+  view.appendChild(chartCard('Структура: на что ' + (statType === 'expense' ? 'уходят деньги' : 'приходят деньги'), total ? 'Нажмите на сектор или строку' : '', say => {
+    const sw = seg([{ value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }], statType, v => { statType = v; render(); });
+    if (!total) return [sw, el('div', { class: 'empty' }, 'За этот месяц данных нет')];
+    const tell = p => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '% от всех');
+    const d = donut(parts, total, tell);
+    const list = el('div', { class: 'dlegend' }, parts.map(p => el('button', { class: 'item', onclick: () => p.pick() },
+      el('i', { style: 'background:' + p.color }), el('span', { class: 't' }, p.icon + ' ' + p.name),
+      el('span', { class: 'a num' }, fmt(p.value), el('small', null, Math.round(p.value / total * 100) + '%')))));
+    return [sw, el('div', { class: 'donutrow' }, d, list)];
+  }));
+
+  // темп трат: накопительно по дням, этот месяц и прошлый
+  const cum = (list, upto) => { const a = []; let s = 0; for (let d = 1; d <= days; d++) { list.forEach(t => { if (t.type === 'expense' && +t.date.slice(8, 10) === d) s += t.amount; }); a.push(d <= upto ? s : null); } return a; };
+  const cNow = cum(mtx, passed || days), cPrev = cum(ptx, days);
+  const dl = []; for (let d = 1; d <= days; d++) dl.push(String(d));
+  const sPace = [{ name: MONTHS[+cur.slice(5, 7) - 1], color: 'var(--s1)', values: cNow }, { name: MONTHS[+prev.slice(5, 7) - 1] + ' (прошлый)', color: 'var(--muted)', values: cPrev, dash: true }];
+  view.appendChild(chartCard('Темп трат по дням', 'Нажмите на день', say => [
+    lineChart({ title: 'Расходы нарастающим итогом', labels: dl, step: 5, series: sPace,
+      say: i => say((i + 1) + '-е число: потрачено ' + (cNow[i] == null ? '—' : fmt(cNow[i])) + ', месяц назад к этому дню — ' + fmt(cPrev[i])) }),
+    legend(sPace)]));
+
+  // 12 месяцев
+  const months = []; let m = cur;
+  for (let i = 0; i < 12; i++) { months.unshift(m); m = prevMonth(m); }
+  const mi = months.map(() => 0), me = months.map(() => 0);
+  let base = state.accounts.reduce((s, a) => s + a.initial, 0);
+  const worth = months.map(() => 0), deltaBy = {};
+  state.tx.forEach(t => {
+    const k = months.indexOf(t.date.slice(0, 7));
+    if (t.type === 'transfer') return;
+    const v = t.type === 'income' ? t.amount : -t.amount;
+    if (t.date.slice(0, 7) < months[0]) base += v;
+    else if (k >= 0) { deltaBy[k] = (deltaBy[k] || 0) + v; if (t.type === 'income') mi[k] += t.amount; else me[k] += t.amount; }
+  });
+  months.forEach((x, i) => { base += deltaBy[i] || 0; worth[i] = base; });
+  const ml = months.map(x => SHORT[+x.slice(5, 7) - 1]), full = i => MONTHS[+months[i].slice(5, 7) - 1] + ' ' + months[i].slice(0, 4);
+  const sIE = [{ name: 'Доходы', color: 'var(--inc)', values: mi }, { name: 'Расходы', color: 'var(--exp)', values: me }];
+  view.appendChild(chartCard('Доходы и расходы за 12 месяцев', 'Нажмите на месяц', say => [
+    barChart({ title: 'Доходы и расходы по месяцам', labels: ml, series: sIE, say: i => say(full(i) + ': доходы ' + fmt(mi[i]) + ', расходы ' + fmt(me[i]) + ', остаток ' + fmt(mi[i] - me[i])) }),
+    legend(sIE)]));
+  view.appendChild(chartCard('Сколько всего денег (на конец месяца)', 'Сейчас: ' + fmt(worth[11]), say => [
+    lineChart({ title: 'Капитал по месяцам', labels: ml, series: [{ name: 'Все счета', color: 'var(--s1)', values: worth }], say: i => say(full(i) + ': ' + fmt(worth[i])) })]));
+
+  // дни недели
+  const wd = [0, 0, 0, 0, 0, 0, 0], names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], fullWd = ['понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам', 'воскресеньям'];
+  mtx.forEach(t => { if (t.type === 'expense') wd[(parseDate(t.date).getDay() + 6) % 7] += t.amount; });
+  view.appendChild(chartCard('В какие дни недели тратите', 'Нажмите на столбик', say => [
+    barChart({ title: 'Расходы по дням недели', labels: names, series: [{ name: 'Расходы', color: 'var(--s1)', values: wd }], say: i => say('По ' + fullWd[i] + ' за месяц: ' + fmt(wd[i]) + (exp ? ' — ' + Math.round(wd[i] / exp * 100) + '%' : '')) })]));
+
+  // отчёт по категориям
+  const pby = {}, rows = el('tbody');
+  ptx.forEach(t => { if (t.type === 'expense') pby[t.cat] = (pby[t.cat] || 0) + t.amount; });
+  const eby = {}; mtx.forEach(t => { if (t.type === 'expense') eby[t.cat] = (eby[t.cat] || 0) + t.amount; });
+  Object.keys(Object.assign({}, eby, pby)).sort((a, b) => (eby[b] || 0) - (eby[a] || 0)).forEach(id => {
+    const c = catById(id) || { icon: '❔', name: 'Без категории' }, a = eby[id] || 0, b = pby[id] || 0, d = a - b;
+    rows.appendChild(el('tr', null, el('td', null, c.icon + ' ' + c.name), el('td', { class: 'num' }, num(a)), el('td', { class: 'num muted' }, num(b)),
+      el('td', { class: 'num ' + (d > 0 ? 'exp' : d < 0 ? 'inc' : 'muted') }, (d > 0 ? '+' : d < 0 ? '−' : '') + num(d))));
+  });
+  rows.appendChild(el('tr', { style: 'font-weight:700' }, el('td', null, 'Итого'), el('td', { class: 'num' }, num(exp)), el('td', { class: 'num' }, num(pexp)),
+    el('td', { class: 'num ' + (exp > pexp ? 'exp' : exp < pexp ? 'inc' : '') }, (exp > pexp ? '+' : exp < pexp ? '−' : '') + num(exp - pexp))));
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Отчёт по расходам, ' + state.settings.currency),
+    el('div', { style: 'overflow-x:auto' }, el('table', null, el('thead', null, el('tr', null, el('th', null, 'Категория'), el('th', { class: 'num' }, 'Этот месяц'), el('th', { class: 'num' }, 'Прошлый'), el('th', { class: 'num' }, 'Разница'))), rows))));
+
+  const biggest = mtx.filter(t => t.type === 'expense').sort((a, b) => b.amount - a.amount).slice(0, 5);
+  if (biggest.length) { const c = el('div', { class: 'card' }, el('h2', null, 'Самые крупные траты месяца')); biggest.forEach(t => c.appendChild(txRow(t))); view.appendChild(c); }
 };
 
-/* ---------- блокировка ---------- */
-let locked = false, hiddenAt = 0;
-function bioAvailable() { try { return !!(bridge && bridge.bioAvailable && bridge.bioAvailable()); } catch (e) { return false; } }
+/* ---------- достижения ---------- */
+function achStats() {
+  const now = todayStr().slice(0, 7), s = { tx: state.tx.length, receipts: 0, tagged: 0 };
+  const dates = {}, mon = {};
+  state.tx.forEach(t => {
+    dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++;
+    if (t.type === 'transfer') return;
+    const m = mon[t.date.slice(0, 7)] = mon[t.date.slice(0, 7)] || { inc: 0, exp: 0, by: {} };
+    if (t.type === 'income') m.inc += t.amount; else { m.exp += t.amount; m.by[t.cat] = (m.by[t.cat] || 0) + t.amount; }
+  });
+  let best = 0, run = 0, prev = '';
+  Object.keys(dates).sort().forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  s.streak = best;
+  const limits = state.cats.filter(c => c.type === 'expense' && c.limit);
+  s.plusMonths = 0; s.plusRun = 0; s.limitMonths = 0; s.rate20 = 0;
+  let pr = 0;
+  Object.keys(mon).sort().forEach(k => {
+    if (k >= now) return; // считаются только завершённые месяцы
+    const m = mon[k];
+    if (m.inc > m.exp) { s.plusMonths++; pr++; s.plusRun = Math.max(s.plusRun, pr); } else pr = 0;
+    if (m.inc && (m.inc - m.exp) / m.inc >= 0.2) s.rate20++;
+    if (limits.length && m.exp && limits.every(c => (m.by[c.id] || 0) <= c.limit)) s.limitMonths++;
+  });
+  s.goals = state.goals.length; s.goalsDone = state.goals.filter(g => g.target && goalSaved(g) >= g.target).length;
+  s.debtsClosed = state.debts.filter(d => debtLeft(d) === 0).length;
+  s.debtFree = state.debts.length && s.debtsClosed === state.debts.length ? 1 : 0;
+  s.lock = state.settings.lock.enc ? 1 : 0;
+  s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length;
+  const bal = balances();
+  s.total = Math.floor(state.accounts.reduce((a, x) => a + bal[x.id], 0) / 100);
+  Object.assign(s, state.counters);
+  return s;
+}
+const ACH = [
+  ['first', '🌱', 'Начало положено', 'Записать первую операцию', 'tx', 1],
+  ['tx10', '✍️', 'Вхожу во вкус', '10 операций', 'tx', 10],
+  ['tx100', '📒', 'Бухгалтер-любитель', '100 операций', 'tx', 100],
+  ['tx500', '📚', 'Главбух', '500 операций', 'tx', 500],
+  ['tx1000', '🏛️', 'Министр финансов', '1000 операций', 'tx', 1000],
+  ['streak3', '🔥', 'Три дня подряд', 'Записывать операции 3 дня подряд', 'streak', 3],
+  ['streak7', '📆', 'Неделя дисциплины', '7 дней подряд с записями', 'streak', 7],
+  ['streak30', '🏅', 'Железная привычка', '30 дней подряд с записями', 'streak', 30],
+  ['plus1', '💚', 'Месяц в плюсе', 'Закончить месяц, потратив меньше, чем заработали', 'plusMonths', 1],
+  ['plus3', '📈', 'Три месяца в плюсе', 'Три месяца подряд в плюсе', 'plusRun', 3],
+  ['rate20', '🐖', 'Копилка', 'Отложить за месяц 20% дохода или больше', 'rate20', 1],
+  ['limits', '🎯', 'В рамках', 'Месяц без превышения лимитов', 'limitMonths', 1],
+  ['goal', '🗺️', 'Есть цель', 'Поставить цель накопления', 'goals', 1],
+  ['goaldone', '🏆', 'Мечта сбылась', 'Накопить на цель полностью', 'goalsDone', 1],
+  ['debt', '🤝', 'Долг платежом красен', 'Закрыть долг', 'debtsClosed', 1],
+  ['debtfree', '🕊️', 'Никому не должен', 'Закрыть все долги', 'debtFree', 1],
+  ['receipts', '🧾', 'Собиратель чеков', 'Прикрепить 10 чеков', 'receipts', 10],
+  ['tags', '🏷️', 'Всё по полочкам', '20 операций с метками', 'tagged', 20],
+  ['plans', '🗓️', 'Планировщик', 'Провести 5 запланированных операций', 'posted', 5],
+  ['subs', '🔁', 'Ревизор подписок', 'Внести 3 подписки', 'subs', 3],
+  ['accounts', '👛', 'Всё под контролем', 'Завести 3 счёта', 'accounts', 3],
+  ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
+  ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
+  ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
+  ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000]
+].map(a => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5] }));
+/** Проверяет, не открылись ли новые достижения. */
+function checkAch(silent) {
+  const s = achStats(), fresh = [];
+  ACH.forEach(a => { if (!state.ach[a.id] && s[a.key] >= a.goal) { state.ach[a.id] = todayStr(); fresh.push(a); } });
+  if (fresh.length && !silent) toast('🏆 Достижение: ' + fresh[0].name + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
+  return fresh.length > 0;
+}
+screens.ach = view => {
+  view.appendChild(header('Достижения'));
+  const s = achStats(), got = ACH.filter(a => state.ach[a.id]).length;
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Открыто'), el('div', { class: 'big' }, got + ' из ' + ACH.length),
+    el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--accent-text);width:' + got / ACH.length * 100 + '%' }))));
+  const grid = el('div', { class: 'achs' });
+  ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => {
+    const done = state.ach[a.id], v = Math.max(0, Math.min(a.goal, s[a.key] || 0));
+    grid.appendChild(el('div', { class: 'card ach' + (done ? ' done' : '') }, el('div', { class: 'i' }, done ? a.icon : '🔒'), el('b', null, a.name), el('small', { class: 'muted' }, a.desc),
+      done ? el('small', { class: 'inc' }, '✓ ' + fmtDate(done)) : (a.goal > 1 ? [el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + v / a.goal * 100 + '%' })), el('small', { class: 'muted num' }, v + ' из ' + a.goal)] : null)));
+  });
+  view.appendChild(grid);
+};
+
+/* ---------- вход и блокировка ---------- */
+let locked = false, hiddenAt = 0, justEncrypted = false;
+const noLock = () => ({ enabled: false, enc: false, bio: false, salt: '', hash: '' });
+function bioAvailable() { try { return !!(bridge && bridge.bioAvailable && bridge.bioEnroll && bridge.bioAvailable()); } catch (e) { return false; } }
 function askBio() { try { bridge.bioAuth(); } catch (e) { /* нет оболочки */ } }
-window.__bio = ok => { if (ok && locked) unlock(); };
-function unlock() {
+/** Телефон после отпечатка отдаёт ключ базы — им она и открывается. */
+window.__bio = async (ok, key) => {
+  if (!locked || !ok || !key) return;
+  try { await vault.open(unb64(key)); await enterApp(); }
+  catch (e) { const err = document.querySelector('#lock .err'); if (err) err.textContent = 'По отпечатку открыть не удалось — введите пароль'; }
+};
+window.__bioEnrolled = ok => {
+  if (!dek) return;
+  state.settings.lock.bio = !!ok;
+  commit(); toast(ok ? 'Вход по отпечатку включён' : 'Отпечаток не подтверждён');
+};
+async function enterApp() {
   locked = false;
+  await loadDraftStore();
+  cleanReceipts();
   $('lock').hidden = true; $('lock').textContent = '';
   $('app').hidden = false;
+  applyTheme();
+  if (checkAch(true)) save();
   render();
+  if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
-function lockNow() {
-  if (!state.settings.lock.enabled) return;
+/** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
+async function tryPassword(pw) {
+  if (vaultRecord()) { try { await vault.unlock(pw); return true; } catch (e) { return false; } }
+  const l = state.settings.lock;
+  if (passHash(pw, l.salt) !== l.hash) return false;
+  if (subtle) { try { await vault.enable(pw); justEncrypted = true; } catch (e) { /* остаётся старый замок */ } }
+  return true;
+}
+function showLock() {
   locked = true;
-  while (sheets.length) sheets[sheets.length - 1]();
-  document.querySelectorAll('.viewer').forEach(v => v.remove());
   $('app').hidden = true; $('view').textContent = '';
-  const lock = state.settings.lock, box = $('lock'), useBio = lock.bio && bioAvailable();
+  const rec = vaultRecord(), box = $('lock'), useBio = !!(rec && rec.meta && rec.meta.bio) && bioAvailable();
   const pass = el('input', { type: 'password', placeholder: 'Пароль', autocomplete: 'current-password', 'aria-label': 'Пароль' });
-  const err = el('div', { class: 'err' });
-  let fails = 0;
+  const err = el('div', { class: 'err' }), btn = el('button', { class: 'primary' }, 'Войти');
+  let fails = 0, busy = false;
   box.textContent = '';
-  box.appendChild(el('form', { class: 'box', onsubmit: e => {
+  box.appendChild(el('form', { class: 'box', onsubmit: async e => {
     e.preventDefault();
-    if (passHash(pass.value, lock.salt) === lock.hash) { unlock(); return; }
+    if (busy) return;
+    if (rec && !subtle) { err.textContent = 'В этом браузере шифрование недоступно — откройте в Chrome, Edge или Firefox'; return; }
+    busy = true; btn.textContent = 'Проверяю…'; err.textContent = '';
+    const ok = await tryPassword(pass.value);
+    busy = false; btn.textContent = 'Войти';
+    if (ok) { enterApp(); return; }
     fails++; pass.value = '';
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
-  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой бюджет'), pass, err,
-  el('button', { class: 'primary' }, 'Войти'),
+  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой бюджет'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
-  el('button', { type: 'button', class: 'ghost small', onclick: () => {
-    if (!confirm('Пароль восстановить нельзя. Можно только стереть ВСЕ данные приложения и начать заново. Стереть?')) return;
-    if (!confirm('Точно стереть все счета, операции, цели и долги? Отменить будет нельзя.')) return;
-    clearDraft(); files.clear(); state = defaults(); save(); applyTheme(); unlock();
+  el('button', { type: 'button', class: 'ghost small', onclick: async () => {
+    if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
+    if (!confirm('Точно стереть все счета, операции, карты, цели и долги? Отменить будет нельзя.')) return;
+    await files.clear();
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+    try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
+    location.reload();
   } }, 'Забыли пароль?')));
   box.hidden = false;
   if (useBio) setTimeout(askBio, 300); else setTimeout(() => pass.focus(), 50);
+}
+/** Блокировка: дожидаемся записи и перезагружаем страницу — ключ и данные исчезают из памяти. */
+function lockNow() {
+  if (!state.settings.lock.enabled || locked) return;
+  locked = true;
+  saveChain.then(() => location.reload());
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
@@ -1350,44 +2018,63 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function openPasswordForm() {
-  const lock = state.settings.lock;
-  openSheet(lock.enabled ? 'Сменить пароль' : 'Поставить пароль', (body, close) => {
+  if (!subtle) { alert('В этом браузере шифрование недоступно. Откройте приложение в Chrome, Edge или Firefox.'); return; }
+  const has = !!dek;
+  openSheet(has ? 'Сменить пароль' : 'Поставить пароль', (body, close) => {
     const old = el('input', { type: 'password', autocomplete: 'current-password' });
     const p1 = el('input', { type: 'password', autocomplete: 'new-password' }), p2 = el('input', { type: 'password', autocomplete: 'new-password' });
-    body.appendChild(el('form', { onsubmit: e => {
+    const btn = el('button', { class: 'primary', style: 'width:100%' }, has ? 'Сменить пароль' : 'Зашифровать базу');
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
       e.preventDefault();
-      if (lock.enabled && passHash(old.value, lock.salt) !== lock.hash) { toast('Текущий пароль неверный'); return; }
-      if (p1.value.length < 4) { toast('Пароль — минимум 4 символа'); return; }
+      if (busy) return;
+      if (p1.value.length < 6) { toast('Пароль — минимум 6 символов'); return; }
       if (p1.value !== p2.value) { toast('Пароли не совпадают'); return; }
-      const salt = randomHex(16);
-      state.settings.lock = { enabled: true, salt, hash: passHash(p1.value, salt), bio: lock.bio };
-      close(); commit(); toast('Пароль установлен');
+      busy = true; btn.textContent = 'Шифрую…';
+      try {
+        if (has) {
+          if (!(await vault.check(old.value))) { toast('Текущий пароль неверный'); busy = false; btn.textContent = 'Сменить пароль'; return; }
+          await vault.changePassword(p1.value);
+        } else await vault.enable(p1.value);
+        close(); commit(); toast(has ? 'Пароль изменён' : 'База зашифрована');
+      } catch (e2) { busy = false; btn.textContent = 'Повторить'; toast('Не получилось зашифровать — данные не изменены'); }
     } },
-    lock.enabled ? field('Текущий пароль', old) : null, field('Новый пароль', p1), field('Ещё раз', p2),
-    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Запомните пароль: восстановить его нельзя, можно только стереть все данные.'),
-    el('button', { class: 'primary', style: 'width:100%' }, 'Сохранить')));
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Вся база — операции, счета, карты, чеки — будет зашифрована этим паролем (AES-256). Без пароля её не открыть никому, включая вас: восстановить пароль нельзя.'),
+    has ? field('Текущий пароль', old) : null, field('Новый пароль (от 6 символов)', p1), field('Ещё раз', p2), btn));
   });
 }
 function removePassword() {
-  const lock = state.settings.lock;
   openSheet('Убрать пароль', (body, close) => {
     const old = el('input', { type: 'password', autocomplete: 'current-password' });
-    body.appendChild(el('form', { onsubmit: e => {
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
       e.preventDefault();
-      if (passHash(old.value, lock.salt) !== lock.hash) { toast('Пароль неверный'); return; }
-      state.settings.lock = { enabled: false, salt: '', hash: '', bio: false };
-      close(); commit(); toast('Пароль убран');
-    } }, field('Текущий пароль', old), el('button', { class: 'danger', style: 'width:100%' }, 'Убрать пароль')));
+      if (busy) return;
+      busy = true;
+      if (!(await vault.check(old.value))) { busy = false; toast('Пароль неверный'); return; }
+      if (state.cards.length && !confirm('Сохранённые карты (' + state.cards.length + ') будут удалены: без шифрования их данные не хранятся. Продолжить?')) { busy = false; return; }
+      await vault.disable();
+      try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
+      close(); commit(); toast('Пароль убран, база больше не зашифрована');
+    } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'База будет расшифрована и станет доступна без пароля.'),
+    field('Текущий пароль', old), el('button', { class: 'danger', style: 'width:100%' }, 'Убрать пароль')));
   });
 }
 
 /* ---------- копии ---------- */
 async function exportBackup() {
   const receipts = {};
-  for (const k of await files.keys()) receipts[k] = await files.get(k);
+  for (const k of await files.keys()) { const v = await rget(k); if (v) receipts[k] = v; }
+  state.counters.backups++;
   const data = clone(state);
   delete data.settings.lock;
-  download('budget-' + todayStr() + '.json', JSON.stringify({ app: 'my-budget', v: 2, data, receipts }), 'application/json');
+  let out = { app: 'my-budget', v: 3, data, receipts };
+  if (dek) { // копия шифруется тем же паролем, что и база
+    const e = await aesEnc(dek, utf8.encode(JSON.stringify({ data, receipts })));
+    out = { app: 'my-budget', v: 3, enc: Object.assign({}, encHead, { iv: b64(e.iv), ct: b64(e.ct) }) };
+  }
+  download('budget-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
+  commit();
 }
 function exportCsv() {
   const q = s => { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -1397,32 +2084,55 @@ function exportCsv() {
     q(t.type === 'transfer' ? '' : catView(t).name), String(t.amount / 100).replace('.', ','), q(t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', ')), q(t.note)].join(';'));
   download('budget-' + todayStr() + '.csv', '﻿' + ['Дата;Тип;Счёт;На счёт;Категория;Сумма;Метки;Описание'].concat(rows).join('\r\n'), 'text/csv');
 }
+async function applyBackup(d) {
+  let next = null, receipts = {};
+  try {
+    if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
+    else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
+  } catch (e) { next = null; }
+  if (!next) { alert('Это не файл копии «Моего бюджета».'); return; }
+  if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
+  next.settings.lock = state.settings.lock;
+  const dropped = !dek && next.cards.length;
+  if (!dek) next.cards = [];
+  state = next; save(); clearDraft();
+  await files.clear();
+  const used = {};
+  state.tx.forEach(t => t.receipts.forEach(id => { used[id] = 1; }));
+  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && IMG_RE.test(receipts[k])) await rput(k, receipts[k]);
+  applyTheme(); navStack = ['home']; render();
+  toast(dropped ? 'Восстановлено. Карты не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
+}
 function importBackup(file) {
   const r = new FileReader();
-  r.onload = async () => {
+  r.onload = () => {
     let d = null;
     try { d = JSON.parse(r.result); } catch (e) { /* ниже */ }
-    let next = null, receipts = {};
-    try {
-      if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
-      else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
-    } catch (e) { next = null; }
-    if (!next) { alert('Это не файл копии «Моего бюджета».'); return; }
-    if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
-    next.settings.lock = state.settings.lock;
-    state = next; save(); clearDraft();
-    await files.clear();
-    const used = {};
-    state.tx.forEach(t => t.receipts.forEach(id => { used[id] = 1; }));
-    for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && IMG_RE.test(receipts[k])) await files.put(k, receipts[k]);
-    applyTheme(); navStack = ['home']; render(); toast('Данные восстановлены');
+    if (!(d && d.app === 'my-budget' && d.enc)) { applyBackup(d); return; }
+    if (!subtle) { alert('Эта копия зашифрована, а в этом браузере шифрование недоступно.'); return; }
+    openSheet('Зашифрованная копия', (body, close) => {
+      const pw = el('input', { type: 'password', autocomplete: 'off' });
+      let busy = false;
+      body.appendChild(el('form', { onsubmit: async e => {
+        e.preventDefault();
+        if (busy) return;
+        busy = true;
+        try {
+          const key = await importDek(await unwrapDek(pw.value, d.enc));
+          const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(d.enc.iv), unb64(d.enc.ct))));
+          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts });
+        } catch (e2) { busy = false; toast('Пароль не подошёл'); }
+      } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите пароль, который стоял в приложении, когда сохраняли эту копию.'),
+      field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));
+      setTimeout(() => pw.focus(), 50);
+    });
   };
   r.readAsText(file);
 }
 
 /* ---------- настройки ---------- */
 screens.settings = view => {
-  const st = state.settings, set = (k, v) => { st[k] = v; applyTheme(); commit(); };
+  const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
   view.appendChild(header('Настройки'));
 
   const themes = el('div', { class: 'themes' });
@@ -1439,15 +2149,18 @@ screens.settings = view => {
     el('div', { class: 'muted' }, 'Пример: ', el('b', { class: 'num' }, fmt(123456789)), ' и ', el('b', { class: 'num' }, fmt(50000))),
     el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'При вводе суммы можно ставить и запятую, и точку — приложение поймёт.')));
 
-  const sec = el('div', { class: 'card' }, el('h2', null, 'Безопасность'));
-  if (!st.lock.enabled) {
-    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Поставьте пароль, чтобы приложение спрашивало его при входе.'));
-    sec.appendChild(el('button', { class: 'primary', onclick: openPasswordForm }, '🔒 Поставить пароль'));
+  const sec = el('div', { class: 'card' }, el('h2', null, 'Пароль и шифрование'));
+  if (!dek) {
+    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Поставьте пароль — и вся база будет зашифрована: без пароля её не прочитать, даже если достать файлы приложения.'));
+    sec.appendChild(el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Поставить пароль'));
   } else {
-    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Пароль включён. Приложение блокируется при запуске и после минуты в фоне.'));
+    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, '🔐 База зашифрована (AES-256). Приложение блокируется при запуске и после минуты в фоне.'));
     if (bridge) {
       const can = bioAvailable();
-      const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => { st.lock.bio = cb.checked; commit(); } });
+      const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => {
+        if (cb.checked) { cb.checked = false; try { bridge.bioEnroll(b64(dekRaw)); } catch (e) { toast('Не удалось включить отпечаток'); } }
+        else { try { bridge.bioClear(); } catch (e) { /* нет оболочки */ } st.lock.bio = false; commit(); }
+      } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, cb,
         can ? '👆 Вход по отпечатку пальца' : 'Отпечаток недоступен: нужен Android 9+ и добавленный в телефон отпечаток'));
     } else sec.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Вход по отпечатку работает в приложении на телефоне.'));
@@ -1459,7 +2172,8 @@ screens.settings = view => {
 
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'Всё хранится только на этом устройстве. Сохраняйте копию в файл — из неё можно всё восстановить, в том числе на другом устройстве. Операций: ' + state.tx.length + '.'),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Всё хранится только на этом устройстве. Сохраняйте копию в файл — из неё можно всё восстановить, в том числе на другом устройстве. Операций: ' + state.tx.length + '.'
+      + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
@@ -1470,8 +2184,11 @@ screens.settings = view => {
 document.querySelectorAll('#nav [data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go, true)));
 $('navAdd').addEventListener('click', () => openTxForm());
 applyTheme();
-files.open().then(cleanReceipts);
-if (state.settings.lock.enabled) lockNow(); else unlock();
+files.open().then(() => {
+  const legacy = state.settings.lock.enabled && !!state.settings.lock.hash;
+  if (!vaultRecord() && !legacy) state.settings.lock = noLock();
+  if (vaultRecord() || legacy) showLock(); else enterApp();
+});
 
 })();
 </script>

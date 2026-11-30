@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -145,27 +146,56 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Запоминает ключ базы под защитой отпечатка. Ключ приходит в base64. */
+        @JavascriptInterface
+        public void bioEnroll(final String keyB64) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT < 28) throw new IllegalStateException();
+                        Bio.enroll(MainActivity.this, Base64.decode(keyB64, Base64.NO_WRAP), new Bio.Result() {
+                            @Override
+                            public void done(String key) {
+                                js("window.__bioEnrolled&&window.__bioEnrolled(" + (key != null) + ")");
+                            }
+                        });
+                    } catch (Throwable e) {
+                        js("window.__bioEnrolled&&window.__bioEnrolled(false)");
+                    }
+                }
+            });
+        }
+
+        /** Просит отпечаток и, если он верный, отдаёт странице ключ базы. */
         @JavascriptInterface
         public void bioAuth() {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (Build.VERSION.SDK_INT < 28) {
-                        bioResult(false);
-                        return;
-                    }
                     try {
-                        Bio.ask(MainActivity.this, new Bio.Result() {
+                        if (Build.VERSION.SDK_INT < 28) throw new IllegalStateException();
+                        Bio.unlock(MainActivity.this, new Bio.Result() {
                             @Override
-                            public void done(boolean ok) {
-                                bioResult(ok);
+                            public void done(String key) {
+                                // base64 состоит только из букв, цифр, + / = — в кавычках безопасно
+                                js(key == null ? "window.__bio&&window.__bio(false)" : "window.__bio&&window.__bio(true,'" + key + "')");
                             }
                         });
                     } catch (Throwable e) {
-                        bioResult(false);
+                        js("window.__bio&&window.__bio(false)");
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void bioClear() {
+            try {
+                Bio.clear(MainActivity.this);
+            } catch (Throwable e) {
+                // нечего удалять
+            }
         }
 
         /** Красит системные панели под тему приложения. */
@@ -191,8 +221,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void bioResult(boolean ok) {
-        web.evaluateJavascript("window.__bio&&window.__bio(" + ok + ")", null);
+    private void js(String code) {
+        web.evaluateJavascript(code, null);
     }
 
     @Override

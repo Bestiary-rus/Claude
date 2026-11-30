@@ -121,3 +121,33 @@ td.num,th.num{text-align:right}
 #lock button{width:100%;margin-bottom:8px}
 #lock .err{color:var(--exp);min-height:22px;font-size:14px}
 [hidden]{display:none!important}
+.subcard{display:block;width:100%;text-align:left}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.swatch{width:40px;height:28px;border-radius:8px;padding:0}
+.swatch.on{outline:3px solid var(--accent);outline-offset:1px}
+.paycard{color:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:420px}
+.paycard .pn{font-size:20px;letter-spacing:1px;margin:18px 0 14px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.paycard small{opacity:.8;font-size:11px}
+.paycard .row{gap:14px}
+.chart{width:100%;height:auto;display:block}
+.chart .ax,.donut .ax{font-size:9px;fill:var(--muted)}
+.chart .hit,.donut .hit{cursor:pointer}
+.donut{width:150px;height:150px;flex:none}
+.donut .dn-big{font-size:17px;font-weight:700;fill:var(--text)}
+.donutrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dlegend{flex:1;min-width:190px}
+.dlegend .item{padding:5px 0}
+.dlegend i,.legend i{flex:none;display:inline-block;width:10px;height:10px;border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:6px}
+.legend span{display:flex;align-items:center;gap:5px}
+.readout{font-size:13px;color:var(--text);margin-top:8px;min-height:20px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{margin:0;padding:12px}
+.kpi b{display:block;font-size:19px}
+.kpi small{font-size:12px}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach{margin:0;padding:12px;display:flex;flex-direction:column;gap:3px;opacity:.65}
+.ach.done{opacity:1;border-color:var(--accent)}
+.ach .i{font-size:30px}
+.ach small{font-size:12px}
+.donut text,.chart text{pointer-events:none}

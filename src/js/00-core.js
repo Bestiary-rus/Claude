@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft';
+const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft', ENC_KEY = 'my-budget-enc';
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -34,6 +34,11 @@ const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
 const ACC_TYPES = { cash: 'Наличные', card: 'Дебетовая карта', credit: 'Кредитная карта', bank: 'Банковский счёт', saving: 'Накопления / вклад', wallet: 'Электронный кошелёк', other: 'Другое' };
 const ACC_ICONS = { cash: '💵', card: '💳', credit: '🏧', bank: '🏦', saving: '🐖', wallet: '📲', other: '👛' };
 const REPEATS = { none: 'Один раз', week: 'Каждую неделю', month: 'Каждый месяц', year: 'Каждый год' };
+const SUB_PERIODS = { week: 'Каждую неделю', month: 'Каждый месяц', quarter: 'Раз в 3 месяца', year: 'Раз в год' };
+const SUB_PER_MONTH = { week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
+const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -83,9 +88,8 @@ function dayLabel(s) {
 /** Следующая дата повторяющейся операции; anchor — исходный день месяца. */
 function nextDate(s, repeat, anchor) {
   if (repeat === 'week') return addDays(s, 7);
-  let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1;
-  if (repeat === 'year') y++; else m++;
-  if (m > 11) { m = 0; y++; }
+  let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1 + (repeat === 'year' ? 12 : repeat === 'quarter' ? 3 : 1);
+  y += Math.floor(m / 12); m %= 12;
   const last = new Date(y, m + 1, 0).getDate();
   return y + '-' + pad(m + 1) + '-' + pad(Math.min(anchor || +s.slice(8, 10), last));
 }
@@ -95,7 +99,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, salt: '', hash: '', bio: false } },
+    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false }
@@ -112,7 +116,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: []
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
 
@@ -124,15 +128,16 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [] };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
   if (KOP[s.kop]) out.settings.kop = s.kop;
   if (s.currency) out.settings.currency = S(s.currency, 4).trim() || '₽';
   const l = s.lock || {};
-  if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash))
-    out.settings.lock = { enabled: true, salt: l.salt, hash: l.hash, bio: !!l.bio };
+  if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
+  else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
+    out.settings.lock = { enabled: true, enc: false, bio: false, salt: l.salt, hash: l.hash };
 
   A(d.accounts).forEach(a => {
     const name = S(a && a.name, 40).trim(); if (!name) return;
@@ -191,6 +196,21 @@ function normalize(d) {
       pays: A(x.pays).map(o => ({ id: ID(o && o.id), date: D(o && o.date) || todayStr(), amount: I(o && o.amount) })).filter(o => o.amount > 0)
     });
   });
+  A(d.subs).forEach(x => {
+    const name = S(x && x.name, 60).trim(), amount = I(x && x.amount), next = D(x && x.next);
+    if (!name || !(amount > 0) || !next) return;
+    out.subs.push({ id: ID(x.id), name, icon: S(x.icon, 8) || '🔁', amount, period: SUB_PERIODS[x.period] ? x.period : 'month', next,
+      anchor: Math.min(31, Math.max(1, I(x.anchor) || +next.slice(8, 10))), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40) });
+  });
+  A(d.cards).forEach(c => {
+    const number = S(c && c.number, 40).replace(/\D/g, '').slice(0, 19);
+    if (number.length < 12) return;
+    out.cards.push({ id: ID(c.id), name: S(c.name, 40).trim() || 'Карта', number, holder: S(c.holder, 60).trim(),
+      exp: /^\d{2}\/\d{2}$/.test(c.exp) ? c.exp : '', cvv: S(c.cvv, 4).replace(/\D/g, ''), acc: accIds.indexOf(c.acc) >= 0 ? c.acc : '',
+      color: CARD_COLORS.indexOf(c.color) >= 0 ? c.color : CARD_COLORS[0], note: S(c.note, 300) });
+  });
+  if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
+  if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
   return out;
 }
 
@@ -216,8 +236,21 @@ function migrateV1(old) {
 }
 
 let storeOk = true;
+/** Запись зашифрованной базы (если она есть): её нельзя прочитать без пароля. */
+function vaultRecord() {
+  try {
+    const r = JSON.parse(localStorage.getItem(ENC_KEY) || 'null');
+    return r && r.salt && r.wrapped && r.ct ? r : null;
+  } catch (e) { return null; }
+}
 function load() {
   try {
+    const rec = vaultRecord();
+    if (rec) { // до ввода пароля знаем только тему оформления
+      const d = defaults();
+      if (rec.meta && (rec.meta.theme === 'auto' || THEMES[rec.meta.theme])) d.settings.theme = rec.meta.theme;
+      return d;
+    }
     const raw = localStorage.getItem(KEY);
     if (raw) return normalize(JSON.parse(raw));
     const old = localStorage.getItem(OLD_KEY);
@@ -226,7 +259,18 @@ function load() {
   return defaults();
 }
 let state = load();
+let saveChain = Promise.resolve();
+/** Сохраняет базу. С паролем — только в зашифрованном виде. */
 function save() {
+  if (dek) {
+    const json = JSON.stringify(state), head = encHead, key = dek, meta = { theme: state.settings.theme, bio: state.settings.lock.bio };
+    saveChain = saveChain.then(async () => {
+      const e = await aesEnc(key, utf8.encode(json));
+      localStorage.setItem(ENC_KEY, JSON.stringify(Object.assign({ v: 1 }, head, { iv: b64(e.iv), ct: b64(e.ct), meta })));
+      storeOk = true;
+    }).catch(() => { storeOk = false; });
+    return;
+  }
   try { localStorage.setItem(KEY, JSON.stringify(state)); storeOk = true; } catch (e) { storeOk = false; }
 }
 
@@ -340,6 +384,19 @@ function shrinkImage(file) {
     img.src = url;
   });
 }
+/** Чек из хранилища: с паролем фото лежат зашифрованными. */
+async function rget(id) {
+  const v = await files.get(id);
+  if (!v) return null;
+  if (typeof v === 'string') return v;
+  if (!dek || !v.iv || !v.ct) return null;
+  try { return utf8d.decode(await aesDec(dek, v.iv, v.ct)); } catch (e) { return null; }
+}
+async function rput(id, data) {
+  if (!dek) return files.put(id, data);
+  const e = await aesEnc(dek, utf8.encode(data));
+  return files.put(id, { iv: e.iv, ct: e.ct });
+}
 /** Удаляет фото, на которые больше никто не ссылается. */
 async function cleanReceipts() {
   const used = {};
@@ -350,18 +407,36 @@ async function cleanReceipts() {
 }
 
 /* ---------- черновик новой операции ---------- */
-function loadDraft() {
+let draftCache = null;
+/** Читает черновик из хранилища (с паролем он зашифрован). Вызывается при входе. */
+async function loadDraftStore() {
+  draftCache = null;
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-    if (!d || typeof d !== 'object') return null;
-    if (!String(d.amountStr || '').trim() && !String(d.note || '').trim() && !(d.receipts || []).length) return null;
-    return d;
-  } catch (e) { return null; }
+    if (d && d.enc) { if (dek) draftCache = JSON.parse(utf8d.decode(await aesDec(dek, unb64(d.iv), unb64(d.ct)))); }
+    else if (d && !dek) draftCache = d;
+  } catch (e) { draftCache = null; }
 }
-function saveDraft(f) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch (e) { /* не страшно */ } }
-function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
+function loadDraft() {
+  const d = draftCache;
+  if (!d || typeof d !== 'object') return null;
+  if (!String(d.amountStr || '').trim() && !String(d.note || '').trim() && !(d.receipts || []).length) return null;
+  return clone(d);
+}
+let draftSeq = 0;
+function saveDraft(f) {
+  draftCache = clone(f);
+  const json = JSON.stringify(draftCache), seq = ++draftSeq;
+  try {
+    if (!dek) { localStorage.setItem(DRAFT_KEY, json); return; }
+    aesEnc(dek, utf8.encode(json)).then(e => {
+      if (seq === draftSeq) localStorage.setItem(DRAFT_KEY, JSON.stringify({ enc: 1, iv: b64(e.iv), ct: b64(e.ct) }));
+    }).catch(() => { /* не страшно */ });
+  } catch (e) { /* не страшно */ }
+}
+function clearDraft() { draftCache = null; draftSeq++; try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* не страшно */ } }
 
-/* ---------- SHA-256 для пароля ---------- */
+/* ---------- SHA-256: нужен только чтобы открыть замок старой версии ---------- */
 function sha256(bytes) {
   const K = sha256.K || (sha256.K = (() => {
     const k = [], isP = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };

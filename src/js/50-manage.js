@@ -1,10 +1,12 @@
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
   view.appendChild(header('Ещё'));
-  const items = [['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
+  const items = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['subs', '🔁', 'Подписки', 'Что списывается регулярно'],
+    ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
+    ['cards', '💳', 'Мои карты', 'Номера и данные карт под паролем'], ['ach', '🏆', 'Достижения', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
     ['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
-    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['year', '📊', 'Год по месяцам', 'Доходы и расходы за год'],
-    ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль, копии']];
+    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'],
+    ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль и шифрование, копии']];
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
     el('span', { class: 't' }, el('b', null, i[2]), el('small', null, i[3])), el('span', { class: 'muted' }, '›'))));
@@ -127,28 +129,3 @@ screens.tags = view => {
   view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Метки ставятся на операцию при добавлении. На главной видно, сколько ушло, например, на импульсивные покупки.'));
 };
 
-/* ---------- год ---------- */
-let yearShown = 0;
-screens.year = view => {
-  const y = yearShown || +cur.slice(0, 4);
-  view.appendChild(header('Год по месяцам'));
-  view.appendChild(el('div', { class: 'month' }, el('button', { 'aria-label': 'Предыдущий год', onclick: () => { yearShown = y - 1; render(); } }, '‹'),
-    el('b', null, y + ' год'), el('button', { 'aria-label': 'Следующий год', onclick: () => { yearShown = y + 1; render(); } }, '›')));
-  const data = MONTHS.map(() => ({ inc: 0, exp: 0 }));
-  state.tx.forEach(t => { if (+t.date.slice(0, 4) === y && t.type !== 'transfer') data[+t.date.slice(5, 7) - 1][t.type === 'income' ? 'inc' : 'exp'] += t.amount; });
-  const max = Math.max.apply(null, data.map(d => Math.max(d.inc, d.exp)).concat(1));
-  const chart = el('div', { class: 'year' }), tb = el('tbody');
-  let ti = 0, te = 0;
-  const row = (n, i, e, bold) => el('tr', { style: bold ? 'font-weight:700' : '' }, el('td', null, n), el('td', { class: 'num inc' }, fmt(i)), el('td', { class: 'num exp' }, fmt(e)), el('td', { class: 'num' + (i - e < 0 ? ' exp' : '') }, fmt(i - e)));
-  data.forEach((d, i) => {
-    chart.appendChild(el('button', { class: 'ym', title: MONTHS[i] + ': доходы ' + fmt(d.inc) + ', расходы ' + fmt(d.exp), onclick: () => { cur = y + '-' + pad(i + 1); go('home', true); } },
-      el('div', { class: 'bars' }, el('i', { class: 'a', style: 'height:' + d.inc / max * 100 + '%' }), el('i', { class: 'b', style: 'height:' + d.exp / max * 100 + '%' })),
-      el('small', null, SHORT[i])));
-    ti += d.inc; te += d.exp;
-    if (d.inc || d.exp) tb.appendChild(row(MONTHS[i], d.inc, d.exp));
-  });
-  tb.appendChild(row('Итого', ti, te, true));
-  view.appendChild(el('div', { class: 'card' }, chart, el('div', { class: 'muted', style: 'font-size:13px' }, el('span', { class: 'inc' }, '■'), ' доходы  ', el('span', { class: 'exp' }, '■'), ' расходы')));
-  view.appendChild(el('div', { class: 'card' }, el('table', null,
-    el('thead', null, el('tr', null, el('th', null, 'Месяц'), el('th', { class: 'num' }, 'Доходы'), el('th', { class: 'num' }, 'Расходы'), el('th', { class: 'num' }, 'Остаток'))), tb)));
-};
