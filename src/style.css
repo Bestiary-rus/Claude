@@ -193,3 +193,15 @@ td.num,th.num{text-align:right}
   .card{border:0;padding:0}
   body{font-size:12px}
 }
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.rowbtn{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;border-radius:8px}
+.srow{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.srow .grow{flex:1;min-width:0}
+.srow small{display:block;font-size:12px}
+.sv{overflow-wrap:anywhere;font-size:16px}
+.pwout{font:600 19px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;min-height:56px;user-select:all}
+.pwmeter{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pwmeter .track{flex:1;margin:0;height:6px}
+.pwmeter small{flex:none;min-width:86px;text-align:right;font-size:12px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}

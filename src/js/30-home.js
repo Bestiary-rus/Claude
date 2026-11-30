@@ -84,6 +84,7 @@ const homeBlocks = {
       tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
       tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
       tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
+      tile('vault', '🔑', 'Пароли', dek ? (state.logins.length ? 'Записей: ' + state.logins.length : 'Логины, 2FA, заметки') : 'Под мастер-паролем'),
       tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
       tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
       tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),
@@ -109,7 +110,8 @@ function draftBanner(view) {
 
 screens.home = view => {
   const lock = state.settings.lock, kid = curProfile.kid;
-  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой бюджет', [
+  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой сейф', [
+    syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
   if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию в «Ещё → Настройки».'));

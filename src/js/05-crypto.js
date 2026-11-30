@@ -82,7 +82,7 @@ const vault = {
     for (const k of await files.keys()) { const v = await rget(k); if (v) plain[k] = v; }
     await saveChain;
     dek = dekRaw = encHead = null;
-    state.cards = [];
+    state.cards = []; state.logins = []; state.pwTrash = [];
     state.settings.lock = { enabled: false, enc: false, bio: false, salt: '', hash: '' };
     save();
     localStorage.removeItem(ENC_KEY);

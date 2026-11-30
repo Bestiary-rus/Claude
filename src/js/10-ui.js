@@ -123,6 +123,8 @@ function render() {
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
 }
+/** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
+const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
@@ -148,6 +150,7 @@ function copyText(text, what) {
     try { document.execCommand('copy'); done(); } catch (e) { toast('Не удалось скопировать'); }
     t.remove();
   };
+  if (bridge && bridge.copy) { try { bridge.copy(String(text), 0); done(); return; } catch (e) { /* ниже */ } }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
 function download(name, text, mime) {

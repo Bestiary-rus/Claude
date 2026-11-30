@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Мой бюджет</title>
+<title>Мой сейф</title>
 <style>
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -200,6 +200,18 @@ td.num,th.num{text-align:right}
   .card{border:0;padding:0}
   body{font-size:12px}
 }
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.rowbtn{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;border-radius:8px}
+.srow{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.srow .grow{flex:1;min-width:0}
+.srow small{display:block;font-size:12px}
+.sv{overflow-wrap:anywhere;font-size:16px}
+.pwout{font:600 19px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;min-height:56px;user-select:all}
+.pwmeter{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pwmeter .track{flex:1;margin:0;height:6px}
+.pwmeter small{flex:none;min-width:86px;text-align:right;font-size:12px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
 
 </style>
 </head>
@@ -209,8 +221,8 @@ td.num,th.num{text-align:right}
   <nav id="nav">
     <button data-go="home"><span>🏠</span>Главная</button>
     <button data-go="tx"><span>📋</span>Операции</button>
-    <button id="navAdd" aria-label="Новая операция">＋</button>
-    <button data-go="plans"><span>🗓️</span>Планы</button>
+    <button id="navAdd" aria-label="Добавить">＋</button>
+    <button data-go="vault"><span>🔑</span>Пароли</button>
     <button data-go="more"><span>☰</span>Ещё</button>
   </nav>
 </div>
@@ -2539,8 +2551,8 @@ function loadProfiles() {
 const profs = loadProfiles(), PID = profs.cur, SFX = PID ? ':' + PID : '';
 const curProfile = profs.list.find(x => x.id === PID);
 const saveProfiles = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profs)); } catch (e) { /* не страшно */ } };
-const keysOf = id => { const x = id ? ':' + id : ''; return { key: 'my-budget-v2' + x, enc: 'my-budget-enc' + x, draft: 'my-budget-draft' + x, db: 'my-budget-files' + x }; };
-const KEY = keysOf(PID).key, OLD_KEY = 'my-budget-v1', DRAFT_KEY = keysOf(PID).draft, ENC_KEY = keysOf(PID).enc, DB_NAME = keysOf(PID).db;
+const keysOf = id => { const x = id ? ':' + id : ''; return { key: 'my-budget-v2' + x, enc: 'my-budget-enc' + x, draft: 'my-budget-draft' + x, db: 'my-budget-files' + x, sync: 'my-budget-sync' + x, kv: 'my-budget-kv' + x }; };
+const KEY = keysOf(PID).key, OLD_KEY = 'my-budget-v1', DRAFT_KEY = keysOf(PID).draft, ENC_KEY = keysOf(PID).enc, DB_NAME = keysOf(PID).db, SYNC_KEY = keysOf(PID).sync, KV_NAME = keysOf(PID).kv;
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -2598,6 +2610,8 @@ const NUMFMTS = {
   'none-dot':    { g: '', d: '.', ex: '1234.56' },
   'indian':      { g: ',', d: '.', indian: 1, ex: '12,34,567.89' }
 };
+const CLIP_OPTS = { 0: 'Не очищать', 15: 'Через 15 секунд', 30: 'Через 30 секунд', 60: 'Через минуту', 120: 'Через 2 минуты' };
+const LOCK_OPTS = { 1: 'Через минуту', 5: 'Через 5 минут', 15: 'Через 15 минут', 60: 'Через час' };
 const KOP = { auto: 'Только когда есть', always: 'Всегда', never: 'Не показывать (округлять)' };
 const CURRENCIES = ['₽', '$', '€', '₸', '₴', 'Br', '£', '¥', '₺', '₾', '֏', 'сом', 'сум', 'zł', '₹', '₩'];
 const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
@@ -2671,7 +2685,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -2688,7 +2702,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
@@ -2701,11 +2715,14 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
   if (KOP[s.kop]) out.settings.kop = s.kop;
+  if (CLIP_OPTS[s.clip]) out.settings.clip = +s.clip;
+  if (LOCK_OPTS[s.autoLock]) out.settings.autoLock = +s.autoLock;
+  if (s.secure === false) out.settings.secure = false;
   if (s.currency) out.settings.currency = S(s.currency, 4).trim() || '₽';
   if (s.rates && typeof s.rates === 'object') Object.keys(s.rates).slice(0, 40).forEach(k => { const v = Number(s.rates[k]); if (k.length <= 4 && v > 0 && isFinite(v)) out.settings.rates[k] = v; });
   if (Array.isArray(s.home)) {
@@ -2828,6 +2845,16 @@ function normalize(d) {
     if (!name || !start) return;
     out.challenges.push({ id: ID(x.id), name, kind: x.kind === 'max' ? 'max' : 'no', cat: S(x.cat, 40), limit: Math.max(0, I(x.limit)), days: Math.min(366, Math.max(1, I(x.days))), start });
   });
+  const login = x => {
+    const name = S(x && x.name, 80).trim(); if (!name) return null;
+    return { id: ID(x.id), type: x.type === 'note' ? 'note' : 'login', name, user: S(x.user, 200), pass: S(x.pass, 1000),
+      urls: A(x.urls).map(u => S(u, 500).trim()).filter(Boolean).slice(0, 10), totp: S(x.totp, 500).trim(), note: S(x.note, 5000), folder: S(x.folder, 40).trim(), fav: !!x.fav,
+      fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000), hid: !!(f && f.hid) })).filter(f => f.k || f.v),
+      hist: A(x.hist).slice(-10).map(h => ({ p: S(h && h.p, 1000), d: D(h && h.d) || todayStr() })).filter(h => h.p),
+      created: D(x.created) || todayStr(), changed: D(x.changed) || D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
+  };
+  A(d.logins).forEach(x => { const r = login(x); if (r) out.logins.push(r); });
+  A(d.pwTrash).slice(-200).forEach(x => { const r = login(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.pwTrash.push(r); } });
   if (d.worthLog && typeof d.worthLog === 'object') Object.keys(d.worthLog).sort().slice(-120).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) out.worthLog[k] = I(d.worthLog[k]); });
   if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
@@ -2889,6 +2916,7 @@ function save() {
       localStorage.setItem(ENC_KEY, JSON.stringify(Object.assign({ v: 1 }, head, { iv: b64(e.iv), ct: b64(e.ct), meta })));
       storeOk = true;
     }).catch(() => { storeOk = false; });
+    if (typeof syncTouch === 'function') syncTouch();
     return;
   }
   try { localStorage.setItem(KEY, JSON.stringify(state)); storeOk = true; } catch (e) { storeOk = false; }
@@ -3196,7 +3224,7 @@ const vault = {
     for (const k of await files.keys()) { const v = await rget(k); if (v) plain[k] = v; }
     await saveChain;
     dek = dekRaw = encHead = null;
-    state.cards = [];
+    state.cards = []; state.logins = []; state.pwTrash = [];
     state.settings.lock = { enabled: false, enc: false, bio: false, salt: '', hash: '' };
     save();
     localStorage.removeItem(ENC_KEY);
@@ -3330,6 +3358,8 @@ function render() {
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
 }
+/** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
+const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
@@ -3355,6 +3385,7 @@ function copyText(text, what) {
     try { document.execCommand('copy'); done(); } catch (e) { toast('Не удалось скопировать'); }
     t.remove();
   };
+  if (bridge && bridge.copy) { try { bridge.copy(String(text), 0); done(); return; } catch (e) { /* ниже */ } }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
 function download(name, text, mime) {
@@ -3662,6 +3693,7 @@ const homeBlocks = {
       tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
       tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
       tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
+      tile('vault', '🔑', 'Пароли', dek ? (state.logins.length ? 'Записей: ' + state.logins.length : 'Логины, 2FA, заметки') : 'Под мастер-паролем'),
       tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
       tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
       tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),
@@ -3687,7 +3719,8 @@ function draftBanner(view) {
 
 screens.home = view => {
   const lock = state.settings.lock, kid = curProfile.kid;
-  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой бюджет', [
+  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой сейф', [
+    syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
   if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию в «Ещё → Настройки».'));
@@ -4139,10 +4172,493 @@ screens.cards = view => {
   if (state.cards.length) view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Данные банковских карт зашифрованы вместе со всей базой и не попадают в выгрузку для Excel.'));
 };
 
+/* ---------- менеджер паролей ----------
+   Логины, пароли, коды 2FA и защищённые заметки лежат в той же зашифрованной базе, что и бюджет.
+   Без пароля на базу раздел не работает: в открытом виде секреты не хранятся. */
+const hostOf = u => { try { return new URL(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const webUrl = u => { u = String(u || '').trim(); if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^https?:\/\/[^\s]+$/i.test(u) ? u : ''; };
+function openUrl(u) {
+  u = webUrl(u);
+  if (!u) { toast('Это не адрес сайта'); return; }
+  try { if (bridge && bridge.openUrl) { bridge.openUrl(u); return; } } catch (e) { /* ниже */ }
+  window.open(u, '_blank', 'noopener');
+}
+/** Копирует секрет; буфер обмена сам очистится через время из настроек. */
+let clipTimer = 0;
+function copySecret(text, what) {
+  const n = state.settings.clip;
+  clearTimeout(clipTimer);
+  if (bridge && bridge.copy) {
+    try { bridge.copy(String(text), n); toast((what || 'Текст') + ' — скопировано' + (n ? ', буфер очистится через ' + n + ' с' : '')); return; } catch (e) { /* ниже */ }
+  }
+  copyText(text, what);
+  if (n) clipTimer = setTimeout(() => { try { navigator.clipboard.writeText(' '); } catch (e) { /* браузер не дал */ } }, n * 1000);
+}
+
+/* ----- генератор ----- */
+const GEN_KEY = 'my-safe-gen';
+const GEN_DEF = { mode: 'chars', len: 20, up: true, low: true, dig: true, sym: true, amb: true, words: 4 };
+let genOpts = (() => { try { return Object.assign({}, GEN_DEF, JSON.parse(localStorage.getItem(GEN_KEY) || '{}')); } catch (e) { return Object.assign({}, GEN_DEF); } })();
+/** Случайное целое 0..n-1 без перекоса (криптографический генератор). */
+function randInt(n) {
+  const lim = Math.floor(4294967296 / n) * n, b = new Uint32Array(1);
+  do { crypto.getRandomValues(b); } while (b[0] >= lim);
+  return b[0] % n;
+}
+const pick = s => s[randInt(s.length)];
+function genPassword(o) {
+  o = o || genOpts;
+  if (o.mode === 'words') { // запоминаемый: слоги, которые легко прочитать и набрать
+    const C = 'bdfghjkmnprstvz', V = 'aeiou', n = Math.min(8, Math.max(3, +o.words || 4)), out = [];
+    for (let i = 0; i < n; i++) { let w = ''; for (let j = 0; j < 3; j++) w += pick(C) + pick(V); out.push(w); }
+    out[0] = out[0][0].toUpperCase() + out[0].slice(1);
+    return out.join('-') + '-' + randInt(10) + randInt(10);
+  }
+  const amb = o.amb;
+  const sets = [o.low && (amb ? 'abcdefghijkmnpqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz'), o.up && (amb ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+    o.dig && (amb ? '23456789' : '0123456789'), o.sym && '!@#$%^&*()-_=+[]{};:,.?'].filter(Boolean);
+  if (!sets.length) sets.push('abcdefghijkmnpqrstuvwxyz');
+  const len = Math.min(128, Math.max(Math.max(4, sets.length), +o.len || 20)), all = sets.join(''), ch = sets.map(pick);
+  while (ch.length < len) ch.push(pick(all));
+  for (let i = ch.length - 1; i > 0; i--) { const j = randInt(i + 1), t = ch[i]; ch[i] = ch[j]; ch[j] = t; }
+  return ch.join('');
+}
+const COMMON_PW = ('123456 password qwerty йцукен 111111 12345678 abc123 1234567890 password1 iloveyou admin letmein welcome monkey dragon qwerty123 1q2w3e4r zxcvbnm qazwsx 000000 пароль привет любовь ' +
+  'наташа максим солнышко 1qaz2wsx 123123 654321 666666 7777777 qwertyuiop asdfgh football master superman 123qwe 12345 123456789 1234567 1234 qwe123 q1w2e3r4 samsung 112233 121212 555555 987654321').split(' ');
+const PW_LABELS = ['Очень слабый', 'Слабый', 'Средний', 'Хороший', 'Отличный'];
+/** Грубая оценка стойкости: 0 — очень слабый … 4 — отличный. */
+function strength(p) {
+  p = String(p || '');
+  if (!p) return { score: 0, bits: 0, label: '' };
+  let pool = 0;
+  if (/[a-z]/.test(p)) pool += 26;
+  if (/[A-Z]/.test(p)) pool += 26;
+  if (/\d/.test(p)) pool += 10;
+  if (/[а-яё]/.test(p)) pool += 33;
+  if (/[А-ЯЁ]/.test(p)) pool += 33;
+  if (/[^a-zA-Z\dа-яёА-ЯЁ]/.test(p)) pool += 33;
+  const uniq = new Set(p).size;
+  let len = Math.min(p.length, uniq * 2), run = 0; // повторы и «лесенки» почти ничего не добавляют
+  for (let i = 1; i < p.length; i++) { const d = p.charCodeAt(i) - p.charCodeAt(i - 1); if (d === 1 || d === -1 || d === 0) run++; }
+  len -= run * 0.7;
+  let bits = Math.max(0, len) * Math.log2(pool || 1);
+  const low = p.toLowerCase();
+  if (COMMON_PW.indexOf(low) >= 0 || COMMON_PW.indexOf(low.replace(/\d+$/, '')) >= 0 || /^(19|20)\d{2}$/.test(p) || /^\d{1,2}[./-]?\d{1,2}[./-]?(19|20)?\d{2}$/.test(p)) bits = Math.min(bits, 12);
+  const score = bits < 28 ? 0 : bits < 40 ? 1 : bits < 60 ? 2 : bits < 80 ? 3 : 4;
+  return { score, bits: Math.round(bits), label: PW_LABELS[score] };
+}
+function meter(get) {
+  const fill = el('div', { class: 'fill' }), txt = el('small', { class: 'muted' });
+  const box = el('div', { class: 'pwmeter' }, el('div', { class: 'track' }, fill), txt);
+  box.update = () => {
+    const s = strength(get());
+    fill.style.width = (s.label ? (s.score + 1) * 20 : 0) + '%';
+    fill.className = 'fill ' + ['over', 'over', 'near', 'good', 'good'][s.score];
+    txt.textContent = s.label;
+  };
+  box.update();
+  return box;
+}
+function openGenerator(onUse) {
+  openSheet('Генератор паролей', (body, close) => {
+    const out = el('div', { class: 'pwout' }), o = genOpts;
+    let cur2 = '';
+    const m = meter(() => cur2);
+    const roll = () => { cur2 = genPassword(o); out.textContent = cur2; m.update(); try { localStorage.setItem(GEN_KEY, JSON.stringify(o)); } catch (e) { /* не страшно */ } };
+    const opts = el('div');
+    const check = (k, label) => { const c = el('input', { type: 'checkbox', checked: !!o[k], onchange: () => { o[k] = c.checked; roll(); } }); return el('label', { class: 'row', style: 'margin-bottom:8px' }, c, label); };
+    const range = (k, min, max, label) => {
+      const v = el('b', null, String(o[k])), r = el('input', { type: 'range', min, max, value: o[k], oninput: () => { o[k] = +r.value; v.textContent = r.value; roll(); } });
+      return el('label', { class: 'f' }, el('span', null, label + ': ', v), r);
+    };
+    const draw = () => {
+      opts.textContent = '';
+      if (o.mode === 'words') opts.appendChild(el('div', null, range('words', 3, 8, 'Слов'), el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'Такой пароль легче запомнить и набрать с телефона, а подобрать его всё равно очень трудно.')));
+      else opts.appendChild(el('div', null, range('len', 8, 64, 'Длина'), check('up', 'Заглавные A–Z'), check('low', 'Строчные a–z'), check('dig', 'Цифры 0–9'), check('sym', 'Символы !@#$%'),
+        check('amb', 'Без похожих символов (0 и O, 1 и l)')));
+    };
+    body.appendChild(out); body.appendChild(m);
+    body.appendChild(el('div', { class: 'row', style: 'margin:10px 0 14px' },
+      el('button', { type: 'button', class: 'grow', onclick: roll }, '🔄 Другой'),
+      el('button', { type: 'button', class: 'grow', onclick: () => copySecret(cur2, 'Пароль') }, '📋 Скопировать'),
+      onUse ? el('button', { type: 'button', class: 'primary grow', onclick: () => { onUse(cur2); close(); } }, 'Использовать') : null));
+    body.appendChild(seg([{ value: 'chars', label: 'Случайный' }, { value: 'words', label: 'Запоминаемый' }], o.mode, v => { o.mode = v; draw(); roll(); }));
+    body.appendChild(opts);
+    draw(); roll();
+  });
+}
+
+/* ----- одноразовые коды (TOTP, как в Google Authenticator) ----- */
+function b32decode(s) {
+  s = String(s).toUpperCase().replace(/[\s=-]/g, '');
+  if (!s || /[^A-Z2-7]/.test(s)) return null;
+  const out = [];
+  let bits = 0, val = 0;
+  for (let i = 0; i < s.length; i++) {
+    val = (val << 5) | 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(s[i]); bits += 5;
+    if (bits >= 8) { bits -= 8; out.push((val >>> bits) & 255); }
+  }
+  return out.length ? new Uint8Array(out) : null;
+}
+/** Понимает и голый ключ, и ссылку otpauth://totp/… */
+function parseTotp(v) {
+  v = String(v || '').trim();
+  if (!v) return null;
+  const r = { digits: 6, period: 30, algo: 'SHA-1', key: null };
+  if (/^otpauth:\/\//i.test(v)) {
+    try {
+      const q = new URL(v.replace(/^otpauth:/i, 'http:')).searchParams;
+      r.key = b32decode(q.get('secret') || '');
+      const d = +q.get('digits'), p = +q.get('period'), a = String(q.get('algorithm') || '').toUpperCase();
+      if (d >= 6 && d <= 8) r.digits = d;
+      if (p >= 10 && p <= 300) r.period = p;
+      if (a === 'SHA256') r.algo = 'SHA-256'; else if (a === 'SHA512') r.algo = 'SHA-512';
+    } catch (e) { return null; }
+  } else r.key = b32decode(v);
+  return r.key ? r : null;
+}
+async function totpCode(v, now) {
+  const t = parseTotp(v);
+  if (!t || !subtle) return null;
+  const msg = new Uint8Array(8);
+  let c = Math.floor((now || Date.now()) / 1000 / t.period);
+  for (let i = 7; i >= 0; i--) { msg[i] = c & 255; c = Math.floor(c / 256); }
+  const key = await subtle.importKey('raw', t.key, { name: 'HMAC', hash: t.algo }, false, ['sign']);
+  const h = new Uint8Array(await subtle.sign('HMAC', key, msg)), o = h[h.length - 1] & 15;
+  const n = ((h[o] & 127) * 16777216 + h[o + 1] * 65536 + h[o + 2] * 256 + h[o + 3]) % Math.pow(10, t.digits);
+  return { code: String(n).padStart(t.digits, '0'), left: t.period - Math.floor((now || Date.now()) / 1000) % t.period, period: t.period };
+}
+
+/* ----- список ----- */
+let vq = '', vfilter = 'all';
+const loginSub = x => x.type === 'note' ? 'Защищённая заметка' : (x.user || hostOf(x.urls[0] || '') || '—');
+const loginIcon = x => x.type === 'note' ? '📝' : (x.name.trim()[0] || '🔑').toUpperCase();
+function needPassword(view, text) {
+  view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, text),
+    subtle ? el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Поставить мастер-пароль') : el('p', { class: 'exp' }, 'В этом браузере шифрование недоступно.')));
+}
+function deleteLogin(x) {
+  state.logins = state.logins.filter(i => i !== x);
+  state.pwTrash.push(Object.assign({}, x, { deletedAt: todayStr() }));
+  commit(); toast('Перенесено в корзину на 30 дней');
+}
+screens.vault = view => {
+  view.appendChild(header('Пароли', dek ? [
+    el('button', { class: 'ghost', 'aria-label': 'Генератор паролей', title: 'Генератор паролей', onclick: () => openGenerator() }, '🎲'),
+    el('button', { class: 'ghost', 'aria-label': 'Проверка паролей', title: 'Проверка паролей', onclick: () => go('pwhealth') }, '🛡️'),
+    el('button', { class: 'ghost', 'aria-label': 'Импорт, экспорт, корзина', title: 'Импорт, экспорт, корзина', onclick: vaultMenu }, '⋯')] : null));
+  if (!dek) {
+    needPassword(view, '🔐 Пароли хранятся только в зашифрованном виде. Придумайте один мастер-пароль — он защитит и пароли, и бюджет. Его нельзя восстановить, поэтому запомните его или запишите на бумаге.');
+    return;
+  }
+  const list = el('div');
+  const draw = () => {
+    list.textContent = '';
+    const q = vq.trim().toLowerCase();
+    const items = state.logins.filter(x => {
+      if (vfilter === 'fav' && !x.fav) return false;
+      if (vfilter === 'note' && x.type !== 'note') return false;
+      if (vfilter[0] === '/' && x.folder !== vfilter.slice(1)) return false;
+      return !q || [x.name, x.user, x.folder, x.urls.join(' '), x.type === 'note' ? '' : x.note].join(' ').toLowerCase().indexOf(q) >= 0;
+    }).sort((a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name, 'ru'));
+    if (!state.logins.length) { list.appendChild(el('div', { class: 'card empty' }, 'Здесь будут ваши логины и пароли. Нажмите ＋ внизу, чтобы добавить первый, или перенесите всё разом из Bitwarden, Chrome или другого менеджера — кнопка ⋯ вверху.')); return; }
+    if (!items.length) { list.appendChild(el('div', { class: 'card empty' }, 'Ничего не найдено')); return; }
+    const c = el('div', { class: 'card' });
+    items.forEach(x => c.appendChild(el('div', { class: 'item' },
+      el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+        el('span', { class: 't' }, el('b', null, (x.fav ? '⭐ ' : '') + x.name), el('small', null, loginSub(x)))),
+      x.type !== 'note' && x.user ? el('button', { class: 'small ghost', 'aria-label': 'Скопировать логин', title: 'Скопировать логин', onclick: () => copySecret(x.user, 'Логин') }, '👤') : null,
+      x.type !== 'note' && x.pass ? el('button', { class: 'small', 'aria-label': 'Скопировать пароль', title: 'Скопировать пароль', onclick: () => copySecret(x.pass, 'Пароль') }, '📋') : null)));
+    list.appendChild(c);
+  };
+  const folders = Array.from(new Set(state.logins.map(x => x.folder).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
+  if (vfilter[0] === '/' && folders.indexOf(vfilter.slice(1)) < 0) vfilter = 'all';
+  const chips = el('div', { class: 'chips', style: 'margin-bottom:12px' });
+  [['all', 'Все ' + state.logins.length], ['fav', '⭐ Избранное'], ['note', '📝 Заметки']].concat(folders.map(f => ['/' + f, '📁 ' + f])).forEach(p =>
+    chips.appendChild(el('button', { class: 'chip' + (vfilter === p[0] ? ' on' : ''), onclick: e => { vfilter = p[0]; [].forEach.call(chips.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); } }, p[1])));
+  if (state.logins.length) {
+    view.appendChild(el('input', { type: 'search', placeholder: '🔍 Поиск по названию, логину, сайту', value: vq, 'aria-label': 'Поиск', style: 'margin-bottom:10px', oninput: e => { vq = e.target.value; draw(); } }));
+    view.appendChild(chips);
+  }
+  view.appendChild(list);
+  draw();
+};
+function vaultMenu() {
+  openSheet('Пароли', (body, close) => {
+    const file = el('input', { type: 'file', accept: '.json,.csv,application/json,text/csv', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) { close(); importLogins(f); } } });
+    const item = (ic, t, s, fn) => el('button', { class: 'item', onclick: fn }, el('span', { class: 'ic' }, ic), el('span', { class: 't' }, el('b', null, t), el('small', null, s)));
+    body.appendChild(el('div', null,
+      item('📥', 'Импорт', 'Файл из Bitwarden, Chrome, Firefox, LastPass, KeePass (JSON или CSV)', () => file.click()),
+      item('📤', 'Экспорт', 'Файл в формате Bitwarden — без шифрования', () => { close(); exportLogins(); }),
+      item('🗑️', 'Корзина', state.pwTrash.length ? 'Записей: ' + state.pwTrash.length : 'Удалённые записи за 30 дней', () => { close(); go('pwtrash'); }),
+      item('☁️', 'Облако', syncLabel(), () => { close(); go('cloud'); }), file));
+  });
+}
+
+/* ----- просмотр записи ----- */
+function showLogin(x) {
+  let timer = 0;
+  openSheet(x.name, (body, close) => {
+    const row = (label, value, opts) => {
+      opts = opts || {};
+      const val = el('div', { class: 'sv' + (opts.mono ? ' mono' : '') }, opts.hidden ? '••••••••••' : value);
+      const r = el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, label), val),
+        opts.hidden ? el('button', { class: 'small', 'aria-label': 'Показать или скрыть', onclick: () => { const on = val.textContent !== value; val.textContent = on ? value : '••••••••••'; if (opts.onShow) opts.onShow(on); } }, '👁') : null,
+        opts.open ? el('button', { class: 'small', 'aria-label': 'Открыть сайт', onclick: () => openUrl(value) }, '↗') : null,
+        opts.nocopy ? null : el('button', { class: 'small', 'aria-label': 'Скопировать: ' + label, onclick: () => copySecret(opts.copy || value, label) }, '📋'));
+      r.val = val;
+      return r;
+    };
+    if (x.type !== 'note') {
+      if (x.user) body.appendChild(row('Логин', x.user));
+      if (x.pass) {
+        body.appendChild(row('Пароль', x.pass, { hidden: true, mono: true }));
+        const s = strength(x.pass);
+        body.appendChild(el('div', { class: 'muted', style: 'font-size:13px;margin:-2px 0 8px' }, 'Стойкость: ', el('b', { class: s.score < 2 ? 'exp' : s.score < 3 ? 'warn' : 'inc' }, s.label), ' · изменён ' + fmtDate(x.changed, true)));
+      }
+      if (x.totp) {
+        const r = row('Код подтверждения (2FA)', '…', { mono: true, nocopy: true }), left = el('small', { class: 'muted' });
+        let code = '';
+        r.firstChild.appendChild(left);
+        r.appendChild(el('button', { class: 'small', 'aria-label': 'Скопировать код', onclick: () => { if (code) copySecret(code, 'Код'); } }, '📋'));
+        const tick = async () => {
+          const t = await totpCode(x.totp);
+          if (!t) { r.val.textContent = 'ключ 2FA записан с ошибкой'; return; }
+          code = t.code;
+          r.val.textContent = t.code.replace(/(\d{3})(?=\d)/g, '$1 ');
+          left.textContent = 'обновится через ' + t.left + ' с';
+        };
+        tick(); timer = setInterval(tick, 1000);
+        body.appendChild(r);
+      }
+      x.urls.forEach(u => body.appendChild(row('Сайт', u, { open: !!webUrl(u) })));
+    }
+    x.fields.forEach(f => body.appendChild(row(f.k || 'Поле', f.v, { hidden: f.hid, mono: f.hid })));
+    if (x.note) body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, x.type === 'note' ? 'Текст' : 'Заметка'), el('div', { class: 'sv', style: 'white-space:pre-wrap' }, x.note)),
+      el('button', { class: 'small', 'aria-label': 'Скопировать заметку', onclick: () => copySecret(x.note, 'Заметка') }, '📋')));
+    if (x.folder) body.appendChild(el('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, '📁 ' + x.folder));
+    if (x.hist.length) {
+      const h = el('div', { hidden: true });
+      x.hist.slice().reverse().forEach(o => h.appendChild(row('До ' + fmtDate(o.d, true), o.p, { hidden: true, mono: true })));
+      body.appendChild(el('button', { class: 'ghost small', style: 'padding-left:0', onclick: () => { h.hidden = !h.hidden; } }, '🕓 Прежние пароли: ' + x.hist.length));
+      body.appendChild(h);
+    }
+    body.appendChild(el('div', { class: 'row', style: 'margin-top:14px' },
+      el('button', { class: 'primary grow', onclick: () => { close(); openLoginForm(x); } }, '✎ Изменить'),
+      el('button', { 'aria-label': 'Избранное', onclick: () => { x.fav = !x.fav; touch(x); close(); commit(); } }, x.fav ? '★ Убрать' : '☆ В избранное'),
+      el('button', { class: 'danger', onclick: () => { if (confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) { close(); deleteLogin(x); } } }, 'Удалить')));
+  }, () => clearInterval(timer));
+}
+
+/* ----- добавление и изменение ----- */
+function openLoginForm(x, preset) {
+  const f = x ? clone(x) : Object.assign({ type: 'login', name: '', user: '', pass: '', urls: [], totp: '', note: '', folder: vfilter[0] === '/' ? vfilter.slice(1) : '', fav: false, fields: [], hist: [] }, preset || {});
+  openSheet(x ? 'Изменить запись' : 'Новая запись', (body, close) => {
+    const name = el('input', { maxLength: 80, placeholder: 'Например: Госуслуги, почта, Сбер', value: f.name, autocomplete: 'off' });
+    const user = el('input', { maxLength: 200, placeholder: 'Логин, почта или телефон', value: f.user, autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+    const pass = el('input', { type: 'password', maxLength: 1000, value: f.pass, autocomplete: 'new-password', autocapitalize: 'off', spellcheck: false, class: 'mono', oninput: () => m.update() });
+    const m = meter(() => pass.value);
+    const urls = el('textarea', { maxLength: 2000, placeholder: 'example.com — если несколько, каждый с новой строки', value: f.urls.join('\n'), rows: 1, autocapitalize: 'off', spellcheck: false, style: 'min-height:44px' });
+    const totp = el('input', { maxLength: 500, placeholder: 'Ключ из настройки 2FA на сайте (необязательно)', value: f.totp, autocomplete: 'off', autocapitalize: 'off', spellcheck: false, class: 'mono' });
+    const folder = el('input', { maxLength: 40, placeholder: 'Например: Работа, Банки, Игры', value: f.folder, autocomplete: 'off' });
+    folder.setAttribute('list', 'pwfolders');
+    const dl = el('datalist', { id: 'pwfolders' }, Array.from(new Set(state.logins.map(i => i.folder).filter(Boolean))).map(n => el('option', { value: n })));
+    const note = el('textarea', { maxLength: 5000, value: f.note, rows: f.type === 'note' ? 6 : 2, placeholder: f.type === 'note' ? 'Текст заметки: коды восстановления, паспортные данные, PIN от домофона…' : 'Необязательно' });
+    const fav = el('input', { type: 'checkbox', checked: f.fav });
+    const fields = el('div');
+    const addField = fl => {
+      const k = el('input', { maxLength: 60, placeholder: 'Название', value: fl.k }), v = el('input', { maxLength: 1000, placeholder: 'Значение', value: fl.v, autocomplete: 'off', type: fl.hid ? 'password' : 'text' });
+      const hid = el('input', { type: 'checkbox', checked: fl.hid, title: 'Скрывать значение', onchange: () => { v.type = hid.checked ? 'password' : 'text'; } });
+      const r = el('div', { class: 'row', style: 'margin-bottom:8px' }, el('div', { style: 'flex:2;min-width:0' }, k), el('div', { style: 'flex:3;min-width:0' }, v), el('label', { class: 'row', style: 'gap:3px;font-size:12px' }, hid, '🙈'),
+        el('button', { type: 'button', class: 'small ghost', 'aria-label': 'Убрать поле', onclick: () => r.remove() }, '✕'));
+      r.read = () => ({ k: k.value.trim(), v: v.value, hid: hid.checked });
+      fields.appendChild(r);
+    };
+    f.fields.forEach(addField);
+    const loginPart = el('div', null, field('Логин', user),
+      el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Пароль'), el('div', { class: 'row' }, el('div', { class: 'grow' }, pass),
+        el('button', { type: 'button', 'aria-label': 'Показать пароль', onclick: () => { pass.type = pass.type === 'password' ? 'text' : 'password'; } }, '👁'),
+        el('button', { type: 'button', 'aria-label': 'Сгенерировать пароль', title: 'Сгенерировать', onclick: () => openGenerator(v => { pass.value = v; pass.type = 'text'; m.update(); }) }, '🎲')), m),
+      field('Сайт', urls), field('Ключ 2FA (одноразовые коды)', totp));
+    const typeSeg = x ? null : seg([{ value: 'login', label: '🔑 Логин' }, { value: 'note', label: '📝 Заметка' }], f.type, v => { f.type = v; loginPart.hidden = v === 'note'; note.rows = v === 'note' ? 6 : 2; });
+    loginPart.hidden = f.type === 'note';
+    body.appendChild(el('form', { autocomplete: 'off', onsubmit: e => {
+      e.preventDefault();
+      const isNote = f.type === 'note';
+      const us = isNote ? [] : urls.value.split('\n').map(s => s.trim()).filter(Boolean);
+      const nm = name.value.trim() || (us[0] && hostOf(us[0])) || '';
+      if (!nm) { toast('Назовите запись'); name.focus(); return; }
+      const tp = isNote ? '' : totp.value.trim();
+      if (tp && !parseTotp(tp)) { toast('Ключ 2FA не похож на настоящий: в нём только буквы A–Z и цифры 2–7'); totp.focus(); return; }
+      const r = { type: f.type, name: nm, user: isNote ? '' : user.value.trim(), pass: isNote ? '' : pass.value, urls: us, totp: tp, note: note.value.trim(), folder: folder.value.trim(), fav: fav.checked,
+        fields: [].map.call(fields.children, c => c.read()).filter(c => c.k || c.v) };
+      if (x) {
+        if (x.pass && x.pass !== r.pass) { x.hist = x.hist.concat([{ p: x.pass, d: todayStr() }]).slice(-10); x.changed = todayStr(); }
+        else if (!x.pass && r.pass) x.changed = todayStr();
+        touch(Object.assign(x, r));
+      } else state.logins.push(touch(Object.assign({ id: uid(), hist: [], created: todayStr(), changed: todayStr() }, r)));
+      close(); commit();
+    } }, typeSeg, field('Название', name), loginPart, field(f.type === 'note' ? 'Текст' : 'Заметка', note), field('Папка', folder), dl,
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Свои поля (кодовое слово, номер договора, ответ на вопрос…)'), fields,
+      el('button', { type: 'button', class: 'small', onclick: () => addField({ k: '', v: '', hid: false }) }, '＋ Поле')),
+    el('label', { class: 'row', style: 'margin-bottom:12px' }, fav, '⭐ В избранное — показывать вверху списка'),
+    el('button', { class: 'primary', style: 'width:100%' }, 'Сохранить')));
+    if (!x) setTimeout(() => name.focus(), 50);
+  });
+}
+
+/* ----- корзина паролей ----- */
+screens.pwtrash = view => {
+  view.appendChild(header('Корзина паролей', state.pwTrash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.pwTrash = []; commit(); } } }, 'Очистить') : null));
+  if (!state.pwTrash.length) { view.appendChild(el('div', { class: 'card empty' }, 'Корзина пуста. Удалённые пароли и заметки лежат здесь 30 дней — их можно вернуть.')); return; }
+  const c = el('div', { class: 'card' });
+  state.pwTrash.slice().reverse().forEach(x => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, loginIcon(x)),
+    el('span', { class: 't' }, el('b', null, x.name), el('small', null, loginSub(x) + ' · удалено ' + dayLabel(x.deletedAt).toLowerCase())),
+    el('button', { class: 'small primary', onclick: () => {
+      state.pwTrash = state.pwTrash.filter(i => i !== x);
+      const r = Object.assign({}, x); delete r.deletedAt;
+      state.logins.push(touch(r)); commit(); toast('Запись возвращена');
+    } }, 'Вернуть'))));
+  view.appendChild(c);
+};
+
+/* ----- проверка паролей ----- */
+const pwned = {}; // результаты проверки по базе утечек живут только до закрытия приложения
+async function sha1hex(s) { return hex(new Uint8Array(await subtle.digest('SHA-1', utf8.encode(s)))).toUpperCase(); }
+/** Проверка по базе утечек: наружу уходят только первые 5 символов хеша, сам пароль никуда не отправляется. */
+async function checkPwned(onStep) {
+  const list = Array.from(new Set(state.logins.map(x => x.pass).filter(Boolean)));
+  for (let i = 0; i < list.length; i++) {
+    const h = await sha1hex(list[i]);
+    const r = await http('GET', 'https://api.pwnedpasswords.com/range/' + h.slice(0, 5));
+    if (r.status !== 200) throw new Error('http');
+    const m = r.text.split('\n').map(l => l.trim().split(':')).find(p => p[0] === h.slice(5));
+    pwned[h] = m ? +m[1] || 1 : 0;
+    pwned['p:' + list[i]] = pwned[h];
+    if (onStep) onStep(i + 1, list.length);
+  }
+}
+screens.pwhealth = view => {
+  view.appendChild(header('Проверка паролей'));
+  if (!dek) { needPassword(view, 'Сначала поставьте мастер-пароль.'); return; }
+  const items = state.logins.filter(x => x.type !== 'note' && x.pass), t = todayStr(), by = {};
+  items.forEach(x => { (by[x.pass] = by[x.pass] || []).push(x); });
+  const weak = items.filter(x => strength(x.pass).score < 2), reused = items.filter(x => by[x.pass].length > 1), old = items.filter(x => daysBetween(x.changed, t) > 365);
+  const leaked = items.filter(x => pwned['p:' + x.pass] > 0), checked = items.length && items.every(x => ('p:' + x.pass) in pwned);
+  const no2fa = items.filter(x => !x.totp).length;
+  const bad = new Set(weak.concat(reused, leaked)).size, score = items.length ? Math.round((items.length - bad) / items.length * 100) : 100;
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Надёжных паролей'), el('div', { class: 'big num' }, score + '%'),
+    el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Всего'), el('b', null, items.length)), el('div', null, el('span', { class: 'l' }, 'Требуют внимания'), el('b', null, bad)),
+      el('div', null, el('span', { class: 'l' }, 'Без 2FA'), el('b', null, no2fa)))));
+  if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся, старые и попавшие в утечки.')); return; }
+  const block = (title, hint, list, extra) => {
+    const c = el('div', { class: 'card' }, el('h2', null, title + ' — ' + list.length), el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, hint));
+    list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+      el('span', { class: 't' }, el('b', null, x.name), el('small', null, extra ? extra(x) : loginSub(x))), el('span', { class: 'muted' }, '›'))));
+    if (list.length) view.appendChild(c);
+  };
+  const st = el('span', { class: 'muted', style: 'font-size:13px' }, checked ? (leaked.length ? '' : '✅ В известных утечках ваших паролей нет') : '');
+  const btn = el('button', { class: checked ? '' : 'primary', onclick: async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try { await checkPwned((i, n) => { st.textContent = 'Проверено ' + i + ' из ' + n; }); render(); }
+    catch (e) { btn.disabled = false; st.textContent = 'Не получилось — проверьте интернет'; }
+  } }, checked ? 'Проверить ещё раз' : '🌐 Проверить по базе утечек');
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Утечки'),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Сверка с базой Have I Been Pwned (сотни миллионов паролей из взломов). Сами пароли никуда не отправляются: сервис получает только первые 5 символов их хеша, по которым пароль не восстановить.'),
+    el('div', { class: 'row', style: 'flex-wrap:wrap' }, btn, st)));
+  block('🚨 Попали в утечки', 'Эти пароли есть в базах взломанных — смените их в первую очередь.', leaked, x => 'встречается в утечках: ' + pwned['p:' + x.pass] + ' раз');
+  block('⚠️ Слабые', 'Короткие или очевидные — подбираются быстро.', weak, x => strength(x.pass).label + ' · ' + loginSub(x));
+  block('♻️ Повторяются', 'Один пароль на нескольких сайтах: взломают один — откроются все.', reused, x => 'тот же пароль ещё в ' + (by[x.pass].length - 1) + ' ' + (by[x.pass].length - 1 === 1 ? 'записи' : 'записях'));
+  block('🕓 Старше года', 'Не срочно, но важные пароли (почта, банк) стоит обновлять.', old, x => 'изменён ' + fmtDate(x.changed, true));
+  if (!bad && !old.length) view.appendChild(el('div', { class: 'card empty' }, '👍 Слабых и повторяющихся паролей нет.'));
+};
+
+/* ----- импорт и экспорт ----- */
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.length > 1 || row[0]) rows.push(row); row = []; }
+    else cell += ch;
+  }
+  row.push(cell);
+  if (row.length > 1 || row[0]) rows.push(row);
+  return rows;
+}
+/** Разбирает файл другого менеджера паролей в наши записи. Возвращает null, если формат не узнан. */
+function parseLoginsFile(text) {
+  const out = [];
+  let d = null;
+  try { d = JSON.parse(text); } catch (e) { /* значит CSV */ }
+  if (d && typeof d === 'object') {
+    if (d.encrypted) return 'enc';
+    if (!Array.isArray(d.items)) return null;
+    const fold = {};
+    (d.folders || []).forEach(f => { if (f && f.id) fold[f.id] = f.name; });
+    d.items.forEach(i => {
+      if (!i || (i.type !== 1 && i.type !== 2)) return;
+      const l = i.login || {};
+      out.push({ type: i.type === 2 ? 'note' : 'login', name: i.name, user: l.username || '', pass: l.password || '', totp: l.totp || '', urls: (l.uris || []).map(u => u && u.uri).filter(Boolean),
+        note: i.notes || '', folder: fold[i.folderId] || '', fav: !!i.favorite, fields: (i.fields || []).map(f => ({ k: f.name || '', v: f.value || '', hid: f.type === 1 })) });
+    });
+    return out;
+  }
+  const rows = parseCsv(text);
+  if (rows.length < 2) return null;
+  const head = rows[0].map(h => h.trim().toLowerCase()), col = names => { for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
+  const c = { name: col(['name', 'title', 'account', 'название']), url: col(['login_uri', 'url', 'web site', 'website', 'uri', 'сайт']), user: col(['login_username', 'username', 'login name', 'user name', 'login', 'логин']),
+    pass: col(['login_password', 'password', 'пароль']), note: col(['notes', 'note', 'comments', 'extra', 'заметка']), totp: col(['login_totp', 'totp', 'otpauth']), folder: col(['folder', 'grouping', 'group', 'папка']),
+    fav: col(['favorite', 'fav']), type: col(['type']) };
+  if (c.pass < 0 || (c.name < 0 && c.url < 0)) return null;
+  const g = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : '');
+  rows.slice(1).forEach(r => {
+    const url = g(r, c.url), isNote = g(r, c.type) === 'note' || url === 'http://sn';
+    out.push({ type: isNote ? 'note' : 'login', name: g(r, c.name) || hostOf(url) || 'Без названия', user: g(r, c.user), pass: g(r, c.pass), totp: g(r, c.totp), urls: url && !isNote ? url.split(/\s*,\s*(?=https?:)/) : [],
+      note: g(r, c.note), folder: g(r, c.folder), fav: g(r, c.fav) === '1', fields: [] });
+  });
+  return out;
+}
+function importLogins(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    const list = parseLoginsFile(String(r.result));
+    if (list === 'enc') { alert('Этот файл зашифрован. В Bitwarden при экспорте выберите формат «.json» без шифрования.'); return; }
+    if (!list || !list.length) { alert('Не получилось найти пароли в этом файле. Подходят экспорт Bitwarden (.json или .csv) и файлы .csv из Chrome, Firefox, LastPass, KeePass.'); return; }
+    const key = x => [x.type, x.name, x.user, x.pass].join('\u0001'), have = new Set(state.logins.map(key));
+    const fresh = normalize({ logins: list.map(x => Object.assign({ id: uid() }, x)) }).logins.filter(x => {
+      if (x.totp && !parseTotp(x.totp)) x.totp = '';
+      if (have.has(key(x))) return false;
+      have.add(key(x)); return true;
+    });
+    if (!fresh.length) { toast('Все записи из файла уже есть'); return; }
+    if (!confirm('Добавить записей: ' + fresh.length + (list.length > fresh.length ? ' (остальные ' + (list.length - fresh.length) + ' уже есть или пустые)' : '') + '?')) return;
+    fresh.forEach(x => state.logins.push(touch(x)));
+    commit(); toast('Добавлено: ' + fresh.length + '. Удалите исходный файл — в нём пароли лежат открыто');
+  };
+  r.readAsText(file);
+}
+function exportLogins() {
+  if (!state.logins.length) { toast('Пока нечего выгружать'); return; }
+  if (!confirm('В файле пароли будут лежать ОТКРЫТО, без шифрования — он нужен только чтобы перенести их в другой менеджер. Для запасной копии лучше «Настройки → Сохранить копию»: она зашифрована. Выгрузить?')) return;
+  const folders = Array.from(new Set(state.logins.map(x => x.folder).filter(Boolean))).map(n => ({ id: 'f-' + n, name: n }));
+  const items = state.logins.map(x => ({ type: x.type === 'note' ? 2 : 1, name: x.name, notes: x.note || null, favorite: x.fav, folderId: x.folder ? 'f-' + x.folder : null,
+    fields: x.fields.map(f => ({ name: f.k, value: f.v, type: f.hid ? 1 : 0 })),
+    login: x.type === 'note' ? undefined : { username: x.user || null, password: x.pass || null, totp: x.totp || null, uris: x.urls.map(u => ({ match: null, uri: u })) },
+    secureNote: x.type === 'note' ? { type: 0 } : undefined }));
+  download('passwords-' + todayStr() + '.json', JSON.stringify({ encrypted: false, folders, items }, null, 1), 'application/json');
+}
+
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
   view.appendChild(header('Ещё'));
-  const all = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
+  const all = [['plans', '🗓️', 'Планы', 'Запланированные и повторяющиеся операции'], ['vault', '🔑', 'Пароли', 'Логины, пароли, коды 2FA, заметки'],
+    ['cloud', '☁️', 'Облако', syncLabel()], ['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
     ['whatif', '🧮', 'Что будет, если…', 'Калькулятор целей, подписок, экономии, кредита'],
     ['subs', '🔁', 'Подписки', 'Что списывается регулярно'], ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
     ['loans', '🏦', 'Кредиты и вклады', 'График платежей, переплата, проценты'], ['worth', '🏛️', 'Капитал', 'Счета, вклады, имущество минус долги'],
@@ -4153,7 +4669,7 @@ screens.more = view => {
     ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней'],
     ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
     ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии']];
-  const kidOnly = ['goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
+  const kidOnly = ['cloud', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
   const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
@@ -4610,6 +5126,8 @@ async function enterApp() {
   applyTheme();
   if (checkAch(true) || purged) save();
   render();
+  applySecure();
+  syncInit();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
 /** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
@@ -4639,13 +5157,14 @@ function showLock() {
     fails++; pass.value = '';
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
-  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой бюджет'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
+  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой сейф'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
-    if (!confirm('Точно стереть все счета, операции, карты, цели и долги? Отменить будет нельзя.')) return;
+    if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY].forEach(k => localStorage.removeItem(k));
+    await kv.clear();
     try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
     location.reload();
   } }, 'Забыли пароль?')));
@@ -4660,7 +5179,8 @@ function lockNow() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
-  else if (state.settings.lock.enabled && !locked && hiddenAt && Date.now() - hiddenAt > 60000) lockNow();
+  else if (state.settings.lock.enabled && !locked && hiddenAt && Date.now() - hiddenAt > state.settings.autoLock * 60000) lockNow();
+  else if (!document.hidden && !locked) syncSoon(1500);
 });
 
 function openPasswordForm() {
@@ -4674,7 +5194,8 @@ function openPasswordForm() {
     body.appendChild(el('form', { onsubmit: async e => {
       e.preventDefault();
       if (busy) return;
-      if (p1.value.length < 6) { toast('Пароль — минимум 6 символов'); return; }
+      if (p1.value.length < 8) { toast('Пароль — минимум 8 символов'); return; }
+      if (strength(p1.value).score < 1 && !confirm('Этот пароль очень простой — его легко подобрать, а он защищает все ваши пароли и деньги. Всё равно поставить?')) return;
       if (p1.value !== p2.value) { toast('Пароли не совпадают'); return; }
       busy = true; btn.textContent = 'Шифрую…';
       try {
@@ -4682,11 +5203,11 @@ function openPasswordForm() {
           if (!(await vault.check(old.value))) { toast('Текущий пароль неверный'); busy = false; btn.textContent = 'Сменить пароль'; return; }
           await vault.changePassword(p1.value);
         } else await vault.enable(p1.value);
-        close(); commit(); toast(has ? 'Пароль изменён' : 'База зашифрована');
+        close(); commit(); applySecure(); toast(has ? 'Пароль изменён' : 'База зашифрована');
       } catch (e2) { busy = false; btn.textContent = 'Повторить'; toast('Не получилось зашифровать — данные не изменены'); }
     } },
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'Вся база — операции, счета, карты, чеки — будет зашифрована этим паролем (AES-256). Без пароля её не открыть никому, включая вас: восстановить пароль нельзя.'),
-    has ? field('Текущий пароль', old) : null, field('Новый пароль (от 6 символов)', p1), field('Ещё раз', p2), btn));
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Вся база — операции, счета, карты, пароли, чеки — будет зашифрована этим паролем (AES-256). Без пароля её не открыть никому, включая вас: восстановить пароль нельзя.'),
+    has ? field('Текущий пароль', old) : null, field('Новый пароль (от 8 символов)', p1), field('Ещё раз', p2), btn));
   });
 }
 function removePassword() {
@@ -4698,7 +5219,9 @@ function removePassword() {
       if (busy) return;
       busy = true;
       if (!(await vault.check(old.value))) { busy = false; toast('Пароль неверный'); return; }
-      if (state.cards.length && !confirm('Сохранённые карты (' + state.cards.length + ') будут удалены: без шифрования их данные не хранятся. Продолжить?')) { busy = false; return; }
+      const secrets = state.cards.length + state.logins.length;
+      if ((secrets || syncCfg) && !confirm((secrets ? 'Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. ' : '') + (syncCfg ? 'Облако будет отключено. ' : '') + 'Продолжить?')) { busy = false; return; }
+      await syncDisconnect();
       await vault.disable();
       try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
       close(); commit(); toast('Пароль убран, база больше не зашифрована');
@@ -4706,6 +5229,8 @@ function removePassword() {
     field('Текущий пароль', old), el('button', { class: 'danger', style: 'width:100%' }, 'Убрать пароль')));
   });
 }
+
+function applySecure() { try { if (bridge && bridge.setSecure) bridge.setSecure(!!(dek && state.settings.secure)); } catch (e) { /* старая оболочка */ } }
 
 /* ---------- копии ---------- */
 async function exportBackup() {
@@ -4719,7 +5244,7 @@ async function exportBackup() {
     const e = await aesEnc(dek, utf8.encode(JSON.stringify({ data, receipts })));
     out = { app: 'my-budget', v: 3, enc: Object.assign({}, encHead, { iv: b64(e.iv), ct: b64(e.ct) }) };
   }
-  download('budget-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
+  download('safe-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
   commit();
 }
 function exportCsv() {
@@ -4736,18 +5261,18 @@ async function applyBackup(d) {
     if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
     else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
   } catch (e) { next = null; }
-  if (!next) { alert('Это не файл копии «Моего бюджета».'); return; }
+  if (!next) { alert('Это не файл копии «Моего сейфа» или «Моего бюджета».'); return; }
   if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
   next.settings.lock = state.settings.lock;
-  const dropped = !dek && next.cards.length;
-  if (!dek) next.cards = [];
+  const dropped = !dek && (next.cards.length || next.logins.length);
+  if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; }
   state = next; save(); clearDraft();
   await files.clear();
   const used = {};
   state.tx.forEach(t => t.receipts.forEach(id => { used[id] = 1; }));
   for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && IMG_RE.test(receipts[k])) await rput(k, receipts[k]);
   applyTheme(); navStack = ['home']; render();
-  toast(dropped ? 'Восстановлено. Карты не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
+  toast(dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
 }
 function importBackup(file) {
   const r = new FileReader();
@@ -4812,7 +5337,11 @@ screens.settings = view => {
     sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Поставьте пароль — и вся база будет зашифрована: без пароля её не прочитать, даже если достать файлы приложения.'));
     sec.appendChild(el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Поставить пароль'));
   } else {
-    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, '🔐 База зашифрована (AES-256). Приложение блокируется при запуске и после минуты в фоне.'));
+    sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, '🔐 База зашифрована (AES-256). Приложение блокируется при запуске и после паузы в фоне.'));
+    sec.appendChild(field('Блокировать в фоне', selectOf(Object.keys(LOCK_OPTS).map(k => [k, LOCK_OPTS[k]]), String(st.autoLock), v => set('autoLock', +v))));
+    sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
+    if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
+      sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
     if (bridge) {
       const can = bioAvailable();
       const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => {
@@ -4830,12 +5359,542 @@ screens.settings = view => {
 
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'Всё хранится только на этом устройстве. Сохраняйте копию в файл — из неё можно всё восстановить, в том числе на другом устройстве. Операций: ' + state.tx.length + '.'
+    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в «Ещё → Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + '.'
       + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
       el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)')), file));
+};
+
+/* ---------- облако ----------
+   База уходит в облако только зашифрованной (тем же ключом AES-256, что и на устройстве): владелец облака видит набор байтов.
+   В облаке лежит файл vault.json и папка files с фото чеков. Изменения с разных устройств сливаются по записям. */
+
+/* ----- запросы в сеть: в приложении на телефоне идут через оболочку (ей не мешают ограничения браузера) ----- */
+const httpWait = {};
+let httpSeq = 0;
+window.__http = (id, status, headers, bodyB64) => {
+  const w = httpWait[id];
+  if (!w) return;
+  delete httpWait[id];
+  if (!status) { w.rej(new Error('net')); return; }
+  let h = {};
+  try { h = JSON.parse(headers || '{}'); } catch (e) { /* без заголовков */ }
+  w.res({ status, headers: h, text: bodyB64 ? utf8d.decode(unb64(bodyB64)) : '' });
+};
+/** Возвращает { status, headers (имена строчными), text }. Ошибка сети — исключение. */
+function http(method, url, headers, body) {
+  headers = headers || {};
+  if (bridge && bridge.http) return new Promise((res, rej) => {
+    const id = ++httpSeq;
+    httpWait[id] = { res, rej };
+    try { bridge.http(id, method, url, JSON.stringify(headers), body == null ? null : body); } catch (e) { delete httpWait[id]; rej(new Error('net')); }
+  });
+  return fetch(url, { method, headers, body: body == null ? undefined : body, cache: 'no-store', credentials: 'omit', redirect: 'follow' }).then(async r => {
+    const h = {};
+    r.headers.forEach((v, k) => { h[k.toLowerCase()] = v; });
+    return { status: r.status, headers: h, text: await r.text() };
+  }, () => { throw new Error('net'); });
+}
+
+/* ----- маленькое хранилище в IndexedDB: снимок базы на момент последней синхронизации ----- */
+const kv = {
+  db: null,
+  open() {
+    if (kv.db) return Promise.resolve();
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open(KV_NAME, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => { kv.db = r.result; res(); };
+        r.onerror = () => res();
+      } catch (e) { res(); }
+    });
+  },
+  async run(mode, fn) {
+    await kv.open();
+    return new Promise(res => {
+      if (!kv.db) return res(null);
+      try {
+        const tx = kv.db.transaction('kv', mode), rq = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => res(rq ? rq.result : null);
+        tx.onerror = tx.onabort = () => res(null);
+      } catch (e) { res(null); }
+    });
+  },
+  get(k) { return kv.run('readonly', s => s.get(k)); },
+  put(k, v) { return kv.run('readwrite', s => s.put(v, k)); },
+  clear() { return kv.run('readwrite', s => s.clear()); }
+};
+
+/* ----- слияние изменений с двух устройств -----
+   base — база на момент последней синхронизации, mine — здесь, theirs — в облаке.
+   Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
+/** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
+const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash'];
+function merge3(base, mine, theirs) {
+  const out = clone(theirs);
+  base = base || {};
+  MERGE_LISTS.forEach(k => {
+    const B = {}, M = {}, T = {}, list = [];
+    (base[k] || []).forEach(x => { B[x.id] = J(x); });
+    (mine[k] || []).forEach(x => { M[x.id] = x; });
+    (theirs[k] || []).forEach(x => { T[x.id] = 1; });
+    (theirs[k] || []).forEach(x => {
+      const b = B[x.id], m = M[x.id];
+      if (!m) { if (b && b === J(x)) return; list.push(x); return; } // удалено здесь, там не трогали — удаляем
+      const jm = J(m), jt = J(x);
+      if (jm === jt || jm === b) list.push(x);
+      else if (jt === b) list.push(m);
+      else list.push((x.upd || 0) > (m.upd || 0) ? x : m);
+    });
+    (mine[k] || []).forEach(x => {
+      if (T[x.id]) return;
+      if (!B[x.id] || B[x.id] !== J(x)) list.push(x); // добавлено здесь; либо там удалили, а здесь успели изменить — правка важнее
+    });
+    out[k] = list;
+  });
+  const bs = base.settings || {}, ms = mine.settings || {}, ts = theirs.settings || {};
+  out.settings = clone(ts);
+  Object.keys(ms).forEach(k => { if (k !== 'lock' && J(ms[k]) !== J(bs[k])) out.settings[k] = clone(ms[k]); });
+  ['worthLog', 'ach'].forEach(k => { out[k] = Object.assign({}, theirs[k], mine[k]); });
+  out.counters = {};
+  Object.keys(Object.assign({}, theirs.counters, mine.counters)).forEach(k => { out.counters[k] = Math.max((theirs.counters || {})[k] || 0, (mine.counters || {})[k] || 0); });
+  // корзины: запись, которую вернули или удалили на одном устройстве, не должна двоиться
+  const liveTx = {}, livePw = {};
+  out.tx.forEach(x => { liveTx[x.id] = 1; }); out.logins.forEach(x => { livePw[x.id] = 1; });
+  out.trash = out.trash.filter(x => !liveTx[x.id]); out.pwTrash = out.pwTrash.filter(x => !livePw[x.id]);
+  return out;
+}
+
+/* ----- облака ----- */
+const b64utf = s => b64(utf8.encode(s));
+const CLOUDS = {
+  yandex: { name: 'Яндекс Диск', dav: 'https://webdav.yandex.ru' },
+  webdav: { name: 'WebDAV', dav: '' },
+  github: { name: 'GitHub', dav: null }
+};
+const cleanDir = d => String(d || '').split('/').map(s => s.trim()).filter(s => s && s !== '.' && s !== '..').join('/') || 'MoySeif';
+/** Облако = три действия: прочитать файл, записать файл (с проверкой, что его никто не поменял), и всё. */
+function cloudOf(cfg) {
+  const dir = cleanDir(cfg.dir);
+  if (cfg.kind === 'github') {
+    const api = (cfg.api || 'https://api.github.com') + '/repos/' + cfg.repo.split('/').map(encodeURIComponent).join('/') + '/contents/';
+    const H = { Authorization: 'Bearer ' + cfg.token };
+    const url = p => api + (dir + '/' + p).split('/').map(encodeURIComponent).join('/');
+    const fail = r => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 404 ? 'norepo' : 'http' + r.status); e.status = r.status; return e; };
+    return {
+      async get(p) {
+        const r = await http('GET', url(p), Object.assign({ Accept: 'application/vnd.github+json' }, H));
+        if (r.status === 404) {
+          if (p !== 'vault.json') return null;
+          const chk = await http('GET', api.replace(/\/contents\/$/, ''), Object.assign({ Accept: 'application/vnd.github+json' }, H)); // нет файла или нет доступа к репозиторию?
+          if (chk.status !== 200) throw fail(chk);
+          return null;
+        }
+        if (r.status !== 200) throw fail(r);
+        const d = JSON.parse(r.text);
+        if (d.content) return { text: utf8d.decode(unb64(d.content.replace(/\s/g, ''))), tag: d.sha };
+        const raw = await http('GET', url(p), Object.assign({ Accept: 'application/vnd.github.raw+json' }, H)); // файл больше 1 МБ отдаётся отдельно
+        if (raw.status !== 200) throw fail(raw);
+        return { text: raw.text, tag: d.sha };
+      },
+      async put(p, text, tag) {
+        const body = { message: 'sync', content: b64utf(text) };
+        if (tag) body.sha = tag;
+        const r = await http('PUT', url(p), Object.assign({ Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, H), JSON.stringify(body));
+        if (r.status === 409 || r.status === 422) { const e = new Error('conflict'); e.conflict = true; throw e; }
+        if (r.status !== 200 && r.status !== 201) throw fail(r);
+        return { tag: JSON.parse(r.text).content.sha };
+      }
+    };
+  }
+  const root = String(cfg.url || '').replace(/\/+$/, ''), H = { Authorization: 'Basic ' + b64utf(cfg.user + ':' + cfg.pass) };
+  const url = p => root + '/' + (dir + (p ? '/' + p : '')).split('/').map(encodeURIComponent).join('/');
+  const fail = r => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 507 ? 'full' : 'http' + r.status); e.status = r.status; return e; };
+  const mkdirs = async () => { // создаём папки по цепочке; «уже есть» — не ошибка
+    const parts = (dir + '/files').split('/');
+    for (let i = 1; i <= parts.length; i++) {
+      const r = await http('MKCOL', root + '/' + parts.slice(0, i).map(encodeURIComponent).join('/'), H);
+      if (r.status === 401 || r.status === 403) throw fail(r);
+    }
+  };
+  return {
+    async get(p) {
+      const r = await http('GET', url(p), H);
+      if (r.status === 404 || r.status === 409) return null;
+      if (r.status !== 200) throw fail(r);
+      return { text: r.text, tag: r.headers.etag || '' };
+    },
+    async put(p, text, tag) {
+      const h = Object.assign({ 'Content-Type': 'application/octet-stream' }, H);
+      if (tag && !/^W\//.test(tag)) h['If-Match'] = tag;
+      let r = await http('PUT', url(p), h, text);
+      if (r.status === 404 || r.status === 409) { await mkdirs(); r = await http('PUT', url(p), h, text); }
+      if (r.status === 412) { const e = new Error('conflict'); e.conflict = true; throw e; }
+      if (r.status < 200 || r.status > 204) throw fail(r);
+      let etag = r.headers.etag || '';
+      if (!etag && p === 'vault.json') { const g = await http('HEAD', url(p), H); etag = (g.status === 200 && g.headers.etag) || ''; }
+      return { tag: etag };
+    }
+  };
+}
+function syncErrorText(e) {
+  const m = (e && e.message) || '';
+  if (m === 'net') return bridge ? 'Нет связи с облаком — проверьте интернет' : 'Нет связи с облаком. Если интернет есть — этот сервер не принимает запросы из браузера: подключите его в приложении на телефоне или выберите GitHub';
+  if (m === 'auth') return 'Облако не приняло логин или пароль (токен)';
+  if (m === 'denied') return 'Облако отказало в доступе — проверьте права токена или пароля приложения';
+  if (m === 'norepo') return 'Репозиторий не найден или у токена нет к нему доступа';
+  if (m === 'full') return 'В облаке закончилось место';
+  if (m === 'key') return 'В облаке лежит база с другим мастер-паролем. Отключите облако и подключите заново';
+  if (m === 'bad') return 'Файл в облаке повреждён или это не база «Моего сейфа»';
+  if (m === 'busy') return 'Не удалось записать: облако всё время меняется. Попробуйте ещё раз';
+  return 'Облако ответило ошибкой' + (/^http\d+$/.test(m) ? ' ' + m.slice(4) : '');
+}
+
+/* ----- состояние синхронизации на этом устройстве ----- */
+let syncCfg = null;   // настройки подключения; на диске лежат зашифрованными
+let syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
+let syncBusy = false, syncTimer = 0, syncSeq = 0, syncApplying = false, syncLive = false;
+function syncStore() {
+  try {
+    const r = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+    return r && typeof r === 'object' ? r : null;
+  } catch (e) { return null; }
+}
+function syncSaveMeta() {
+  const r = syncStore();
+  if (!r) return;
+  r.meta = syncMeta;
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(r)); } catch (e) { /* не страшно */ }
+}
+async function syncSaveCfg(cfg) {
+  const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
+  syncCfg = cfg;
+  localStorage.setItem(SYNC_KEY, JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: syncMeta }));
+}
+/** Вызывается после входа: читает настройки облака и запускает первую синхронизацию. */
+async function syncInit() {
+  syncLive = true;
+  const r = syncStore();
+  if (!r || !r.cfg || !dek) return;
+  try {
+    syncCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
+    syncMeta = Object.assign(syncMeta, r.meta || {});
+    if (!Array.isArray(syncMeta.files)) syncMeta.files = [];
+    render();
+    syncSoon(800);
+  } catch (e) { syncCfg = null; }
+}
+/** База изменилась — запомним и вскоре отправим в облако. */
+function syncTouch() {
+  if (syncApplying || !syncLive) return;
+  syncSeq++;
+  if (!syncCfg) return;
+  if (!syncMeta.dirty) { syncMeta.dirty = true; syncSaveMeta(); }
+  syncSoon(4000);
+}
+function syncSoon(ms) {
+  if (!syncCfg) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncNow(); }, ms);
+}
+window.addEventListener('online', () => syncSoon(500));
+const syncIcon = () => syncBusy ? '🔄' : syncMeta.err ? '⚠️' : '☁️';
+function syncLabel() {
+  if (!syncCfg) return 'Не подключено — данные только на этом устройстве';
+  if (syncBusy) return 'Синхронизация…';
+  if (syncMeta.err) return syncMeta.err;
+  return CLOUDS[syncCfg.kind].name + (syncMeta.last ? ' · ' + syncWhen(syncMeta.last) : '');
+}
+function syncWhen(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return dayLabel(ymd(d)).toLowerCase() + ' в ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+const syncPlain = () => { const d = clone(state); delete d.settings.lock; return d; };
+const usedReceipts = st => { const u = {}; st.tx.concat(st.trash).forEach(t => t.receipts.forEach(r => { u[r] = 1; })); return Object.keys(u); };
+const headOf = r => ({ salt: r.salt, iter: r.iter, wrapIv: r.wrapIv, wrapped: r.wrapped });
+const validRemote = r => !!(r && r.app === 'my-safe' && r.salt && r.wrapped && r.iv && r.ct && r.rev);
+async function decryptRemote(r, key) {
+  try { return JSON.parse(utf8d.decode(await aesDec(key, unb64(r.iv), unb64(r.ct)))); } catch (e) { throw new Error('key'); }
+}
+async function readRemote(cloud) {
+  const g = await cloud.get('vault.json');
+  if (!g) return null;
+  let r = null;
+  try { r = JSON.parse(g.text); } catch (e) { /* ниже */ }
+  if (!validRemote(r)) throw new Error('bad');
+  r.tag = g.tag;
+  return r;
+}
+async function setBase(data) {
+  const e = await aesEnc(dek, utf8.encode(JSON.stringify(data)));
+  await kv.put('base', { iv: e.iv, ct: e.ct });
+}
+async function getBase() {
+  const v = await kv.get('base');
+  if (!v || !v.iv) return null;
+  try { return JSON.parse(utf8d.decode(await aesDec(dek, v.iv, v.ct))); } catch (e) { return null; }
+}
+/** Заменяет базу на устройстве присланной из облака (или результатом слияния). */
+function syncApply(data, head) {
+  syncApplying = true;
+  try {
+    const lock = state.settings.lock, next = normalize(data);
+    next.settings.lock = lock;
+    state = next;
+    if (head && head.wrapped !== encHead.wrapped) encHead = head; // на другом устройстве сменили мастер-пароль
+    save();
+    applyTheme();
+    if (!screens[navStack[navStack.length - 1]]) navStack = ['home'];
+    render();
+  } finally { syncApplying = false; }
+}
+async function pushFiles(cloud, known) {
+  const have = {};
+  known.forEach(id => { have[id] = 1; });
+  for (const id of usedReceipts(state)) {
+    if (have[id]) continue;
+    const v = await files.get(id);
+    if (!v || !v.iv) continue;
+    try { await cloud.put('files/' + id + '.json', JSON.stringify({ iv: b64(v.iv), ct: b64(v.ct) })); }
+    catch (e) { if (!e.conflict) throw e; } // уже лежит в облаке с прошлой попытки
+    have[id] = 1;
+  }
+  return Object.keys(have);
+}
+async function pullFiles(cloud, remoteFiles) {
+  const local = {}, remote = {};
+  (await files.keys()).forEach(k => { local[k] = 1; });
+  remoteFiles.forEach(id => { remote[id] = 1; });
+  for (const id of usedReceipts(state)) {
+    if (local[id] || !remote[id]) continue;
+    try {
+      const g = await cloud.get('files/' + id + '.json');
+      if (!g) continue;
+      const d = JSON.parse(g.text), iv = unb64(d.iv), ct = unb64(d.ct);
+      if (IMG_RE.test(utf8d.decode(await aesDec(dek, iv, ct)))) await files.put(id, { iv, ct });
+    } catch (e) { if (e.message === 'net') throw e; }
+  }
+}
+/** Одна попытка синхронизации. true — всё сошлось; false — данные успели измениться, надо повторить. */
+async function syncRound(cloud, st) {
+  const seq = syncSeq, mine = syncPlain();
+  const remote = await readRemote(cloud);
+  let merged = false;
+  if (remote && remote.rev !== syncMeta.rev) {
+    const theirs = await decryptRemote(remote, dek);
+    const next = syncMeta.dirty ? merge3(await getBase(), mine, theirs) : theirs;
+    if (seq !== syncSeq || sheets.length) return false; // пока качали, человек что-то менял или открыл форму — не подменяем данные под руками
+    syncApply(next, headOf(remote));
+    merged = syncMeta.dirty;
+    syncMeta.rev = remote.rev; syncMeta.tag = remote.tag; syncMeta.files = remote.files || [];
+    await setBase(theirs);
+    syncSaveMeta();
+    await pullFiles(cloud, syncMeta.files);
+    cleanReceipts();
+  }
+  if (!remote || syncMeta.dirty || merged) {
+    if (seq !== syncSeq) return false;
+    const data = syncPlain(), known = await pushFiles(cloud, remote ? (remote.files || []) : []);
+    const e = await aesEnc(dek, utf8.encode(JSON.stringify(data))), rev = randomHex(8), seen = remote ? remote.rev : '';
+    // некоторые облака не умеют «записать, только если файл не меняли»: если отказ повторяется, а файл тот же — пишем без условия
+    const tag = !remote || (st.rev === seen && st.n >= 2) ? '' : remote.tag;
+    const used = {};
+    usedReceipts(state).forEach(id => { used[id] = 1; });
+    const body = Object.assign({ app: 'my-safe', v: 1, rev, at: new Date().toISOString(), files: known.filter(id => used[id]) }, encHead, { iv: b64(e.iv), ct: b64(e.ct) });
+    let r;
+    try { r = await cloud.put('vault.json', JSON.stringify(body), tag); }
+    catch (e2) { if (e2.conflict) { if (st.rev === seen) st.n++; else { st.rev = seen; st.n = 1; } } throw e2; }
+    syncMeta.rev = rev; syncMeta.tag = r.tag; syncMeta.files = body.files;
+    await setBase(data);
+    syncMeta.dirty = seq !== syncSeq;
+    syncSaveMeta();
+  }
+  return true;
+}
+async function syncNow(manual) {
+  if (!syncCfg || !dek || locked) return;
+  if (syncBusy) return;
+  if (sheets.length && !manual) { syncSoon(5000); return; }
+  syncBusy = true; refreshSyncUi();
+  let err = '';
+  try {
+    await saveChain;
+    const cloud = cloudOf(syncCfg);
+    let ok = false;
+    const st = { rev: null, n: 0 };
+    for (let i = 0; i < 5 && !ok; i++) {
+      try { ok = await syncRound(cloud, st); } catch (e) { if (!e.conflict) throw e; }
+    }
+    if (!ok && !sheets.length) throw new Error('busy');
+    syncMeta.last = new Date().toISOString();
+  } catch (e) { err = syncErrorText(e); }
+  syncBusy = false;
+  const changed = err !== syncMeta.err;
+  syncMeta.err = err; syncSaveMeta();
+  refreshSyncUi();
+  if (manual) toast(err || 'Синхронизировано');
+  else if (err && changed) toast('☁️ ' + err);
+  if (!err && syncMeta.dirty) syncSoon(3000);
+}
+/** Обновляет значок и экран облака, не трогая остальное (чтобы не сбивать ввод). */
+function refreshSyncUi() {
+  const name = navStack[navStack.length - 1];
+  if (!locked && !sheets.length && (name === 'cloud' || name === 'home' || name === 'more')) render();
+}
+async function syncDisconnect() {
+  clearTimeout(syncTimer);
+  syncCfg = null;
+  syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
+  try { localStorage.removeItem(SYNC_KEY); } catch (e) { /* не страшно */ }
+  await kv.clear();
+}
+
+/* ----- подключение ----- */
+/** Берёт базу из облака вместо локальной: ключ и мастер-пароль тоже становятся облачными. */
+async function adoptRemote(cfg, cloud, remote, password) {
+  const raw = await unwrapDek(password, remote); // неверный пароль — исключение
+  const key = await importDek(raw), data = await decryptRemote(remote, key);
+  await saveChain;
+  await files.clear(); await kv.clear();
+  clearDraft();
+  try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e) { /* нет оболочки */ }
+  dek = key; dekRaw = raw; encHead = headOf(remote);
+  syncApplying = true;
+  try {
+    state = normalize(data);
+    state.settings.lock = { enabled: true, enc: true, bio: false, salt: '', hash: '' };
+    save(); await saveChain;
+  } finally { syncApplying = false; }
+  localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY);
+  syncMeta = { rev: remote.rev, tag: remote.tag, dirty: false, last: new Date().toISOString(), err: '', files: remote.files || [] };
+  await syncSaveCfg(cfg);
+  await setBase(syncPlain());
+  applyTheme(); applySecure(); navStack = ['home']; render();
+  try { await pullFiles(cloud, syncMeta.files); } catch (e) { /* докачаются при следующей синхронизации */ }
+}
+function openCloudForm() {
+  const f = { kind: 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: 'MoySeif' + (PID ? '-' + PID : '') };
+  openSheet('Подключить облако', (body, close) => {
+    const inp = (k, o) => el('input', Object.assign({ value: f[k], autocomplete: 'off', autocapitalize: 'off', spellcheck: false, oninput: e => { f[k] = e.target.value; } }, o));
+    const part = el('div'), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Подключить');
+    const help = (...lines) => el('ol', { class: 'muted', style: 'font-size:13px;padding-left:18px;margin:0 0 12px' }, lines.map(l => el('li', null, l)));
+    const draw = () => {
+      part.textContent = '';
+      if (f.kind === 'yandex') part.appendChild(el('div', null,
+        help('Откройте id.yandex.ru → «Безопасность» → «Пароли приложений».', 'Создайте пароль типа «Файлы (WebDAV)».', 'Введите сюда логин Яндекса и этот пароль приложения (не основной пароль от аккаунта).'),
+        field('Логин Яндекса', inp('user', { placeholder: 'ivanov' })), field('Пароль приложения', inp('pass', { type: 'password' })),
+        bridge ? null : el('p', { class: 'warn', style: 'font-size:13px;margin-top:0' }, 'Яндекс Диск подключается из приложения на телефоне. В браузере на компьютере он не ответит — для него выберите GitHub.')));
+      else if (f.kind === 'webdav') part.appendChild(el('div', null,
+        el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Подойдёт любое облако с WebDAV: Nextcloud, Облако Mail.ru, Koofr, свой сервер или NAS. Адрес и пароль приложения смотрите в настройках облака.'),
+        field('Адрес WebDAV', inp('url', { placeholder: 'https://cloud.example.com/remote.php/dav/files/ivan', inputMode: 'url' })),
+        field('Логин', inp('user')), field('Пароль', inp('pass', { type: 'password' }))));
+      else part.appendChild(el('div', null,
+        help('Создайте на github.com приватный (Private) репозиторий, например my-safe, и поставьте галочку «Add a README».', 'Settings → Developer settings → Fine-grained tokens → Generate new token.', 'Repository access: только этот репозиторий. Permissions → Contents: Read and write.', 'Скопируйте токен сюда.'),
+        field('Репозиторий', inp('repo', { placeholder: 'логин/my-safe' })), field('Токен', inp('token', { type: 'password', placeholder: 'github_pat_…' }))));
+      part.appendChild(field('Папка в облаке', inp('dir', { maxLength: 80 })));
+    };
+    let busy = false;
+    body.appendChild(el('form', { autocomplete: 'off', onsubmit: async e => {
+      e.preventDefault();
+      if (busy) return;
+      const cfg = { kind: f.kind, dir: cleanDir(f.dir) };
+      if (f.kind === 'github') {
+        cfg.repo = f.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, ''); cfg.token = f.token.trim();
+        if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) { toast('Репозиторий — в виде логин/название'); return; }
+        if (!cfg.token) { toast('Вставьте токен'); return; }
+      } else {
+        cfg.url = f.kind === 'yandex' ? CLOUDS.yandex.dav : f.url.trim(); cfg.user = f.user.trim(); cfg.pass = f.pass;
+        if (!/^https?:\/\/[^\s/]+/i.test(cfg.url)) { toast('Адрес должен начинаться с https://'); return; }
+        if (/^http:/i.test(cfg.url) && !confirm('Адрес без https: логин и пароль от облака пойдут по сети открыто (сама база всё равно зашифрована). Продолжить?')) return;
+        if (!cfg.user || !cfg.pass) { toast('Введите логин и пароль'); return; }
+      }
+      busy = true; btn.textContent = 'Проверяю…';
+      try {
+        const cloud = cloudOf(cfg), remote = await readRemote(cloud);
+        if (!remote) {
+          if (!dek) { toast('В облаке пока пусто. Сначала поставьте мастер-пароль на этом устройстве'); busy = false; btn.textContent = 'Подключить'; return; }
+          syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
+          await syncSaveCfg(cfg);
+          close(); render(); syncNow(true);
+          return;
+        }
+        let same = false;
+        if (dek) { try { await decryptRemote(remote, dek); same = true; } catch (e2) { /* другой ключ */ } }
+        close();
+        if (same) { // это наша же база (например, облако подключают заново) — просто сливаем
+          syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
+          await kv.clear();
+          await syncSaveCfg(cfg);
+          render(); syncNow(true);
+        } else askAdopt(cfg, cloud, remote);
+      } catch (e2) { busy = false; btn.textContent = 'Подключить'; toast(syncErrorText(e2)); }
+    } },
+    seg(Object.keys(CLOUDS).map(k => ({ value: k, label: CLOUDS[k].name })), f.kind, v => { f.kind = v; draw(); }), part,
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, '🔐 В облако попадает только зашифрованный файл. Логин и пароль от облака хранятся на этом устройстве, тоже зашифрованными.'), btn));
+    draw();
+  });
+}
+/** В облаке уже лежит база с другим ключом: спрашиваем, что с ней делать. */
+function askAdopt(cfg, cloud, remote) {
+  openSheet('В облаке уже есть база', (body, close) => {
+    const pw = el('input', { type: 'password', autocomplete: 'off' }), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Загрузить из облака');
+    const local = state.tx.length + state.logins.length + state.cards.length;
+    let busy = false;
+    body.appendChild(el('form', { onsubmit: async e => {
+      e.preventDefault();
+      if (busy) return;
+      if (local && !confirm('Данные на этом устройстве (операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ') будут заменены базой из облака. Продолжить?')) return;
+      busy = true; btn.textContent = 'Расшифровываю…';
+      try { await adoptRemote(cfg, cloud, remote, pw.value); close(); toast('Готово: база загружена из облака'); }
+      catch (e2) { busy = false; btn.textContent = 'Загрузить из облака'; toast(e2.message === 'key' ? syncErrorText(e2) : 'Мастер-пароль не подошёл'); }
+    } },
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Сохранена ' + syncWhen(remote.at) + '. Введите мастер-пароль, которым она зашифрована, — на этом устройстве он станет паролем для входа.'),
+    field('Мастер-пароль от базы в облаке', pw), btn));
+    if (dek) body.appendChild(el('button', { class: 'danger', style: 'width:100%;margin-top:10px', onclick: async () => {
+      if (!confirm('База в облаке будет ЗАМЕНЕНА данными этого устройства. На других устройствах после этого придётся подключить облако заново. Продолжить?')) return;
+      close();
+      try {
+        syncMeta = { rev: remote.rev, tag: remote.tag, dirty: true, last: '', err: '', files: [] };
+        await kv.clear(); await setBase(syncPlain());
+        await syncSaveCfg(cfg);
+        render(); syncNow(true);
+      } catch (e2) { toast(syncErrorText(e2)); }
+    } }, 'Нет, записать в облако это устройство'));
+    setTimeout(() => pw.focus(), 50);
+  });
+}
+screens.cloud = view => {
+  view.appendChild(header('Облако'));
+  if (!subtle) { view.appendChild(el('div', { class: 'card' }, el('p', { class: 'exp', style: 'margin:0' }, 'В этом браузере шифрование недоступно, поэтому облако не подключить.'))); return; }
+  if (!syncCfg) {
+    view.appendChild(el('div', { class: 'card' }, el('h2', null, '☁️ Синхронизация между устройствами'),
+      el('p', { class: 'muted', style: 'margin-top:0' }, 'Бюджет и пароли будут сами сохраняться в ваше облако и появляться на всех ваших устройствах. В облако уходит только зашифрованный файл — прочитать его без мастер-пароля не сможет никто, включая владельца облака.'),
+      dek ? el('button', { class: 'primary', onclick: openCloudForm }, 'Подключить облако')
+        : el('div', { class: 'row', style: 'flex-wrap:wrap' }, el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Сначала поставить мастер-пароль'),
+          el('button', { onclick: openCloudForm }, 'У меня уже есть база в облаке'))));
+    view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Подходят Яндекс Диск, любое облако с WebDAV (Nextcloud, Mail.ru, свой сервер) и приватный репозиторий GitHub. Своего сервера у приложения нет — данные лежат только у вас.'));
+    return;
+  }
+  const where = syncCfg.kind === 'github' ? syncCfg.repo + ' / ' + syncCfg.dir : (syncCfg.kind === 'yandex' ? syncCfg.user + ' / ' : hostOf(syncCfg.url) + ' / ') + syncCfg.dir;
+  view.appendChild(el('div', { class: 'card' + (syncMeta.err ? '' : ' hero') }, el('div', { class: 'l' }, CLOUDS[syncCfg.kind].name + ' · ' + where),
+    el('div', { class: 'big', style: 'font-size:22px' }, syncBusy ? '🔄 Синхронизация…' : syncMeta.err ? '⚠️ Не синхронизировано' : syncMeta.dirty ? '⏳ Есть неотправленные изменения' : '✅ Всё сохранено в облаке'),
+    syncMeta.err ? el('p', { class: 'exp', style: 'margin-bottom:0' }, syncMeta.err) : el('div', { class: 'l', style: 'margin-top:6px' }, syncMeta.last ? 'Последняя синхронизация: ' + syncWhen(syncMeta.last) : 'Ещё не синхронизировалось')));
+  view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin-bottom:12px' },
+    el('button', { class: 'primary', disabled: syncBusy, onclick: () => syncNow(true) }, '🔄 Синхронизировать сейчас'),
+    el('button', { class: 'danger', onclick: async () => {
+      if (!confirm('Отключить облако на этом устройстве? Данные останутся и здесь, и в облаке, но перестанут обновляться.')) return;
+      await syncDisconnect(); render(); toast('Облако отключено');
+    } }, 'Отключить')));
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как это работает'),
+    el('div', { class: 'dline' }, el('span', null, '🔁'), el('div', null, 'Изменения отправляются сами через несколько секунд и при каждом входе. Без интернета всё работает как обычно — отправится позже.')),
+    el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте «Ещё → Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
+    el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, 'Если меняли на двух устройствах сразу — изменения сливаются по записям. Когда одну и ту же запись изменили в двух местах, остаётся одна правка (у паролей — более свежая).')),
+    el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Файл в облаке зашифрован AES-256 вашим мастер-паролем. Забудете пароль — расшифровать базу не сможет никто.'))));
 };
 
 /* ---------- кредиты ---------- */
@@ -5377,8 +6436,8 @@ screens.profiles = view => {
     p.id && p.id !== PID ? el('button', { class: 'small ghost', 'aria-label': 'Удалить профиль', onclick: () => {
       if (!confirm('Удалить профиль «' + p.name + '» со всеми его данными? Отменить будет нельзя.')) return;
       const k = keysOf(p.id);
-      [k.key, k.enc, k.draft].forEach(x => localStorage.removeItem(x));
-      try { indexedDB.deleteDatabase(k.db); } catch (e) { /* не страшно */ }
+      [k.key, k.enc, k.draft, k.sync].forEach(x => localStorage.removeItem(x));
+      try { indexedDB.deleteDatabase(k.db); indexedDB.deleteDatabase(k.kv); } catch (e) { /* не страшно */ }
       profs.list = profs.list.filter(x => x.id !== p.id); saveProfiles(); render();
     } }, '✕') : null)));
   view.appendChild(c);
@@ -5392,7 +6451,9 @@ screens.profiles = view => {
 function purgeTrash() {
   const t = todayStr(), n = state.trash.length;
   state.trash = state.trash.filter(x => daysBetween(x.deletedAt, t) <= 30);
-  return state.trash.length !== n;
+  const m = state.pwTrash.length;
+  state.pwTrash = state.pwTrash.filter(x => daysBetween(x.deletedAt, t) <= 30);
+  return state.trash.length !== n || state.pwTrash.length !== m;
 }
 screens.trash = view => {
   view.appendChild(header('Корзина', state.trash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.trash = []; commit(); cleanReceipts(); } } }, 'Очистить') : null));
@@ -5468,7 +6529,7 @@ function ratesCard() {
 
 /* ---------- запуск ---------- */
 document.querySelectorAll('#nav [data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go, true)));
-$('navAdd').addEventListener('click', () => openTxForm());
+$('navAdd').addEventListener('click', () => { if (navStack[0] === 'vault' && dek) openLoginForm(); else openTxForm(); });
 applyTheme();
 files.open().then(() => {
   const legacy = state.settings.lock.enabled && !!state.settings.lock.hash;

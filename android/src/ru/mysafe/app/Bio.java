@@ -1,4 +1,4 @@
-package ru.mybudget.app;
+package ru.mysafe.app;
 
 import android.app.Activity;
 import android.content.Context;

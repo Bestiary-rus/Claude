@@ -1,7 +1,8 @@
-package ru.mybudget.app;
+package ru.mysafe.app;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -10,6 +11,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PersistableBundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
@@ -26,8 +30,15 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Оболочка: показывает budget.html из assets и даёт ему файлы, камеру, отпечаток и цвет системных панелей. */
+import org.json.JSONObject;
+
+/** Оболочка: показывает safe.html из assets и даёт ему файлы, камеру, отпечаток, сеть для облака, буфер обмена и цвет системных панелей. */
 public class MainActivity extends Activity {
     private static final int REQ_OPEN = 1;
     private static final int REQ_SAVE = 2;
@@ -36,6 +47,9 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraUri;
     private String pendingText;
+    private final ExecutorService net = Executors.newFixedThreadPool(2);
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Runnable clipClear;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -63,7 +77,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
-        web.loadUrl("file:///android_asset/budget.html");
+        web.loadUrl("file:///android_asset/safe.html");
     }
 
     /** Выбор файла; для фото на Android 10+ дополнительно предлагается камера. */
@@ -202,6 +216,100 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Запрос в облако. Ответ приходит в window.__http(id, статус, заголовки, тело в base64); статус 0 — нет связи. */
+        @JavascriptInterface
+        public void http(final int id, final String method, final String url, final String headersJson, final String body) {
+            net.execute(new Runnable() {
+                @Override
+                public void run() {
+                    String call;
+                    try {
+                        Map<String, String> headers = new HashMap<String, String>();
+                        JSONObject h = new JSONObject(headersJson == null ? "{}" : headersJson);
+                        for (Iterator<String> it = h.keys(); it.hasNext(); ) {
+                            String k = it.next();
+                            headers.put(k, h.getString(k));
+                        }
+                        Http.Response r = Http.request(method, url, headers, body == null ? null : body.getBytes("UTF-8"), 30000);
+                        // JSONObject.toString экранирует кавычки и переводы строк; base64 безопасен сам по себе
+                        call = "window.__http&&window.__http(" + id + "," + r.status + "," + JSONObject.quote(new JSONObject(r.headers).toString()) + ",'"
+                                + Base64.encodeToString(r.body, Base64.NO_WRAP) + "')";
+                    } catch (Throwable e) {
+                        call = "window.__http&&window.__http(" + id + ",0)";
+                    }
+                    final String code = call;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            js(code);
+                        }
+                    });
+                }
+            });
+        }
+
+        /** Копирует текст; если задано время, буфер обмена потом очищается (для паролей). */
+        @JavascriptInterface
+        public void copy(final String text, final int clearAfterSec) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    ClipData clip = ClipData.newPlainText("", text);
+                    if (clearAfterSec > 0 && Build.VERSION.SDK_INT >= 24) { // просим клавиатуру и систему не показывать содержимое
+                        PersistableBundle extras = new PersistableBundle();
+                        extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                        clip.getDescription().setExtras(extras);
+                    }
+                    cm.setPrimaryClip(clip);
+                    if (clipClear != null) ui.removeCallbacks(clipClear);
+                    clipClear = null;
+                    if (clearAfterSec <= 0) return;
+                    clipClear = new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+                                else cm.setPrimaryClip(ClipData.newPlainText("", ""));
+                            } catch (Exception e) {
+                                // система не дала — не критично
+                            }
+                        }
+                    };
+                    ui.postDelayed(clipClear, clearAfterSec * 1000L);
+                }
+            });
+        }
+
+        /** Открывает сайт в браузере телефона. */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Uri u = Uri.parse(url);
+                        if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return;
+                        startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    } catch (Exception e) {
+                        toast("Не удалось открыть браузер");
+                    }
+                }
+            });
+        }
+
+        /** Запрет снимков экрана и скрытие содержимого в списке недавних приложений. */
+        @JavascriptInterface
+        public void setSecure(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            });
+        }
+
         /** Полная яркость экрана, пока показывается штрихкод бонусной карты. */
         @JavascriptInterface
         public void setBright(final boolean on) {
@@ -223,7 +331,7 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                        pm.print("Мой бюджет", web.createPrintDocumentAdapter("Мой бюджет"), new PrintAttributes.Builder().build());
+                        pm.print("Мой сейф", web.createPrintDocumentAdapter("Мой сейф"), new PrintAttributes.Builder().build());
                     } catch (Exception e) {
                         toast("Печать на этом телефоне недоступна");
                     }

@@ -2,7 +2,9 @@
 function purgeTrash() {
   const t = todayStr(), n = state.trash.length;
   state.trash = state.trash.filter(x => daysBetween(x.deletedAt, t) <= 30);
-  return state.trash.length !== n;
+  const m = state.pwTrash.length;
+  state.pwTrash = state.pwTrash.filter(x => daysBetween(x.deletedAt, t) <= 30);
+  return state.trash.length !== n || state.pwTrash.length !== m;
 }
 screens.trash = view => {
   view.appendChild(header('Корзина', state.trash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.trash = []; commit(); cleanReceipts(); } } }, 'Очистить') : null));
