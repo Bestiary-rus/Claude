@@ -1,4 +1,5 @@
 /* ---------- константы ---------- */
+const APP_VERSION = '1.1';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -74,6 +75,9 @@ const NUMFMTS = {
 };
 const CLIP_OPTS = { 0: 'Не очищать', 15: 'Через 15 секунд', 30: 'Через 30 секунд', 60: 'Через минуту', 120: 'Через 2 минуты' };
 const LOCK_OPTS = { 1: 'Через минуту', 5: 'Через 5 минут', 15: 'Через 15 минут', 60: 'Через час' };
+const REC_TYPES = { login: ['🔑', 'Логин'], note: ['📝', 'Заметка'], doc: ['🪪', 'Документ'], wifi: ['📶', 'Wi‑Fi'], key: ['🗝️', 'Ключ'] };
+const LOG_KINDS = { open: ['🔓', 'Вход по паролю'], bio: ['👆', 'Вход по отпечатку'], fail: ['⛔', 'Неверный пароль'], pw: ['🔐', 'Сменён мастер-пароль'], cloud: ['☁️', 'Подключено облако'],
+  adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия в файл'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
 const KOP = { auto: 'Только когда есть', always: 'Всегда', never: 'Не показывать (округлять)' };
 const CURRENCIES = ['₽', '$', '€', '₸', '₴', 'Br', '£', '¥', '₺', '₾', '֏', 'сом', 'сум', 'zł', '₹', '₩'];
 const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
@@ -164,7 +168,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
@@ -177,7 +181,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -309,14 +313,17 @@ function normalize(d) {
   });
   const login = x => {
     const name = S(x && x.name, 80).trim(); if (!name) return null;
-    return { id: ID(x.id), type: x.type === 'note' ? 'note' : 'login', name, user: S(x.user, 200), pass: S(x.pass, 1000),
+    return { id: ID(x.id), type: REC_TYPES[x.type] ? x.type : 'login', kind: S(x.kind, 40).trim(), name, user: S(x.user, 200), pass: S(x.pass, 1000),
       urls: A(x.urls).map(u => S(u, 500).trim()).filter(Boolean).slice(0, 10), totp: S(x.totp, 500).trim(), note: S(x.note, 5000), folder: S(x.folder, 40).trim(), fav: !!x.fav,
       fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000), hid: !!(f && f.hid) })).filter(f => f.k || f.v),
+      files: A(x.files).slice(0, 10).map(f => ({ id: S(f && f.id, 40).replace(/[^\w-]/g, ''), name: S(f && f.name, 120).trim() || 'файл', size: Math.max(0, I(f && f.size)), mime: S(f && f.mime, 80) })).filter(f => f.id),
       hist: A(x.hist).slice(-10).map(h => ({ p: S(h && h.p, 1000), d: D(h && h.d) || todayStr() })).filter(h => h.p),
       created: D(x.created) || todayStr(), changed: D(x.changed) || D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
   };
   A(d.logins).forEach(x => { const r = login(x); if (r) out.logins.push(r); });
   A(d.pwTrash).slice(-200).forEach(x => { const r = login(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.pwTrash.push(r); } });
+  A(d.log).slice(-300).forEach(x => { const t = Number(x && x.t); if (t > 0 && isFinite(t) && LOG_KINDS[x.kind]) out.log.push({ id: ID(x.id), t, dev: S(x.dev, 40), d: S(x.d, 12).replace(/[^\w]/g, ''), kind: x.kind, n: Math.max(0, I(x.n)) }); });
+  out.log.sort((a, b) => a.t - b.t);
   if (d.worthLog && typeof d.worthLog === 'object') Object.keys(d.worthLog).sort().slice(-120).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) out.worthLog[k] = I(d.worthLog[k]); });
   if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
@@ -379,6 +386,7 @@ function save() {
       storeOk = true;
     }).catch(() => { storeOk = false; });
     if (typeof syncTouch === 'function') syncTouch();
+    if (typeof autofillSoon === 'function') autofillSoon();
     return;
   }
   try { localStorage.setItem(KEY, JSON.stringify(state)); storeOk = true; } catch (e) { storeOk = false; }
@@ -483,6 +491,7 @@ const files = {
   keys() { return files.run('readonly', s => s.getAllKeys()).then(k => k || []); },
   clear() { return files.run('readwrite', s => s.clear()); }
 };
+const DATA_RE = /^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]*$/;
 const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 /** Уменьшает фото до разумного размера и возвращает data-URL. */
 function shrinkImage(file) {
@@ -513,10 +522,18 @@ async function rput(id, data) {
   const e = await aesEnc(dek, utf8.encode(data));
   return files.put(id, { iv: e.iv, ct: e.ct });
 }
-/** Удаляет фото, на которые больше никто не ссылается. */
+/** Все файлы, на которые ссылается база: чеки операций и вложения записей (включая корзины). */
+function usedFiles(st) {
+  const u = {};
+  st.tx.concat(st.trash).forEach(t => t.receipts.forEach(r => { u[r] = 1; }));
+  st.logins.concat(st.pwTrash).forEach(x => x.files.forEach(f => { u[f.id] = 1; }));
+  return Object.keys(u);
+}
+const pendingFiles = {}; // вложения из ещё не сохранённой формы
+/** Удаляет файлы, на которые больше никто не ссылается. */
 async function cleanReceipts() {
-  const used = {};
-  state.tx.concat(state.trash).forEach(t => t.receipts.forEach(r => { used[r] = 1; }));
+  const used = Object.assign({}, pendingFiles);
+  usedFiles(state).forEach(r => { used[r] = 1; });
   const d = loadDraft();
   if (d) (d.receipts || []).forEach(r => { used[r] = 1; });
   (await files.keys()).forEach(k => { if (!used[k]) files.del(k); });

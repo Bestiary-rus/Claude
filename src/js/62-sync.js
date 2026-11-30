@@ -64,7 +64,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -246,7 +246,7 @@ function syncWhen(iso) {
   return dayLabel(ymd(d)).toLowerCase() + ' в ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 const syncPlain = () => { const d = clone(state); delete d.settings.lock; return d; };
-const usedReceipts = st => { const u = {}; st.tx.concat(st.trash).forEach(t => t.receipts.forEach(r => { u[r] = 1; })); return Object.keys(u); };
+const usedReceipts = usedFiles;
 const headOf = r => ({ salt: r.salt, iter: r.iter, wrapIv: r.wrapIv, wrapped: r.wrapped });
 const validRemote = r => !!(r && r.app === 'my-safe' && r.salt && r.wrapped && r.iv && r.ct && r.rev);
 async function decryptRemote(r, key) {
@@ -307,7 +307,7 @@ async function pullFiles(cloud, remoteFiles) {
       const g = await cloud.get('files/' + id + '.json');
       if (!g) continue;
       const d = JSON.parse(g.text), iv = unb64(d.iv), ct = unb64(d.ct);
-      if (IMG_RE.test(utf8d.decode(await aesDec(dek, iv, ct)))) await files.put(id, { iv, ct });
+      if (DATA_RE.test(utf8d.decode(await aesDec(dek, iv, ct)))) await files.put(id, { iv, ct });
     } catch (e) { if (e.message === 'net') throw e; }
   }
 }
@@ -405,6 +405,7 @@ async function adoptRemote(cfg, cloud, remote, password) {
   syncMeta = { rev: remote.rev, tag: remote.tag, dirty: false, last: new Date().toISOString(), err: '', files: remote.files || [] };
   await syncSaveCfg(cfg);
   await setBase(syncPlain());
+  addLog('adopt'); save();
   applyTheme(); applySecure(); navStack = ['home']; render();
   try { await pullFiles(cloud, syncMeta.files); } catch (e) { /* докачаются при следующей синхронизации */ }
 }
@@ -451,6 +452,7 @@ function openCloudForm() {
           if (!dek) { toast('В облаке пока пусто. Сначала поставьте мастер-пароль на этом устройстве'); busy = false; btn.textContent = 'Подключить'; return; }
           syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
           await syncSaveCfg(cfg);
+          addLog('cloud'); save();
           close(); render(); syncNow(true);
           return;
         }
@@ -461,6 +463,7 @@ function openCloudForm() {
           syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
           await kv.clear();
           await syncSaveCfg(cfg);
+          addLog('cloud'); save();
           render(); syncNow(true);
         } else askAdopt(cfg, cloud, remote);
       } catch (e2) { busy = false; btn.textContent = 'Подключить'; toast(syncErrorText(e2)); }

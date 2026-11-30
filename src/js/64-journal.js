@@ -1,0 +1,177 @@
+/* ---------- журнал входов ----------
+   Кто и когда открывал базу. Журнал лежит внутри зашифрованной базы и синхронизируется: видно входы со всех устройств. */
+const DEV_KEY = 'my-safe-device', FAILS_KEY = 'my-budget-fails' + SFX;
+function guessDevice() {
+  const ua = navigator.userAgent || '';
+  const m = /Android [\d.]+; ([^;)]+?)(?: Build|\)|;)/.exec(ua);
+  if (m && m[1] && !/^(wv|K)$/i.test(m[1].trim())) return 'Телефон ' + m[1].trim().slice(0, 24);
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Устройство';
+  const br = bridge ? 'приложение' : /Edg\//.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Яндекс Браузер' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
+  return os + ' · ' + br;
+}
+function thisDevice() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DEV_KEY) || 'null');
+    if (d && d.name) return d;
+  } catch (e) { /* ниже */ }
+  const d = { id: randomHex(4), name: guessDevice() };
+  try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) { /* не страшно */ }
+  return d;
+}
+/** Добавляет запись в журнал. Сохраняет тот, кто вызвал. */
+function addLog(kind, n) {
+  if (!dek) return;
+  const d = thisDevice();
+  state.log.push({ id: uid(), t: Date.now(), dev: d.name, d: d.id, kind, n: n || 0 });
+  if (state.log.length > 300) state.log = state.log.slice(-300);
+}
+/** Неверный пароль: база закрыта, поэтому попытка запоминается отдельно и попадёт в журнал при следующем входе. */
+function noteFail() {
+  try {
+    const a = JSON.parse(localStorage.getItem(FAILS_KEY) || '[]');
+    a.push(Date.now());
+    localStorage.setItem(FAILS_KEY, JSON.stringify(a.slice(-50)));
+  } catch (e) { /* не страшно */ }
+}
+let failsSeen = 0;
+/** Вызывается при входе: записывает сам вход и накопившиеся неудачные попытки. true — журнал изменился. */
+function logUnlock() {
+  if (!dek || !unlockHow) return false;
+  try {
+    const a = JSON.parse(localStorage.getItem(FAILS_KEY) || '[]').filter(t => t > 0);
+    if (a.length) { state.log.push({ id: uid(), t: a[a.length - 1], dev: thisDevice().name, d: thisDevice().id, kind: 'fail', n: a.length }); failsSeen = a.length; }
+    localStorage.removeItem(FAILS_KEY);
+  } catch (e) { /* не страшно */ }
+  addLog(unlockHow);
+  unlockHow = '';
+  if (failsSeen) setTimeout(() => toast('⛔ Перед этим входом пароль вводили неверно: ' + failsSeen + ' раз'), 600);
+  return true;
+}
+function logWhen(t) {
+  const d = new Date(t);
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+screens.journal = view => {
+  view.appendChild(header('Журнал входов'));
+  if (!dek) { needPassword(view, 'Журнал ведётся, когда база под мастер-паролем: тогда видно каждый вход, неверные попытки и важные действия.'); return; }
+  const dev = thisDevice(), name = el('input', { maxLength: 40, value: dev.name, 'aria-label': 'Название этого устройства' });
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Это устройство'),
+    el('div', { class: 'row' }, el('div', { class: 'grow' }, name), el('button', { onclick: () => {
+      const v = name.value.trim();
+      if (!v) return;
+      try { localStorage.setItem(DEV_KEY, JSON.stringify({ id: dev.id, name: v })); } catch (e) { /* не страшно */ }
+      toast('Так это устройство будет подписано в журнале');
+    } }, 'Сохранить')),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'Назовите его понятно — «Мой телефон», «Ноутбук» — чтобы сразу видеть в журнале чужое устройство.')));
+  const week = Date.now() - 7 * 864e5, fails = state.log.filter(x => x.kind === 'fail' && x.t > week).reduce((s, x) => s + (x.n || 1), 0);
+  const devs = Array.from(new Set(state.log.filter(x => x.t > Date.now() - 30 * 864e5).map(x => x.d || x.dev)));
+  view.appendChild(el('div', { class: 'kpis' },
+    el('div', { class: 'card kpi' }, el('small', { class: 'muted' }, 'Неверных паролей за неделю'), el('b', { class: fails ? 'exp' : 'inc' }, fails)),
+    el('div', { class: 'card kpi' }, el('small', { class: 'muted' }, 'Устройств за месяц'), el('b', null, devs.length))));
+  if (!state.log.length) { view.appendChild(el('div', { class: 'card empty' }, 'Пока пусто. Первая запись появится при следующем входе по паролю или отпечатку.')); return; }
+  const c = el('div', { class: 'card' });
+  let day = '';
+  state.log.slice().reverse().slice(0, 200).forEach(x => {
+    const d = ymd(new Date(x.t)), k = LOG_KINDS[x.kind];
+    if (d !== day) { day = d; c.appendChild(el('div', { class: 'day' }, el('span', null, dayLabel(d)))); }
+    c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, k[0]),
+      el('span', { class: 't' }, el('b', { class: x.kind === 'fail' ? 'exp' : '' }, k[1] + (x.kind === 'fail' && x.n > 1 ? ' ×' + x.n : '')), el('small', null, x.dev + (x.d === dev.id ? ' (это устройство)' : ''))),
+      el('span', { class: 'muted num' }, logWhen(x.t))));
+  });
+  view.appendChild(c);
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Хранятся последние 300 событий. Если видите вход, которого не делали, или незнакомое устройство — сразу смените мастер-пароль в настройках, а пароль от облака — в самом облаке.'));
+};
+
+/* ---------- автозаполнение (приложение на телефоне) ----------
+   Службе автозаполнения Android передаётся зашифрованный список логинов. Открыть его она может только после отпечатка
+   или мастер-пароля — так же, как само приложение. */
+let afLast = '', afTimer = 0;
+const afCan = () => !!(bridge && bridge.autofillPut && bridge.autofillEnabled);
+function afOn() { try { return afCan() && bridge.autofillEnabled(); } catch (e) { return false; } }
+function autofillLabel() { return !afCan() ? 'Работает в приложении на телефоне (Android 8+)' : afOn() ? 'Включено — «Мой сейф» подставляет пароли' : 'Выключено — нажмите, чтобы включить'; }
+function autofillSoon() { clearTimeout(afTimer); afTimer = setTimeout(autofillSync, 1500); }
+async function autofillSync() {
+  if (!afCan()) return;
+  try {
+    if (!dek || locked || !afOn()) { if (afLast !== '-') { bridge.autofillClear(); afLast = '-'; } return; }
+    const list = JSON.stringify(state.logins.filter(x => x.type === 'login' && (x.user || x.pass)).map(x => ({ i: x.id, n: x.name, u: x.user, p: x.pass, l: x.urls })));
+    if (list + encHead.wrapped === afLast) return;
+    afLast = list + encHead.wrapped;
+    const e = await aesEnc(dek, utf8.encode(list));
+    bridge.autofillPut(JSON.stringify(Object.assign({ v: 1 }, encHead, { iv: b64(e.iv), ct: b64(e.ct) })));
+  } catch (e) { /* в другой раз */ }
+}
+/** Служба запомнила, к каким приложениям и сайтам человек вручную подобрал запись, — дописываем их в записи. */
+function autofillLinks() {
+  if (!afCan() || !bridge.autofillLinks || !dek || locked) return;
+  let list = [];
+  try { list = JSON.parse(bridge.autofillLinks() || '[]'); } catch (e) { return; }
+  let n = 0;
+  list.forEach(l => {
+    const x = state.logins.find(i => i.id === l.id), u = String(l.url || '').slice(0, 500);
+    if (!x || !u || x.urls.indexOf(u) >= 0 || x.urls.length >= 10) return;
+    x.urls.push(u); touch(x); n++;
+  });
+  if (n) commit();
+}
+function openAutofill() {
+  openSheet('Автозаполнение', (body, close) => {
+    const on = afOn();
+    body.appendChild(el('p', { style: 'margin-top:0' }, '«Мой сейф» сам предложит логин и пароль, когда вы нажмёте на поле входа в другом приложении или на сайте в браузере.'));
+    if (!afCan()) { body.appendChild(el('p', { class: 'warn', style: 'margin-bottom:0' }, 'Автозаполнение работает в приложении на телефоне с Android 8 и новее. В браузере на компьютере пароль копируется кнопкой 📋.')); return; }
+    body.appendChild(el('div', { class: 'banner' + (on ? '' : ' bad') }, el('div', { class: 'grow' }, el('b', null, on ? '✅ Включено' : 'Сейчас выключено'),
+      el('div', null, on ? 'Телефон использует «Мой сейф» для подстановки паролей.' : 'Нажмите кнопку ниже и выберите «Мой сейф» в списке служб автозаполнения.'))));
+    body.appendChild(el('button', { class: on ? '' : 'primary', style: 'width:100%;margin-bottom:12px', onclick: () => { try { bridge.autofillSettings(); } catch (e) { toast('Откройте: Настройки телефона → Пароли → Автозаполнение'); } close(); } },
+      on ? 'Открыть настройки телефона' : '⚡ Включить автозаполнение'));
+    body.appendChild(el('div', null,
+      el('div', { class: 'dline' }, el('span', null, '👆'), el('div', null, 'Перед подстановкой телефон спросит отпечаток (если вход по отпечатку включён в настройках) или мастер-пароль.')),
+      el('div', { class: 'dline' }, el('span', null, '🌐'), el('div', null, 'Запись подбирается по адресу сайта из поля «Сайт». Если ничего не подошло — выберите запись из списка, и «Мой сейф» запомнит её для этого приложения.')),
+      el('div', { class: 'dline' }, el('span', null, '🧭'), el('div', null, 'В Chrome дополнительно включите: Настройки → Автозаполнение → «Использовать другой сервис». В Яндекс Браузере и Firefox обычно работает сразу.')),
+      el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Список логинов для автозаполнения хранится на телефоне зашифрованным тем же ключом, что и база.'))));
+  });
+}
+
+/* ---------- о приложении ---------- */
+screens.about = view => {
+  view.appendChild(header('О приложении'));
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ Мой сейф'), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · деньги, пароли и документы в одном месте'),
+    el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Автор'), el('b', null, 'wandemin')), el('div', null, el('span', { class: 'l' }, 'Компания'), el('b', null, 'Wandemin Company')))));
+  const sec = (title, ...lines) => view.appendChild(el('div', { class: 'card' }, el('h2', null, title), lines.map(l => typeof l === 'string' ? el('p', { style: 'margin:0 0 8px' }, l) : l)));
+  const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
+  sec('Что это',
+    '«Мой сейф» — личное приложение Wandemin Company, которое заменяет сразу три программы: домашнюю бухгалтерию, менеджер паролей и хранилище документов. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
+    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.');
+  sec('💰 Деньги',
+    li('📋', 'Операции', 'доходы, расходы и переводы между счетами, с категориями, метками, заметками и фото чеков'),
+    li('👛', 'Счета и валюты', 'наличные, карты, кредитки, вклады; у счёта может быть своя валюта'),
+    li('🗓️', 'Планы и подписки', 'регулярные платежи, напоминание о ближайших списаниях'),
+    li('🎯', 'Цели, долги, кредиты и вклады', 'копилки, графики платежей, переплата, проценты'),
+    li('📊', 'Аналитика и прогноз', 'графики по категориям, лимиты, прогноз остатка на месяцы вперёд, калькулятор «что будет, если…»'),
+    li('💳', 'Карты', 'банковские под шифрованием и бонусные со штрихкодом для кассы'),
+    li('👥', 'Профили', 'личный, семейный, детский — отдельные бюджеты в одном приложении'));
+  sec('🔑 Пароли и документы',
+    li('🔑', 'Логины', 'сайт, логин, пароль, одноразовые коды 2FA, свои поля, история прежних паролей'),
+    li('🪪', 'Документы', 'паспорт, загранпаспорт, СНИЛС, ИНН, права, полис, документы на машину — с напоминанием об окончании срока'),
+    li('📶', 'Wi‑Fi', 'пароль от сети и QR-код, по которому гость подключается одним наведением камеры'),
+    li('🗝️', 'Ключи и заметки', 'лицензии программ, коды восстановления, любые секретные тексты'),
+    li('📎', 'Вложения', 'сканы и фото документов, PDF — зашифрованы вместе с базой'),
+    li('⚡', 'Автозаполнение', 'на телефоне приложение само подставляет логин и пароль в других приложениях и в браузере'),
+    li('🎲', 'Генератор и проверка', 'случайные и запоминаемые пароли; поиск слабых, повторяющихся и попавших в утечки'),
+    li('🤝', 'Передача', 'поделиться одной записью: она шифруется одноразовым кодом и живёт ограниченное время'),
+    li('📥', 'Перенос', 'импорт из Bitwarden, Chrome, Firefox, LastPass, KeePass и экспорт обратно'));
+  sec('☁️ Облако и устройства',
+    'Синхронизация идёт через ваше собственное облако: Яндекс Диск, любой сервер WebDAV (Nextcloud, Облако Mail.ru, домашний NAS) или приватный репозиторий GitHub. Туда попадает только зашифрованный файл.',
+    'Можно работать без интернета: изменения отправятся позже. Если база менялась на двух устройствах, правки сливаются по отдельным записям.',
+    'В журнале входов видно, когда и с какого устройства открывали базу и сколько раз пароль вводили неверно.');
+  sec('🔐 Как защищены данные',
+    li('🧱', 'Шифрование', 'AES-256-GCM; ключ базы случайный и закрыт мастер-паролем через PBKDF2-SHA256 (250 000 итераций)'),
+    li('🙈', 'Мастер-пароль', 'нигде не хранится и никуда не передаётся. Восстановить его нельзя — запишите его на бумаге и храните в надёжном месте'),
+    li('👆', 'Отпечаток', 'ключ базы лежит в защищённом хранилище телефона и выдаётся только после отпечатка'),
+    li('⏱️', 'Автоблокировка', 'база закрывается в фоне; буфер обмена очищается после копирования пароля; снимки экрана можно запретить'),
+    li('🌐', 'Сеть', 'приложение обращается только к вашему облаку и, по вашей кнопке, к базе утечек Have I Been Pwned (туда уходят 5 символов хеша, не пароль)'));
+  sec('Если что-то случилось',
+    li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
+    li('📱', 'Новый телефон', 'установите приложение, откройте «Ещё → Облако», подключите то же облако и введите мастер-пароль'),
+    li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), 'Мой сейф ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
+};

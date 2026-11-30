@@ -153,6 +153,14 @@ function copyText(text, what) {
   if (bridge && bridge.copy) { try { bridge.copy(String(text), 0); done(); return; } catch (e) { /* ниже */ } }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
+/** Сохраняет файл из data-URL (вложения записей). */
+function saveDataUrl(name, url) {
+  const m = /^data:([^;]+);base64,(.*)$/.exec(url);
+  if (!m) return;
+  if (bridge && bridge.saveFileB64) { bridge.saveFileB64(name, m[2], m[1]); return; }
+  const a = el('a', { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
 function download(name, text, mime) {
   if (bridge && bridge.saveFile) { bridge.saveFile(name, text, mime); return; }
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name });

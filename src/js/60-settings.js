@@ -1,12 +1,12 @@
 /* ---------- вход и блокировка ---------- */
-let locked = false, hiddenAt = 0, justEncrypted = false;
+let locked = false, hiddenAt = 0, justEncrypted = false, unlockHow = '';
 const noLock = () => ({ enabled: false, enc: false, bio: false, salt: '', hash: '' });
 function bioAvailable() { try { return !!(bridge && bridge.bioAvailable && bridge.bioEnroll && bridge.bioAvailable()); } catch (e) { return false; } }
 function askBio() { try { bridge.bioAuth(); } catch (e) { /* нет оболочки */ } }
 /** Телефон после отпечатка отдаёт ключ базы — им она и открывается. */
 window.__bio = async (ok, key) => {
   if (!locked || !ok || !key) return;
-  try { await vault.open(unb64(key)); await enterApp(); }
+  try { await vault.open(unb64(key)); unlockHow = 'bio'; await enterApp(); }
   catch (e) { const err = document.querySelector('#lock .err'); if (err) err.textContent = 'По отпечатку открыть не удалось — введите пароль'; }
 };
 window.__bioEnrolled = ok => {
@@ -22,15 +22,17 @@ async function enterApp() {
   $('lock').hidden = true; $('lock').textContent = '';
   $('app').hidden = false;
   applyTheme();
-  if (checkAch(true) || purged) save();
+  const logged = logUnlock();
+  if (checkAch(true) || purged || logged) save();
   render();
+  autofillSync(); autofillLinks();
   applySecure();
   syncInit();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
 /** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
 async function tryPassword(pw) {
-  if (vaultRecord()) { try { await vault.unlock(pw); return true; } catch (e) { return false; } }
+  if (vaultRecord()) { try { await vault.unlock(pw); unlockHow = 'open'; return true; } catch (e) { return false; } }
   const l = state.settings.lock;
   if (passHash(pw, l.salt) !== l.hash) return false;
   if (subtle) { try { await vault.enable(pw); justEncrypted = true; } catch (e) { /* остаётся старый замок */ } }
@@ -52,7 +54,7 @@ function showLock() {
     const ok = await tryPassword(pass.value);
     busy = false; btn.textContent = 'Войти';
     if (ok) { enterApp(); return; }
-    fails++; pass.value = '';
+    fails++; pass.value = ''; noteFail();
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
   el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой сейф'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
@@ -61,7 +63,8 @@ function showLock() {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
     if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY].forEach(k => localStorage.removeItem(k));
+    try { if (bridge && bridge.autofillClear) bridge.autofillClear(); } catch (e2) { /* нет оболочки */ }
     await kv.clear();
     try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
     location.reload();
@@ -78,7 +81,7 @@ function lockNow() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
   else if (state.settings.lock.enabled && !locked && hiddenAt && Date.now() - hiddenAt > state.settings.autoLock * 60000) lockNow();
-  else if (!document.hidden && !locked) syncSoon(1500);
+  else if (!document.hidden && !locked) { syncSoon(1500); autofillSync(); autofillLinks(); }
 });
 
 function openPasswordForm() {
@@ -99,6 +102,7 @@ function openPasswordForm() {
       try {
         if (has) {
           if (!(await vault.check(old.value))) { toast('Текущий пароль неверный'); busy = false; btn.textContent = 'Сменить пароль'; return; }
+          addLog('pw');
           await vault.changePassword(p1.value);
         } else await vault.enable(p1.value);
         close(); commit(); applySecure(); toast(has ? 'Пароль изменён' : 'База зашифрована');
@@ -121,6 +125,7 @@ function removePassword() {
       if ((secrets || syncCfg) && !confirm((secrets ? 'Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. ' : '') + (syncCfg ? 'Облако будет отключено. ' : '') + 'Продолжить?')) { busy = false; return; }
       await syncDisconnect();
       await vault.disable();
+      autofillSync();
       try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
       close(); commit(); toast('Пароль убран, база больше не зашифрована');
     } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'База будет расшифрована и станет доступна без пароля.'),
@@ -134,7 +139,7 @@ function applySecure() { try { if (bridge && bridge.setSecure) bridge.setSecure(
 async function exportBackup() {
   const receipts = {};
   for (const k of await files.keys()) { const v = await rget(k); if (v) receipts[k] = v; }
-  state.counters.backups++;
+  state.counters.backups++; addLog('backup');
   const data = clone(state);
   delete data.settings.lock;
   let out = { app: 'my-budget', v: 3, data, receipts };
@@ -167,8 +172,9 @@ async function applyBackup(d) {
   state = next; save(); clearDraft();
   await files.clear();
   const used = {};
-  state.tx.forEach(t => t.receipts.forEach(id => { used[id] = 1; }));
-  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && IMG_RE.test(receipts[k])) await rput(k, receipts[k]);
+  usedFiles(state).forEach(id => { used[id] = 1; });
+  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && DATA_RE.test(receipts[k])) await rput(k, receipts[k]);
+  addLog('restore'); save();
   applyTheme(); navStack = ['home']; render();
   toast(dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
 }
@@ -249,6 +255,7 @@ screens.settings = view => {
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, cb,
         can ? '👆 Вход по отпечатку пальца' : 'Отпечаток недоступен: нужен Android 9+ и добавленный в телефон отпечаток'));
     } else sec.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Вход по отпечатку работает в приложении на телефоне.'));
+    sec.appendChild(el('button', { class: 'item', style: 'margin-bottom:10px', onclick: openAutofill }, el('span', { class: 'ic' }, '⚡'), el('span', { class: 't' }, el('b', null, 'Автозаполнение паролей'), el('small', null, autofillLabel())), el('span', { class: 'muted' }, '›')));
     sec.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { onclick: openPasswordForm }, 'Сменить пароль'), el('button', { class: 'danger', onclick: removePassword }, 'Убрать пароль'),
       el('button', { onclick: () => lockNow() }, 'Заблокировать сейчас')));

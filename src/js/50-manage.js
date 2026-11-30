@@ -12,8 +12,9 @@ screens.more = view => {
     ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['report', '🖨️', 'Отчёт за месяц', 'Напечатать или сохранить в PDF'],
     ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней'],
     ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
-    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии']];
-  const kidOnly = ['cloud', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
+    ['journal', '📜', 'Журнал входов', 'Когда и с какого устройства открывали базу'],
+    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии'], ['about', 'ℹ️', 'О приложении', 'Мой сейф ' + APP_VERSION + ' · Wandemin Company']];
+  const kidOnly = ['about', 'cloud', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
   const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),

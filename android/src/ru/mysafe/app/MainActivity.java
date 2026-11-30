@@ -18,9 +18,11 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.autofill.AutofillManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +31,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -47,6 +51,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraUri;
     private String pendingText;
+    private byte[] pendingBytes;
     private final ExecutorService net = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable clipClear;
@@ -214,6 +219,104 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 // нечего удалять
             }
+        }
+
+        /** Сохранение двоичного файла (вложения записей); содержимое приходит в base64. */
+        @JavascriptInterface
+        public void saveFileB64(final String name, final String b64, final String mime) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        pendingBytes = Base64.decode(b64, Base64.DEFAULT);
+                        pendingText = null;
+                        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                        i.putExtra(Intent.EXTRA_TITLE, name);
+                        startActivityForResult(i, REQ_SAVE);
+                    } catch (Exception e) {
+                        pendingBytes = null;
+                        toast("Не удалось открыть сохранение файла");
+                    }
+                }
+            });
+        }
+
+        /** Системное окно «Поделиться» с текстом (зашифрованная запись). */
+        @JavascriptInterface
+        public void shareText(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("text/plain");
+                        i.putExtra(Intent.EXTRA_TEXT, text);
+                        startActivity(Intent.createChooser(i, "Отправить зашифрованную запись"));
+                    } catch (Exception e) {
+                        toast("Не удалось открыть отправку");
+                    }
+                }
+            });
+        }
+
+        /** Выбран ли «Мой сейф» службой автозаполнения в настройках телефона. */
+        @JavascriptInterface
+        public boolean autofillEnabled() {
+            try {
+                if (Build.VERSION.SDK_INT < 26) return false;
+                AutofillManager m = getSystemService(AutofillManager.class);
+                return m != null && m.isAutofillSupported() && m.hasEnabledAutofillServices();
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void autofillSettings() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException();
+                        startActivity(new Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + getPackageName())));
+                    } catch (Throwable e) {
+                        toast("Откройте: Настройки телефона → Пароли и аккаунты → Автозаполнение");
+                    }
+                }
+            });
+        }
+
+        /** Зашифрованный список логинов для службы автозаполнения. */
+        @JavascriptInterface
+        public void autofillPut(String json) {
+            try {
+                File tmp = new File(getFilesDir(), AutofillSvc.FILE + ".tmp");
+                FileOutputStream out = new FileOutputStream(tmp);
+                try {
+                    out.write(json.getBytes("UTF-8"));
+                } finally {
+                    out.close();
+                }
+                if (!tmp.renameTo(new File(getFilesDir(), AutofillSvc.FILE))) tmp.delete();
+            } catch (Exception e) {
+                // в другой раз
+            }
+        }
+
+        @JavascriptInterface
+        public void autofillClear() {
+            new File(getFilesDir(), AutofillSvc.FILE).delete();
+        }
+
+        /** Привязки «запись ↔ приложение или сайт», которые человек выбрал в окне автозаполнения. Отдаются один раз. */
+        @JavascriptInterface
+        public String autofillLinks() {
+            android.content.SharedPreferences sp = getSharedPreferences("autofill", Context.MODE_PRIVATE);
+            String s = sp.getString("links", "[]");
+            if (!"[]".equals(s)) sp.edit().remove("links").apply();
+            return s;
         }
 
         /** Запрос в облако. Ответ приходит в window.__http(id, статус, заголовки, тело в base64); статус 0 — нет связи. */
@@ -399,12 +502,14 @@ public class MainActivity extends Activity {
         } else if (req == REQ_SAVE) {
             Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             String text = pendingText;
+            byte[] bytes = pendingBytes;
             pendingText = null;
-            if (uri == null || text == null) return;
+            pendingBytes = null;
+            if (uri == null || (text == null && bytes == null)) return;
             try {
                 OutputStream out = getContentResolver().openOutputStream(uri);
                 try {
-                    out.write(text.getBytes("UTF-8"));
+                    out.write(bytes != null ? bytes : text.getBytes("UTF-8"));
                 } finally {
                     out.close();
                 }
