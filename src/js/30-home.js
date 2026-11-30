@@ -88,7 +88,7 @@ screens.home = view => {
     tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
     tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
     tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
-    tile('cards', '💳', 'Мои карты', state.cards.length ? 'Карт: ' + state.cards.length : 'Данные под паролем'),
+    tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
     tile('ach', '🏆', 'Достижения', Object.keys(state.ach).length + ' из ' + ACH.length)));
 
   const recent = state.tx.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)).slice(0, 5);
@@ -102,7 +102,7 @@ screens.home = view => {
 
 /* ---------- запланированные операции ---------- */
 function postPlan(p) {
-  const r = { id: uid(), date: p.date, type: p.type, amount: p.amount, acc: p.acc, toAcc: p.toAcc, cat: p.cat, note: p.note, tags: p.tags.slice(), receipts: [] };
+  const r = { id: uid(), date: p.date, type: p.type, amount: p.amount, acc: p.acc, toAcc: p.toAcc, cat: p.cat, title: p.title || '', note: p.note, tags: p.tags.slice(), receipts: [] };
   state.tx.push(r);
   state.counters.posted++;
   advancePlan(p);
@@ -118,7 +118,7 @@ function planRow(p) {
   return el('div', { class: 'item' },
     el('span', { class: 'ic' }, catView(p).icon),
     el('button', { class: 't ghost', style: 'padding:0;text-align:left;color:inherit', onclick: () => openTxForm({ mode: 'plan', rec: p }) },
-      el('b', null, opTitle(p) + (p.note ? ' · ' + p.note.split('\n')[0] : '')), el('small', { class: late ? 'exp' : '' }, when)),
+      el('b', null, opTitle(p) + (!p.title && p.note ? ' · ' + p.note.split('\n')[0] : '')), el('small', { class: late ? 'exp' : '' }, when)),
     el('span', { class: 'a' }, opAmount(p)),
     el('button', { class: 'small primary', title: 'Провести', onclick: () => postPlan(p) }, '✓'));
 }

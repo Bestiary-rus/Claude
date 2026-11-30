@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg) var(--bg-image) no-repeat fixed;color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 #view{max-width:760px;margin:0 auto;padding:14px 14px 96px}
 h1{font-size:22px;margin:0}
 h2{font-size:16px;margin:0}
@@ -27,7 +27,9 @@ label.f>span,.lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:
 .card>h2{margin-bottom:10px}
 .cardhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .cardhead h2{margin-right:auto}
-.hero{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.hero{background:var(--hero);color:var(--hero-text);border-color:transparent;position:relative;overflow:hidden}
+.hero::after{content:var(--deco);position:absolute;right:6px;bottom:-18px;font-size:88px;line-height:1;opacity:.22;pointer-events:none}
+.hero>*{position:relative;z-index:1}
 .hero .l{opacity:.85;font-size:13px}
 .hero .big{font-size:30px;font-weight:700;line-height:1.2}
 .hero .sub{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
@@ -84,7 +86,7 @@ label.f>span,.lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:
 .thumbs .addph span{font-size:22px}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .themes button{padding:8px 4px;font-size:13px}
-.themes button i{display:block;height:26px;border-radius:7px;margin-bottom:5px;border:1px solid rgba(128,128,128,.4)}
+.themes button i{display:block;height:30px;line-height:30px;font-style:normal;font-size:17px;text-align:right;padding-right:5px;border-radius:7px;margin-bottom:5px;border:1px solid rgba(128,128,128,.4);overflow:hidden}
 .themes button.on{border-color:var(--accent);outline:2px solid var(--accent)}
 .icongrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
 .icongrid button{font-size:22px;padding:6px 0}
@@ -114,7 +116,7 @@ td.num,th.num{text-align:right}
 .viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
 .viewer .bar2{display:flex;gap:8px;justify-content:center;padding:12px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:999px;z-index:60;max-width:90vw;text-align:center}
-#lock{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+#lock{position:fixed;inset:0;background:var(--bg) var(--bg-image) no-repeat;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
 #lock .box{width:100%;max-width:320px;text-align:center}
 #lock .big{font-size:52px}
 #lock input{text-align:center;margin:14px 0 10px}
@@ -151,3 +153,23 @@ td.num,th.num{text-align:right}
 .ach .i{font-size:30px}
 .ach small{font-size:12px}
 .donut text,.chart text{pointer-events:none}
+.ach b{overflow-wrap:anywhere;hyphens:auto;font-size:14px;line-height:1.25}
+.ach small{overflow-wrap:anywhere}
+.catgrid .newcat{border-style:dashed;color:var(--muted)}
+.loyal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.loyal button{color:#fff;border:0;border-radius:14px;padding:12px;text-align:left;min-height:92px;display:flex;flex-direction:column;gap:2px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.loyal button b{overflow-wrap:anywhere}
+.loyal button small{opacity:.85;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.loyal button span{margin-top:auto;align-self:flex-end;font-size:18px;opacity:.9}
+.codeview{background:#fff;color:#111;align-items:center;justify-content:center;padding:16px;gap:10px;text-align:center}
+.codeview h2{font-size:22px;color:#111}
+.codeview .muted{color:#555}
+.codeview button{background:#fff;color:#111;border-color:#bbb}
+.codeview button.primary{background:#111;color:#fff;border-color:#111}
+.code{width:100%;max-width:520px;height:auto;display:block;background:#fff}
+.code.qr{max-width:300px}
+.codenum{font:600 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;overflow-wrap:anywhere}
+.codeprev{background:#fff;border-radius:10px;margin-bottom:8px;text-align:center}
+.codeprev .code{max-width:300px;margin:0 auto}
+.codeprev .code.qr{max-width:150px}
+.codeprev small{display:block;padding:8px}

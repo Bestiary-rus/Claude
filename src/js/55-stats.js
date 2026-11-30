@@ -281,7 +281,7 @@ screens.ach = view => {
   view.appendChild(header('Достижения'));
   const s = achStats(), got = ACH.filter(a => state.ach[a.id]).length;
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Открыто'), el('div', { class: 'big' }, got + ' из ' + ACH.length),
-    el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--accent-text);width:' + got / ACH.length * 100 + '%' }))));
+    el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--hero-text);width:' + got / ACH.length * 100 + '%' }))));
   const grid = el('div', { class: 'achs' });
   ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => {
     const done = state.ach[a.id], v = Math.max(0, Math.min(a.goal, s[a.key] || 0));

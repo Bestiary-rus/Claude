@@ -13,6 +13,7 @@ import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -196,6 +197,19 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 // нечего удалять
             }
+        }
+
+        /** Полная яркость экрана, пока показывается штрихкод бонусной карты. */
+        @JavascriptInterface
+        public void setBright(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.screenBrightness = on ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                    getWindow().setAttributes(lp);
+                }
+            });
         }
 
         /** Красит системные панели под тему приложения. */

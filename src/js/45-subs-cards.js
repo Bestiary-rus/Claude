@@ -8,7 +8,7 @@ function paySub(s) {
   const tag = state.tags.find(t => t.name.toLowerCase() === 'подписка');
   const cat = catById(s.cat) && catById(s.cat).type === 'expense' ? s.cat : (state.cats.find(c => c.type === 'expense') || {}).id || '';
   state.tx.push({ id: uid(), date: s.next <= todayStr() ? s.next : todayStr(), type: 'expense', amount: s.amount, acc: accById(s.acc) ? s.acc : state.accounts[0].id,
-    toAcc: '', cat, note: s.name, tags: tag ? [tag.id] : [], receipts: [] });
+    toAcc: '', cat, title: s.name, note: '', tags: tag ? [tag.id] : [], receipts: [] });
   s.next = nextDate(s.next, s.period, s.anchor);
   commit(); toast('Оплата записана, следующая — ' + fmtDate(s.next));
 }
@@ -80,7 +80,7 @@ function luhn(n) {
 }
 const groupCard = n => n.replace(/(.{4})/g, '$1 ').trim();
 function openCardForm(c) {
-  const f = c ? clone(c) : { name: '', number: '', holder: '', exp: '', cvv: '', acc: '', color: CARD_COLORS[state.cards.length % CARD_COLORS.length], note: '' };
+  const f = c ? clone(c) : { name: '', number: '', holder: '', exp: '', cvv: '', pin: '', acc: '', color: CARD_COLORS[state.cards.length % CARD_COLORS.length], note: '' };
   openSheet(c ? 'Изменить карту' : 'Новая карта', (body, close) => {
     const name = el('input', { maxLength: 40, placeholder: 'Например: Сбер зарплатная', value: f.name });
     const number = el('input', { inputMode: 'numeric', autocomplete: 'off', placeholder: '0000 0000 0000 0000', value: groupCard(f.number),
@@ -89,6 +89,7 @@ function openCardForm(c) {
     const exp = el('input', { inputMode: 'numeric', autocomplete: 'off', placeholder: 'ММ/ГГ', maxLength: 5, value: f.exp,
       oninput: () => { const d = exp.value.replace(/\D/g, '').slice(0, 4); exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; } });
     const cvv = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, placeholder: 'Необязательно', value: f.cvv });
+    const pin = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 8, placeholder: 'Необязательно', value: f.pin || '' });
     const note = el('input', { maxLength: 300, placeholder: 'Например: кодовое слово, лимиты, тариф', value: f.note });
     const colors = el('div', { class: 'chips' });
     CARD_COLORS.forEach(col => colors.appendChild(el('button', { type: 'button', class: 'swatch' + (col === f.color ? ' on' : ''), 'aria-label': 'Цвет карты',
@@ -99,29 +100,146 @@ function openCardForm(c) {
       if (n.length < 12) { toast('Введите номер карты полностью'); return; }
       if (exp.value && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp.value)) { toast('Срок действия — в виде ММ/ГГ'); return; }
       if (!luhn(n) && !confirm('Похоже, в номере опечатка (не сходится контрольная цифра). Сохранить всё равно?')) return;
-      const r = { name: name.value.trim() || 'Карта', number: n, holder: holder.value.trim().toUpperCase(), exp: exp.value, cvv: cvv.value.replace(/\D/g, ''), acc: f.acc, color: f.color, note: note.value.trim() };
+      const r = { name: name.value.trim() || 'Карта', number: n, holder: holder.value.trim().toUpperCase(), exp: exp.value, cvv: cvv.value.replace(/\D/g, ''), pin: pin.value.replace(/\D/g, ''), acc: f.acc, color: f.color, note: note.value.trim() };
       if (c) Object.assign(c, r); else state.cards.push(Object.assign({ id: uid() }, r));
       close(); commit();
     } },
     field('Название', name), field('Номер карты', number), field('Владелец (как на карте)', holder),
     el('div', { class: 'two' }, field('Срок действия', exp), field('CVV / CVC', cvv)),
+    field('ПИН-код', pin),
     field('Привязать к счёту', selectOf([['', 'Не привязывать']].concat(state.accounts.map(a => [a.id, a.icon + ' ' + a.name])), f.acc, v => { f.acc = v; })),
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Цвет'), colors), field('Заметка', note),
-    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'ПИН-код сюда не записывайте — его нельзя хранить нигде, кроме головы.'),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'ПИН и CVV хранятся зашифрованными и показываются только по кнопке «Показать».'),
     el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
       c ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить карту «' + c.name + '»?')) { state.cards = state.cards.filter(x => x.id !== c.id); close(); commit(); } } }, 'Удалить') : null)));
   });
 }
+/* ---------- бонусные карты: штрихкод для кассы ---------- */
+function ean13ok(n) {
+  if (!/^\d{13}$/.test(n)) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += +n[i] * (i % 2 ? 3 : 1);
+  return (10 - sum % 10) % 10 === +n[12];
+}
+function codeFormat(c) {
+  if (c.format !== 'auto') return c.format;
+  return ean13ok(c.number) ? 'EAN13' : 'CODE128';
+}
+/** Рисует код карты: QR на холсте, штрихкод — в SVG. Возвращает элемент или null, если номер не кодируется. */
+function drawCode(c) {
+  const fmtc = codeFormat(c);
+  try {
+    if (fmtc === 'QR') {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      const q = qrcode(0, 'M');
+      q.addData(c.number); q.make();
+      const n = q.getModuleCount(), k = Math.max(4, Math.floor(600 / (n + 8))), cv = el('canvas', { class: 'code qr' });
+      cv.width = cv.height = (n + 8) * k;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let x = 0; x < n; x++) if (q.isDark(r, x)) g.fillRect((x + 4) * k, (r + 4) * k, k, k);
+      return cv;
+    }
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('class', 'code');
+    let ok = true;
+    const opts = { displayValue: false, margin: 12, width: 3, height: 130, background: '#ffffff', lineColor: '#000000', valid: v => { ok = v; } };
+    JsBarcode(svg, c.number, Object.assign({ format: fmtc }, opts));
+    if (!ok && fmtc !== 'CODE128') { ok = true; JsBarcode(svg, c.number, Object.assign({ format: 'CODE128' }, opts)); }
+    if (!ok) return null;
+    // чтобы штрихкод растягивался по ширине экрана
+    const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+    if (w && h) { svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.cssText = ''; }
+    return svg;
+  } catch (e) { return null; }
+}
+function setBright(on) { try { if (bridge && bridge.setBright) bridge.setBright(on); } catch (e) { /* нет оболочки */ } }
+/** Карта на весь экран: белый фон и полная яркость, чтобы сканер на кассе считал код. */
+function showLoyalty(c) {
+  const code = drawCode(c);
+  const v = el('div', { class: 'viewer codeview' },
+    el('h2', null, c.name),
+    code || el('p', { class: 'exp' }, 'Этот номер не получается показать в выбранном формате. Откройте карту на изменение и выберите другой.'),
+    el('div', { class: 'codenum' }, c.number),
+    c.note ? el('div', { class: 'muted' }, c.note) : null,
+    el('div', { class: 'bar2' },
+      el('button', { onclick: () => copyText(c.number, 'Номер карты') }, '📋 Номер'),
+      el('button', { onclick: () => { v.__close(); openLoyaltyForm(c); } }, '✎ Изменить'),
+      el('button', { class: 'primary', onclick: () => v.__close() }, 'Закрыть')));
+  v.__close = () => { setBright(false); v.remove(); };
+  document.body.appendChild(v);
+  setBright(true);
+}
+function openLoyaltyForm(c) {
+  const f = c ? clone(c) : { name: '', number: '', format: 'auto', color: CARD_COLORS[(state.loyalty.length + 1) % CARD_COLORS.length], note: '' };
+  openSheet(c ? 'Изменить бонусную карту' : 'Новая бонусная карта', (body, close) => {
+    const name = el('input', { maxLength: 40, placeholder: 'Например: Пятёрочка, Лента, аптека', value: f.name });
+    const number = el('input', { maxLength: 120, autocomplete: 'off', placeholder: 'Цифры под штрихкодом на карте', value: f.number, oninput: () => preview() });
+    const note = el('input', { maxLength: 300, placeholder: 'Необязательно', value: f.note });
+    const fsel = selectOf(Object.keys(CODE_FORMATS).map(k => [k, CODE_FORMATS[k]]), f.format, v => { f.format = v; preview(); });
+    const prev = el('div', { class: 'codeprev' });
+    const preview = () => {
+      prev.textContent = '';
+      const num = number.value.trim();
+      if (!num) return;
+      const code = drawCode({ number: num, format: f.format });
+      prev.appendChild(code || el('small', { class: 'exp' }, 'В этом формате такой номер показать нельзя — выберите другой формат.'));
+    };
+    const colors = el('div', { class: 'chips' });
+    CARD_COLORS.forEach(col => colors.appendChild(el('button', { type: 'button', class: 'swatch' + (col === f.color ? ' on' : ''), 'aria-label': 'Цвет карты',
+      style: 'background:linear-gradient(135deg,' + col + ')', onclick: e => { f.color = col; [].forEach.call(colors.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on'); } })));
+    // считывание кода с фото — там, где телефон это умеет
+    let scan = null;
+    if ('BarcodeDetector' in window) {
+      const inp = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+        const file = inp.files[0]; inp.value = '';
+        if (!file) return;
+        try {
+          const found = await new window.BarcodeDetector().detect(await createImageBitmap(file));
+          if (!found.length) { toast('Код на фото не найден — попробуйте снять ближе и ровнее'); return; }
+          number.value = found[0].rawValue;
+          f.format = ({ qr_code: 'QR', ean_13: 'EAN13', ean_8: 'EAN8', code_128: 'CODE128' })[found[0].format] || 'auto';
+          fsel.value = f.format; preview(); toast('Код считан');
+        } catch (e) { toast('Не получилось считать код с фото'); }
+      } });
+      scan = el('div', { class: 'f' }, inp, el('button', { type: 'button', onclick: () => inp.click() }, '📷 Считать код с фото карты'));
+    }
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const num = number.value.trim();
+      if (!num) { toast('Введите номер карты'); return; }
+      if (!drawCode({ number: num, format: f.format })) { toast('Этот номер нельзя показать в выбранном формате'); return; }
+      const r = { name: name.value.trim() || 'Бонусная карта', number: num, format: f.format, color: f.color, note: note.value.trim() };
+      if (c) Object.assign(c, r); else state.loyalty.push(Object.assign({ id: uid() }, r));
+      close(); commit();
+    } },
+    field('Магазин или название', name), scan, field('Номер карты', number), field('Вид кода', fsel), prev,
+    el('p', { class: 'muted', style: 'font-size:13px' }, 'Если на карте полоски — оставьте «Определить самому». Если квадратный код — выберите QR-код.'),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Цвет'), colors), field('Заметка', note),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      c ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить карту «' + c.name + '»?')) { state.loyalty = state.loyalty.filter(x => x.id !== c.id); close(); commit(); } } }, 'Удалить') : null)));
+    preview();
+  });
+}
+
 const shownCards = {};
 screens.cards = view => {
+  view.appendChild(header('Мои карты'));
+  // бонусные
+  view.appendChild(el('div', { class: 'cardhead' }, el('h2', null, 'Бонусные и скидочные'), el('button', { class: 'primary small', onclick: () => openLoyaltyForm() }, '＋ Бонусная')));
+  if (!state.loyalty.length) view.appendChild(el('div', { class: 'card empty' }, 'Добавьте карты магазинов — на кассе откроете нужную, и продавец считает штрихкод прямо с экрана.'));
+  else view.appendChild(el('div', { class: 'loyal' }, state.loyalty.map(c => el('button', { style: 'background:linear-gradient(135deg,' + c.color + ')', onclick: () => showLoyalty(c) },
+    el('b', null, c.name), el('small', null, c.number.length > 16 ? '…' + c.number.slice(-12) : c.number), el('span', null, codeFormat(c) === 'QR' ? '▦' : '⦀⦀⦀')))));
+
+  // банковские
+  view.appendChild(el('div', { class: 'cardhead', style: 'margin-top:18px' }, el('h2', null, 'Банковские'),
+    dek ? el('button', { class: 'primary small', onclick: () => openCardForm() }, '＋ Банковская') : null));
   if (!dek) {
-    view.appendChild(header('Мои карты'));
-    view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, '🔐 Данные карт хранятся только в зашифрованном виде. Сначала поставьте пароль — после этого здесь можно будет сохранить свои карты: номер, срок, владельца, CVV.'),
+    view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, '🔐 Данные банковских карт хранятся только в зашифрованном виде. Поставьте пароль — и здесь можно будет сохранить номер, срок, владельца, CVV и ПИН.'),
       subtle ? el('button', { class: 'primary', onclick: openPasswordForm }, 'Поставить пароль') : el('p', { class: 'exp' }, 'В этом браузере шифрование недоступно.')));
     return;
   }
-  view.appendChild(header('Мои карты', el('button', { class: 'primary small', onclick: () => openCardForm() }, '＋ Карта')));
-  if (!state.cards.length) view.appendChild(el('div', { class: 'card empty' }, 'Карт пока нет. Добавьте — и данные всегда будут под рукой, под защитой пароля.'));
+  if (!state.cards.length) view.appendChild(el('div', { class: 'card empty' }, 'Банковских карт пока нет. Добавьте — и данные всегда будут под рукой, под защитой пароля.'));
   const bal = balances();
   state.cards.forEach(c => {
     const show = !!shownCards[c.id], acc = accById(c.acc);
@@ -132,7 +250,8 @@ screens.cards = view => {
       el('div', { class: 'row', style: 'align-items:flex-end' },
         el('div', { class: 'grow' }, el('small', null, 'Владелец'), el('div', null, c.holder || '—')),
         el('div', null, el('small', null, 'Срок'), el('div', { class: 'num' }, c.exp || '—')),
-        el('div', null, el('small', null, 'CVV'), el('div', { class: 'num' }, c.cvv ? (show ? c.cvv : '•••') : '—'))),
+        el('div', null, el('small', null, 'CVV'), el('div', { class: 'num' }, c.cvv ? (show ? c.cvv : '•••') : '—')),
+        c.pin ? el('div', null, el('small', null, 'ПИН'), el('div', { class: 'num' }, show ? c.pin : '••••')) : null),
       acc ? el('div', { style: 'margin-top:8px' }, el('small', null, acc.icon + ' ' + acc.name + ': '), el('b', { class: 'num' }, fmt(bal[acc.id]))) : null,
       show && c.note ? el('div', { style: 'margin-top:6px;font-size:13px' }, c.note) : null));
     view.appendChild(el('div', { class: 'row', style: 'margin:-4px 0 14px' },
@@ -140,5 +259,5 @@ screens.cards = view => {
       el('button', { class: 'small grow', onclick: () => copyText(c.number, 'Номер карты') }, '📋 Номер'),
       el('button', { class: 'small', 'aria-label': 'Изменить карту', onclick: () => openCardForm(c) }, '✎')));
   });
-  if (state.cards.length) view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Данные карт зашифрованы вместе со всей базой и не попадают в выгрузку для Excel.'));
+  if (state.cards.length) view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Данные банковских карт зашифрованы вместе со всей базой и не попадают в выгрузку для Excel.'));
 };

@@ -3,7 +3,7 @@ screens.more = view => {
   view.appendChild(header('Ещё'));
   const items = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['subs', '🔁', 'Подписки', 'Что списывается регулярно'],
     ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
-    ['cards', '💳', 'Мои карты', 'Номера и данные карт под паролем'], ['ach', '🏆', 'Достижения', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
+    ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем'], ['ach', '🏆', 'Достижения', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
     ['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
     ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'],
     ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль и шифрование, копии']];
@@ -60,7 +60,7 @@ screens.accounts = view => {
 };
 
 /* ---------- категории ---------- */
-function openCatForm(c, type) {
+function openCatForm(c, type, onSaved) {
   const f = c ? clone(c) : { name: '', icon: type === 'income' ? '💰' : '📦', type, limit: 0 };
   openSheet(c ? 'Изменить категорию' : 'Новая категория', (body, close) => {
     const name = el('input', { maxLength: 40, value: f.name, placeholder: 'Название' });
@@ -71,8 +71,10 @@ function openCatForm(c, type) {
       if (!n) { toast('Введите название'); return; }
       if (state.cats.some(x => x.type === f.type && x.id !== f.id && x.name.toLowerCase() === n.toLowerCase())) { toast('Такая категория уже есть'); return; }
       const r = { name: n, icon: f.icon, limit: f.type === 'expense' ? (parseAmount(limit.value) || 0) : 0 };
-      if (c) Object.assign(c, r); else state.cats.push(Object.assign({ id: uid(), type: f.type }, r));
+      let saved = c;
+      if (c) Object.assign(c, r); else { saved = Object.assign({ id: uid(), type: f.type }, r); state.cats.push(saved); }
       close(); commit();
+      if (onSaved) onSaved(saved);
     } },
     el('div', { class: 'row' }, iconField(f.icon, v => { f.icon = v; }), el('div', { class: 'grow' }, field('Название', name))),
     f.type === 'expense' ? field('Лимит в месяц, ' + state.settings.currency, limit) : null,

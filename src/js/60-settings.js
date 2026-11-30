@@ -140,8 +140,8 @@ function exportCsv() {
   const types = { income: 'Доход', expense: 'Расход', transfer: 'Перевод' };
   const name = id => { const a = accById(id); return a ? a.name : ''; };
   const rows = state.tx.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date, types[t.type], q(name(t.acc)), q(name(t.toAcc)),
-    q(t.type === 'transfer' ? '' : catView(t).name), String(t.amount / 100).replace('.', ','), q(t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', ')), q(t.note)].join(';'));
-  download('budget-' + todayStr() + '.csv', '﻿' + ['Дата;Тип;Счёт;На счёт;Категория;Сумма;Метки;Описание'].concat(rows).join('\r\n'), 'text/csv');
+    q(t.type === 'transfer' ? '' : catView(t).name), String(t.amount / 100).replace('.', ','), q(t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', ')), q(t.title || ''), q(t.note)].join(';'));
+  download('budget-' + todayStr() + '.csv', '﻿' + ['Дата;Тип;Счёт;На счёт;Категория;Сумма;Метки;Название;Описание'].concat(rows).join('\r\n'), 'text/csv');
 }
 async function applyBackup(d) {
   let next = null, receipts = {};
@@ -194,12 +194,20 @@ screens.settings = view => {
   const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
   view.appendChild(header('Настройки'));
 
-  const themes = el('div', { class: 'themes' });
+  const tcard = el('div', { class: 'card' }, el('h2', null, 'Тема оформления'));
+  const groups = {};
   [['auto', { name: 'Как в системе', bg: '#f3f4f7', accent: '#12151c' }]].concat(Object.keys(THEMES).map(k => [k, THEMES[k]])).forEach(p => {
-    themes.appendChild(el('button', { class: st.theme === p[0] ? 'on' : '', onclick: () => set('theme', p[0]) },
-      el('i', { style: 'background:linear-gradient(135deg,' + p[1].bg + ' 50%,' + p[1].accent + ' 50%)' }), p[1].name));
+    const g = p[1].group || 'Обычные';
+    (groups[g] = groups[g] || []).push(p);
   });
-  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Тема оформления'), themes));
+  Object.keys(groups).forEach(g => {
+    const box = el('div', { class: 'themes' });
+    groups[g].forEach(p => box.appendChild(el('button', { class: st.theme === p[0] ? 'on' : '', onclick: () => set('theme', p[0]) },
+      el('i', { style: 'background:' + (p[1].hero || 'linear-gradient(135deg,' + p[1].bg + ' 50%,' + p[1].accent + ' 50%)') }, p[1].deco || ''), p[1].name)));
+    tcard.appendChild(el('div', { class: 'lbl', style: 'margin-top:10px' }, g));
+    tcard.appendChild(box);
+  });
+  view.appendChild(tcard);
 
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Суммы'),
     field('Валюта', selectOf(CURRENCIES.concat(CURRENCIES.indexOf(st.currency) < 0 ? [st.currency] : []).map(c => [c, c]), st.currency, v => set('currency', v))),

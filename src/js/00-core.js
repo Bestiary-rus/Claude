@@ -17,6 +17,35 @@ const THEMES = {
   graphite: { name: 'Графит',   light: 0, bg: '#1e1f22', card: '#2a2b2f', text: '#eceef1', muted: '#a2a6ae', line: '#3a3c42', accent: '#f0a742', accentText: '#2a1a00', accentSoft: '#45371f', inc: '#62d49a', exp: '#ff8a80', warn: '#f0b24a', incSoft: '#1f3a2d', expSoft: '#452826', track: '#35373c' }
 };
 
+/** Собирает тему из основных цветов; мягкие оттенки считаются сами. */
+function mixHex(a, b, k) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v * (1 - k) + y[i] * k).toString(16).padStart(2, '0')).join('');
+}
+function mkTheme(o) {
+  const L = o.light, inc = L ? '#12894f' : '#4fd08e', exp = L ? '#cf3a3a' : '#ff7b7b';
+  return Object.assign({ inc, exp, warn: L ? '#b97400' : '#f0b24a', accentSoft: mixHex(o.accent, o.card, 0.82), incSoft: mixHex(inc, o.card, 0.85),
+    expSoft: mixHex(exp, o.card, 0.85), track: mixHex(o.text, o.card, 0.9) }, o);
+}
+Object.assign(THEMES, {
+  sakura:   mkTheme({ name: 'Сакура', group: 'Аниме', light: 1, bg: '#fff5f8', card: '#ffffff', text: '#3a2230', muted: '#8c6477', line: '#f6dbe5', accent: '#cf3d75', accentText: '#ffffff', hero: 'linear-gradient(135deg,#e0558a,#a13c8f)', heroText: '#ffffff', deco: '🌸', bgImage: 'linear-gradient(180deg,#ffe3ee,#fff5f8 40%)' }),
+  neotokyo: mkTheme({ name: 'Неон-город', group: 'Аниме', light: 0, bg: '#140f24', card: '#1e1735', text: '#efeaff', muted: '#a79cc9', line: '#33294f', accent: '#ff7ab8', accentText: '#2a0518', hero: 'linear-gradient(135deg,#c2337a,#5b3fd6)', heroText: '#ffffff', deco: '⛩️', bgImage: 'linear-gradient(180deg,#2a1447,#140f24 45%)' }),
+  moon:     mkTheme({ name: 'Лунная ночь', group: 'Аниме', light: 0, bg: '#0e1430', card: '#172046', text: '#eef1ff', muted: '#9aa6d6', line: '#2a3568', accent: '#ffd76a', accentText: '#2a1e00', hero: 'linear-gradient(135deg,#34408f,#7a4fb5)', heroText: '#ffffff', deco: '🌙', bgImage: 'linear-gradient(180deg,#1c2460,#0e1430 45%)' }),
+  business: mkTheme({ name: 'Деловая', group: 'Бизнес', light: 1, bg: '#f2f3f5', card: '#ffffff', text: '#14213d', muted: '#5c677d', line: '#dfe3ea', accent: '#1d3461', accentText: '#ffffff', hero: 'linear-gradient(135deg,#14213d,#2c4170)', heroText: '#ffffff', deco: '💼' }),
+  gold:     mkTheme({ name: 'Чёрное золото', group: 'Бизнес', light: 0, bg: '#0f1115', card: '#181b21', text: '#ecebe6', muted: '#a09d94', line: '#2b2f38', accent: '#d9b545', accentText: '#1c1500', hero: 'linear-gradient(135deg,#e6c460,#b8922a)', heroText: '#1c1500', deco: '📈' }),
+  gamer:    mkTheme({ name: 'Геймер', group: 'Геймерские', light: 0, bg: '#0a0a0f', card: '#14141c', text: '#eafff2', muted: '#8fa39a', line: '#262633', accent: '#39ff88', accentText: '#00210f', hero: 'linear-gradient(135deg,#39ff88,#00c2ff)', heroText: '#00210f', deco: '🎮', bgImage: 'linear-gradient(180deg,#101a2a,#0a0a0f 40%)' }),
+  cyber:    mkTheme({ name: 'Киберпанк', group: 'Геймерские', light: 0, bg: '#0d0221', card: '#190b36', text: '#f6f0ff', muted: '#a694c9', line: '#32205c', accent: '#fcee0a', accentText: '#1a1700', hero: 'linear-gradient(135deg,#fcee0a,#ff5c8a)', heroText: '#1a1700', deco: '🕹️', bgImage: 'linear-gradient(180deg,#2a0845,#0d0221 45%)' }),
+  street:   mkTheme({ name: 'Улица', group: 'Для пацанов', light: 0, bg: '#121212', card: '#1c1c1c', text: '#f0f0f0', muted: '#a0a0a0', line: '#2e2e2e', accent: '#ff8124', accentText: '#1f0c00', hero: 'linear-gradient(135deg,#3a3a3a,#0c0c0c)', heroText: '#ffffff', deco: '🥊' }),
+  football: mkTheme({ name: 'Футбол', group: 'Для пацанов', light: 1, bg: '#eef6ee', card: '#ffffff', text: '#16281b', muted: '#5b7262', line: '#d6e8d9', accent: '#1b7f3a', accentText: '#ffffff', hero: 'linear-gradient(135deg,#1b7f3a,#0d4f24)', heroText: '#ffffff', deco: '⚽' }),
+  racing:   mkTheme({ name: 'Гонки', group: 'Машины', light: 0, bg: '#101114', card: '#1a1c20', text: '#f2f2f2', muted: '#9da1a8', line: '#2c2f36', accent: '#ff5247', accentText: '#2a0300', hero: 'linear-gradient(135deg,#c20a00,#3a0000)', heroText: '#ffffff', deco: '🏎️' }),
+  garage:   mkTheme({ name: 'Гараж', group: 'Машины', light: 1, bg: '#eef1f4', card: '#ffffff', text: '#1d232b', muted: '#5f6b78', line: '#d9dfe6', accent: '#b84a00', accentText: '#ffffff', hero: 'linear-gradient(135deg,#2b3440,#55616f)', heroText: '#ffffff', deco: '🚗' }),
+  princess: mkTheme({ name: 'Принцесса', group: 'Для девочек', light: 1, bg: '#fff0f7', card: '#ffffff', text: '#4a1942', muted: '#8f5c86', line: '#f7d6ea', accent: '#c2338f', accentText: '#ffffff', hero: 'linear-gradient(135deg,#d9439a,#8b3fd1)', heroText: '#ffffff', deco: '👑', bgImage: 'linear-gradient(180deg,#ffdff0,#fff0f7 40%)' }),
+  unicorn:  mkTheme({ name: 'Единорог', group: 'Для девочек', light: 1, bg: '#f5f0ff', card: '#ffffff', text: '#2e2a4f', muted: '#736d99', line: '#e6ddfb', accent: '#7653e6', accentText: '#ffffff', hero: 'linear-gradient(135deg,#5f72e8,#a852d1,#d94f95)', heroText: '#ffffff', deco: '🦄', bgImage: 'linear-gradient(180deg,#e8e0ff,#f5f0ff 40%)' }),
+  kids:     mkTheme({ name: 'Детская', group: 'Для детей', light: 1, bg: '#fff9e0', card: '#ffffff', text: '#2b2a33', muted: '#6f6c7a', line: '#f3e7b3', accent: '#0b78c2', accentText: '#ffffff', hero: 'linear-gradient(135deg,#0f7fd0,#0a4f96)', heroText: '#ffffff', deco: '🎈', bgImage: 'linear-gradient(180deg,#ffefa8,#fff9e0 40%)' }),
+  space:    mkTheme({ name: 'Космос', group: 'Для детей', light: 0, bg: '#0b1026', card: '#141a3a', text: '#eef1ff', muted: '#9aa3d1', line: '#26305e', accent: '#ffd24a', accentText: '#2a1e00', hero: 'linear-gradient(135deg,#4a35a8,#16226b)', heroText: '#ffffff', deco: '🚀', bgImage: 'linear-gradient(180deg,#1a1f55,#0b1026 45%)' }),
+  dino:     mkTheme({ name: 'Динозаврик', group: 'Для детей', light: 1, bg: '#effaf0', card: '#ffffff', text: '#1f3324', muted: '#5e7a65', line: '#d5edd8', accent: '#2a8540', accentText: '#ffffff', hero: 'linear-gradient(135deg,#3aa655,#1f7a8c)', heroText: '#ffffff', deco: '🦖' })
+});
+
 const NUMFMTS = {
   'space-comma': { g: NBSP, d: ',', ex: '1 234,56' },
   'space-dot':   { g: NBSP, d: '.', ex: '1 234.56' },
@@ -38,6 +67,7 @@ const SUB_PERIODS = { week: 'Каждую неделю', month: 'Каждый м
 const SUB_PER_MONTH = { week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
 const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
@@ -116,7 +146,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
 
@@ -128,7 +158,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -163,7 +193,7 @@ function normalize(d) {
     const amount = I(t.amount), date = D(t.date);
     if (!(amount > 0) || !date) return null;
     const acc = accIds.indexOf(t.acc) >= 0 ? t.acc : accIds[0];
-    const r = { id: ID(t.id), date, type, amount, acc, toAcc: '', cat: '', note: S(t.note, 500), tags: A(t.tags).filter(x => tagIds.indexOf(x) >= 0) };
+    const r = { id: ID(t.id), date, type, amount, acc, toAcc: '', cat: '', title: S(t.title, 60).trim(), note: S(t.note, 500), tags: A(t.tags).filter(x => tagIds.indexOf(x) >= 0) };
     if (type === 'transfer') {
       if (accIds.indexOf(t.toAcc) < 0 || t.toAcc === acc) return null;
       r.toAcc = t.toAcc;
@@ -206,8 +236,14 @@ function normalize(d) {
     const number = S(c && c.number, 40).replace(/\D/g, '').slice(0, 19);
     if (number.length < 12) return;
     out.cards.push({ id: ID(c.id), name: S(c.name, 40).trim() || 'Карта', number, holder: S(c.holder, 60).trim(),
-      exp: /^\d{2}\/\d{2}$/.test(c.exp) ? c.exp : '', cvv: S(c.cvv, 4).replace(/\D/g, ''), acc: accIds.indexOf(c.acc) >= 0 ? c.acc : '',
+      exp: /^\d{2}\/\d{2}$/.test(c.exp) ? c.exp : '', cvv: S(c.cvv, 4).replace(/\D/g, ''), pin: S(c.pin, 8).replace(/\D/g, ''), acc: accIds.indexOf(c.acc) >= 0 ? c.acc : '',
       color: CARD_COLORS.indexOf(c.color) >= 0 ? c.color : CARD_COLORS[0], note: S(c.note, 300) });
+  });
+  A(d.loyalty).forEach(c => {
+    const number = S(c && c.number, 120).trim();
+    if (!number) return;
+    out.loyalty.push({ id: ID(c.id), name: S(c.name, 40).trim() || 'Бонусная карта', number, format: CODE_FORMATS[c.format] ? c.format : 'auto',
+      color: CARD_COLORS.indexOf(c.color) >= 0 ? c.color : CARD_COLORS[1], note: S(c.note, 300) });
   });
   if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
@@ -230,7 +266,7 @@ function migrateV1(old) {
   Object.keys(old.limits || {}).forEach(n => { find(n, 'expense').limit = old.limits[n]; });
   d.tx = (old.tx || []).map(t => {
     const type = t.type === 'income' ? 'income' : 'expense';
-    return { id: t.id, date: t.date, type, amount: t.amount, acc: d.accounts[0].id, cat: find(t.cat, type).id, note: t.note, tags: [], receipts: [] };
+    return { id: t.id, date: t.date, type, amount: t.amount, acc: d.accounts[0].id, cat: find(t.cat, type).id, title: '', note: t.note, tags: [], receipts: [] };
   });
   return d;
 }

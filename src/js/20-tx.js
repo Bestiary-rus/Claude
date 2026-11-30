@@ -1,7 +1,7 @@
 /* ---------- форма операции (и запланированной операции) ---------- */
 function blankOp() {
   const a = activeAccounts();
-  return { type: 'expense', amountStr: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
+  return { type: 'expense', amountStr: '', title: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
 }
 /** opts: {mode:'tx'|'plan', rec — редактируемая запись, preset — начальные значения} */
 function openTxForm(opts) {
@@ -15,7 +15,7 @@ function openTxForm(opts) {
     const d = loadDraft();
     if (d) {
       restored = true;
-      ['type', 'amountStr', 'acc', 'toAcc', 'cat', 'date', 'note'].forEach(k => { if (typeof d[k] === 'string') f[k] = d[k]; });
+      ['type', 'amountStr', 'title', 'acc', 'toAcc', 'cat', 'date', 'note'].forEach(k => { if (typeof d[k] === 'string') f[k] = d[k]; });
       f.tags = (d.tags || []).filter(tagById); f.receipts = (d.receipts || []).filter(x => typeof x === 'string');
       if (!accById(f.acc)) f.acc = blankOp().acc;
       if (['expense', 'income', 'transfer'].indexOf(f.type) < 0) f.type = 'expense';
@@ -36,6 +36,8 @@ function openTxForm(opts) {
       const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + state.settings.currency, value: f.amountStr, 'aria-label': 'Сумма',
         oninput: () => { f.amountStr = amount.value; changed(); } });
       body.appendChild(el('label', { class: 'f' }, amount));
+      const title = el('input', { maxLength: 60, placeholder: 'Например: Пятёрочка, такси домой, подарок маме', value: f.title, oninput: () => { f.title = title.value; changed(); } });
+      body.appendChild(field('Название (необязательно)', title));
 
       const accs = state.accounts.filter(a => !a.archived || a.id === f.acc || a.id === f.toAcc).map(a => [a.id, a.icon + ' ' + a.name]);
       const accSel = selectOf(accs, f.acc, v => { f.acc = v; changed(); });
@@ -51,6 +53,7 @@ function openTxForm(opts) {
           f.cat = c.id; changed();
           [].forEach.call(grid.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on');
         } }, el('span', null, c.icon), c.name)));
+        grid.appendChild(el('button', { type: 'button', class: 'newcat', onclick: () => openCatForm(null, f.type, c => { f.cat = c.id; changed(); draw(); }) }, el('span', null, '＋'), 'Своя'));
         body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Категория'), grid));
       }
 
@@ -113,7 +116,7 @@ function openTxForm(opts) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) { toast('Укажите дату'); return; }
       if (f.type === 'transfer' && (!accById(f.toAcc) || f.toAcc === f.acc)) { toast('Для перевода нужны два разных счёта'); return; }
       const r = { id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
-        cat: f.type === 'transfer' ? '' : f.cat, note: f.note.trim(), tags: f.tags.slice() };
+        cat: f.type === 'transfer' ? '' : f.cat, title: f.title.trim(), note: f.note.trim(), tags: f.tags.slice() };
       if (isPlan) {
         r.repeat = f.repeat; r.anchor = +f.date.slice(8, 10);
         state.plans = rec ? state.plans.map(x => x.id === r.id ? r : x) : state.plans.concat(r);
@@ -145,12 +148,14 @@ function opAmount(t) {
   return el('span', { class: 'num ' + cls }, (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount));
 }
 function opTitle(t) {
+  if (t.title) return t.title;
   if (t.type !== 'transfer') return catView(t).name;
   const a = accById(t.acc), b = accById(t.toAcc);
   return (a ? a.name : '?') + ' → ' + (b ? b.name : '?');
 }
 function txRow(t) {
   const acc = accById(t.acc), bits = [];
+  if (t.title) bits.push(t.type === 'transfer' ? (acc ? acc.name : '?') + ' → ' + ((accById(t.toAcc) || {}).name || '?') : catView(t).name);
   if (t.type !== 'transfer' && acc) bits.push(acc.icon + ' ' + acc.name);
   if (t.type === 'transfer') bits.push('Перевод');
   t.tags.forEach(id => { const g = tagById(id); if (g) bits.push(g.icon); });
@@ -167,7 +172,7 @@ const flt = { type: '', acc: '', tag: '', q: '' };
 screens.tx = view => {
   view.appendChild(header('Операции'));
   view.appendChild(monthNav());
-  const search = el('input', { type: 'search', placeholder: 'Поиск по описанию и категории', value: flt.q, oninput: () => { flt.q = search.value; drawList(); } });
+  const search = el('input', { type: 'search', placeholder: 'Поиск по названию, описанию, категории', value: flt.q, oninput: () => { flt.q = search.value; drawList(); } });
   const filters = el('div', { class: 'two', style: 'margin:8px 0' },
     selectOf([['', 'Все счета']].concat(state.accounts.map(a => [a.id, a.icon + ' ' + a.name])), flt.acc, v => { flt.acc = v; drawList(); }),
     selectOf([['', 'Все метки']].concat(state.tags.map(t => [t.id, t.icon + ' ' + t.name])), flt.tag, v => { flt.tag = v; drawList(); }));
@@ -182,7 +187,7 @@ screens.tx = view => {
       && (!flt.type || t.type === flt.type)
       && (!flt.acc || t.acc === flt.acc || t.toAcc === flt.acc)
       && (!flt.tag || t.tags.indexOf(flt.tag) >= 0)
-      && (!q || (opTitle(t) + ' ' + t.note).toLowerCase().indexOf(q) >= 0))
+      && (!q || (opTitle(t) + ' ' + catView(t).name + ' ' + t.note).toLowerCase().indexOf(q) >= 0))
       .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1));
     if (!rows.length) { box.appendChild(el('div', { class: 'empty' }, 'Здесь пока пусто. Нажмите ＋ внизу, чтобы добавить операцию.')); return; }
     let day = '';

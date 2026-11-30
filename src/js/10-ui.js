@@ -4,8 +4,12 @@ function applyTheme() {
   if (id === 'auto') id = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const t = THEMES[id] || THEMES.light, st = document.documentElement.style;
   Object.keys(t).forEach(k => {
-    if (k !== 'name' && k !== 'light') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
+    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
   });
+  st.setProperty('--hero', t.hero || t.accent);
+  st.setProperty('--hero-text', t.heroText || t.accentText);
+  st.setProperty('--bg-image', t.bgImage || 'none');
+  st.setProperty('--deco', '"' + (t.deco || '') + '"');
   (t.light ? SERIES_LIGHT : SERIES_DARK).forEach((c, i) => st.setProperty('--s' + (i + 1), c));
   try { if (bridge && bridge.setBars) bridge.setBars(t.bg, t.card, !!t.light); } catch (e) { /* старая оболочка */ }
 }
@@ -107,7 +111,7 @@ function go(name, reset) {
 }
 function back() {
   const v = document.querySelector('.viewer');
-  if (v) { v.remove(); return true; }
+  if (v) { if (v.__close) v.__close(); else v.remove(); return true; }
   if (sheets.length) { sheets[sheets.length - 1](); return true; }
   if (navStack.length > 1) { navStack.pop(); render(); return true; }
   return false;
