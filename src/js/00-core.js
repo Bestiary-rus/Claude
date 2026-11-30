@@ -1,5 +1,20 @@
 /* ---------- константы ---------- */
-const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft', ENC_KEY = 'my-budget-enc';
+const PROFILES_KEY = 'my-budget-profiles';
+/** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
+function loadProfiles() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROFILES_KEY) || 'null');
+    const list = (p && Array.isArray(p.list) ? p.list : []).filter(x => x && /^[a-z0-9]{0,12}$/.test(x.id))
+      .map(x => ({ id: x.id, name: String(x.name || 'Профиль').slice(0, 30), icon: String(x.icon || '👤').slice(0, 8), kid: !!x.kid }));
+    if (list.some(x => x.id === '')) return { cur: list.some(x => x.id === p.cur) ? p.cur : '', list };
+  } catch (e) { /* ниже */ }
+  return { cur: '', list: [{ id: '', name: 'Личный', icon: '👤', kid: false }] };
+}
+const profs = loadProfiles(), PID = profs.cur, SFX = PID ? ':' + PID : '';
+const curProfile = profs.list.find(x => x.id === PID);
+const saveProfiles = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profs)); } catch (e) { /* не страшно */ } };
+const keysOf = id => { const x = id ? ':' + id : ''; return { key: 'my-budget-v2' + x, enc: 'my-budget-enc' + x, draft: 'my-budget-draft' + x, db: 'my-budget-files' + x }; };
+const KEY = keysOf(PID).key, OLD_KEY = 'my-budget-v1', DRAFT_KEY = keysOf(PID).draft, ENC_KEY = keysOf(PID).enc, DB_NAME = keysOf(PID).db;
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -69,6 +84,7 @@ const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#0
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
+const HOME_SECTIONS = { accounts: 'Счета', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -129,10 +145,10 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
-      { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false },
-      { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false }
+      { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
+      { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
     ],
     cats: [
       c('Продукты', '🛒', 'expense'), c('Жильё и ЖКХ', '🏠', 'expense'), c('Транспорт', '🚌', 'expense'),
@@ -146,7 +162,8 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], worthLog: {},
+    ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
 
@@ -158,12 +175,18 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
   if (KOP[s.kop]) out.settings.kop = s.kop;
   if (s.currency) out.settings.currency = S(s.currency, 4).trim() || '₽';
+  if (s.rates && typeof s.rates === 'object') Object.keys(s.rates).slice(0, 40).forEach(k => { const v = Number(s.rates[k]); if (k.length <= 4 && v > 0 && isFinite(v)) out.settings.rates[k] = v; });
+  if (Array.isArray(s.home)) {
+    const seen = {}, list = [];
+    s.home.forEach(h => { if (h && HOME_SECTIONS[h.id] && !seen[h.id]) { seen[h.id] = 1; list.push({ id: h.id, on: h.on !== false }); } });
+    out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
+  }
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
@@ -172,7 +195,7 @@ function normalize(d) {
   A(d.accounts).forEach(a => {
     const name = S(a && a.name, 40).trim(); if (!name) return;
     const type = ACC_TYPES[a.type] ? a.type : 'other';
-    out.accounts.push({ id: ID(a.id), name, icon: S(a.icon, 8) || ACC_ICONS[type], type, initial: I(a.initial), archived: !!a.archived });
+    out.accounts.push({ id: ID(a.id), name, icon: S(a.icon, 8) || ACC_ICONS[type], type, initial: I(a.initial), archived: !!a.archived, cur: S(a.cur, 4).trim() === out.settings.currency ? '' : S(a.cur, 4).trim() });
   });
   if (!out.accounts.length) out.accounts = def.accounts;
   A(d.cats).forEach(c => {
@@ -197,6 +220,7 @@ function normalize(d) {
     if (type === 'transfer') {
       if (accIds.indexOf(t.toAcc) < 0 || t.toAcc === acc) return null;
       r.toAcc = t.toAcc;
+      if (I(t.toAmount) > 0) r.toAmount = I(t.toAmount);
     } else r.cat = S(t.cat, 40);
     return r;
   };
@@ -204,6 +228,12 @@ function normalize(d) {
     const r = op(t); if (!r) return;
     r.receipts = A(t.receipts).slice(0, 10).map(x => S(x, 40).replace(/[^\w-]/g, '')).filter(Boolean);
     out.tx.push(r);
+  });
+  A(d.trash).slice(-500).forEach(t => {
+    const r = op(t); if (!r || !D(t.deletedAt)) return;
+    r.receipts = A(t.receipts).slice(0, 10).map(x => S(x, 40).replace(/[^\w-]/g, '')).filter(Boolean);
+    r.deletedAt = t.deletedAt;
+    out.trash.push(r);
   });
   A(d.plans).forEach(p => {
     const r = op(p); if (!r) return;
@@ -230,7 +260,8 @@ function normalize(d) {
     const name = S(x && x.name, 60).trim(), amount = I(x && x.amount), next = D(x && x.next);
     if (!name || !(amount > 0) || !next) return;
     out.subs.push({ id: ID(x.id), name, icon: S(x.icon, 8) || '🔁', amount, period: SUB_PERIODS[x.period] ? x.period : 'month', next,
-      anchor: Math.min(31, Math.max(1, I(x.anchor) || +next.slice(8, 10))), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40) });
+      anchor: Math.min(31, Math.max(1, I(x.anchor) || +next.slice(8, 10))), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40),
+      prev: Math.max(0, I(x.prev)), changed: D(x.changed) });
   });
   A(d.cards).forEach(c => {
     const number = S(c && c.number, 40).replace(/\D/g, '').slice(0, 19);
@@ -245,6 +276,33 @@ function normalize(d) {
     out.loyalty.push({ id: ID(c.id), name: S(c.name, 40).trim() || 'Бонусная карта', number, format: CODE_FORMATS[c.format] ? c.format : 'auto',
       color: CARD_COLORS.indexOf(c.color) >= 0 ? c.color : CARD_COLORS[1], note: S(c.note, 300) });
   });
+  A(d.loans).forEach(x => {
+    const name = S(x && x.name, 60).trim(); if (!name) return;
+    out.loans.push({ id: ID(x.id), name, balance: Math.max(0, I(x.balance)), rate: Math.min(100000, Math.max(0, I(x.rate))), payment: Math.max(0, I(x.payment)),
+      next: D(x.next) || todayStr(), anchor: Math.min(31, Math.max(1, I(x.anchor) || 1)), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40),
+      pays: A(x.pays).slice(-600).map(o => ({ date: D(o && o.date) || todayStr(), amount: Math.max(0, I(o && o.amount)), interest: Math.max(0, I(o && o.interest)) })) });
+  });
+  A(d.deposits).forEach(x => {
+    const name = S(x && x.name, 60).trim(), amount = I(x && x.amount);
+    if (!name || !(amount > 0)) return;
+    out.deposits.push({ id: ID(x.id), name, amount, rate: Math.min(100000, Math.max(0, I(x.rate))), start: D(x.start) || todayStr(), end: D(x.end), cap: x.cap !== false });
+  });
+  A(d.assets).forEach(x => {
+    const name = S(x && x.name, 60).trim(); if (!name) return;
+    out.assets.push({ id: ID(x.id), name, icon: S(x.icon, 8) || '🏠', value: Math.max(0, I(x.value)) });
+  });
+  A(d.splits).forEach(x => {
+    const name = S(x && x.name, 60).trim(), people = A(x && x.people).map(n => S(n, 30).trim()).filter(Boolean).slice(0, 20);
+    if (!name || people.length < 2) return;
+    out.splits.push({ id: ID(x.id), name, people, items: A(x.items).map(i => ({ id: ID(i && i.id), title: S(i && i.title, 60), amount: I(i && i.amount), payer: I(i && i.payer),
+      who: A(i && i.who).map(I).filter(k => k >= 0 && k < people.length) })).filter(i => i.amount > 0 && i.payer >= 0 && i.payer < people.length && i.who.length) });
+  });
+  A(d.challenges).forEach(x => {
+    const name = S(x && x.name, 60).trim(), start = D(x && x.start);
+    if (!name || !start) return;
+    out.challenges.push({ id: ID(x.id), name, kind: x.kind === 'max' ? 'max' : 'no', cat: S(x.cat, 40), limit: Math.max(0, I(x.limit)), days: Math.min(366, Math.max(1, I(x.days))), start });
+  });
+  if (d.worthLog && typeof d.worthLog === 'object') Object.keys(d.worthLog).sort().slice(-120).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) out.worthLog[k] = I(d.worthLog[k]); });
   if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
   return out;
@@ -324,10 +382,16 @@ function balances() {
   state.tx.forEach(t => {
     if (t.type === 'income') b[t.acc] += t.amount;
     else if (t.type === 'expense') b[t.acc] -= t.amount;
-    else { b[t.acc] -= t.amount; b[t.toAcc] += t.amount; }
+    else { b[t.acc] -= t.amount; b[t.toAcc] += t.toAmount || t.amount; }
   });
   return b;
 }
+/* ---------- валюты: у счёта может быть своя валюта, итоги считаются в основной по курсу из настроек ---------- */
+const accCur = id => { const a = accById(id); return (a && a.cur) || state.settings.currency; };
+const rateOf = cur => (!cur || cur === state.settings.currency) ? 1 : (state.settings.rates[cur] || 1);
+const toBase = (amount, accId) => { const a = accById(accId); return a && a.cur ? Math.round(amount * rateOf(a.cur)) : amount; };
+/** Сумма операции в основной валюте — для всех итогов и графиков. */
+const bv = t => toBase(t.amount, t.acc);
 const goalSaved = g => g.ops.reduce((s, o) => s + o.amount, 0);
 const debtLeft = d => Math.max(0, d.amount - d.pays.reduce((s, o) => s + o.amount, 0));
 
@@ -345,8 +409,8 @@ function num(k) {
   if (st.kop === 'always' || (st.kop === 'auto' && c)) s += f.d + pad(c);
   return s;
 }
-function fmt(k) {
-  const cur = state.settings.currency, s = num(k);
+function fmt(k, c) {
+  const cur = c || state.settings.currency, s = num(k);
   return (k < 0 ? '−' : '') + (PREFIX_CUR.indexOf(cur) >= 0 ? cur + s : s + NBSP + cur);
 }
 /** Сумма для поля ввода: без разделителей тысяч, с выбранным знаком копеек. */
@@ -380,7 +444,7 @@ const files = {
   open() {
     return new Promise(res => {
       try {
-        const r = indexedDB.open('my-budget-files', 1);
+        const r = indexedDB.open(DB_NAME, 1);
         r.onupgradeneeded = () => r.result.createObjectStore('receipts');
         r.onsuccess = () => { files.db = r.result; res(); };
         r.onerror = () => res();
@@ -436,7 +500,7 @@ async function rput(id, data) {
 /** Удаляет фото, на которые больше никто не ссылается. */
 async function cleanReceipts() {
   const used = {};
-  state.tx.forEach(t => t.receipts.forEach(r => { used[r] = 1; }));
+  state.tx.concat(state.trash).forEach(t => t.receipts.forEach(r => { used[r] = 1; }));
   const d = loadDraft();
   if (d) (d.receipts || []).forEach(r => { used[r] = 1; });
   (await files.keys()).forEach(k => { if (!used[k]) files.del(k); });

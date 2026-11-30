@@ -3,12 +3,15 @@ package ru.mybudget.app;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
@@ -208,6 +211,22 @@ public class MainActivity extends Activity {
                     WindowManager.LayoutParams lp = getWindow().getAttributes();
                     lp.screenBrightness = on ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
                     getWindow().setAttributes(lp);
+                }
+            });
+        }
+
+        /** Печать текущего экрана; в окне печати можно выбрать «Сохранить как PDF». */
+        @JavascriptInterface
+        public void printPage() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                        pm.print("Мой бюджет", web.createPrintDocumentAdapter("Мой бюджет"), new PrintAttributes.Builder().build());
+                    } catch (Exception e) {
+                        toast("Печать на этом телефоне недоступна");
+                    }
                 }
             });
         }

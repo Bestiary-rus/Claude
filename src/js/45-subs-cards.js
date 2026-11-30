@@ -1,5 +1,5 @@
 /* ---------- подписки ---------- */
-const subMonthly = s => Math.round(s.amount * SUB_PER_MONTH[s.period]);
+const subMonthly = s => toBase(Math.round(s.amount * SUB_PER_MONTH[s.period]), s.acc);
 function subsSummary() {
   const list = state.subs.slice().sort((a, b) => a.next < b.next ? -1 : 1);
   return { list, monthly: list.reduce((s, x) => s + subMonthly(x), 0), nearest: list[0] || null };
@@ -25,7 +25,8 @@ function openSubForm(s) {
       if (!name.value.trim()) { toast('Назовите подписку'); return; }
       if (!a) { toast('Введите сумму больше нуля'); return; }
       if (!next.value) { toast('Укажите дату следующей оплаты'); return; }
-      const r = { name: name.value.trim(), icon: f.icon, amount: a, period: f.period, next: next.value, anchor: +next.value.slice(8, 10), acc: f.acc, cat: f.cat };
+      if (s && a !== s.amount) { f.prev = s.amount; f.changed = todayStr(); }
+      const r = { prev: f.prev || 0, changed: f.changed || '', name: name.value.trim(), icon: f.icon, amount: a, period: f.period, next: next.value, anchor: +next.value.slice(8, 10), acc: f.acc, cat: f.cat };
       if (s) Object.assign(s, r); else state.subs.push(Object.assign({ id: uid() }, r));
       close(); commit();
     } },
@@ -56,7 +57,7 @@ screens.subs = view => {
     c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, s.icon),
       el('button', { class: 't ghost', style: 'padding:0;text-align:left;color:inherit', onclick: () => openSubForm(s) },
         el('b', null, s.name), el('small', { class: late ? 'exp' : '' }, SUB_PERIODS[s.period] + ' · ' + subWhen(s))),
-      el('span', { class: 'a num' }, fmt(s.amount), s.period !== 'month' ? el('small', null, '≈ ' + fmt(subMonthly(s)) + '/мес') : null),
+      el('span', { class: 'a num' }, fmt(s.amount, accCur(s.acc)), s.period !== 'month' ? el('small', null, '≈ ' + fmt(subMonthly(s)) + '/мес') : null),
       el('button', { class: 'small' + (late ? ' primary' : ''), title: 'Оплачено', onclick: () => paySub(s) }, '✓')));
   });
   view.appendChild(c);

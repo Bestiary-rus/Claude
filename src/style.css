@@ -173,3 +173,23 @@ td.num,th.num{text-align:right}
 .codeprev .code{max-width:300px;margin:0 auto}
 .codeprev .code.qr{max-width:150px}
 .codeprev small{display:block;padding:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.kv:last-of-type{border-bottom:0}
+.kv span{color:var(--muted)}
+.kv b{text-align:right}
+.dline{display:flex;gap:8px;padding:5px 0}
+.dline span{flex:none;width:22px;text-align:center}
+.kidbtn{font-size:18px;font-weight:700;padding:18px 8px;border-radius:16px}
+.kidbtn.inc{background:var(--inc-soft);border-color:var(--inc);color:var(--inc)}
+.kidbtn.exp{background:var(--exp-soft);border-color:var(--exp);color:var(--exp)}
+.report h1{font-size:20px;margin-bottom:2px}
+.report h2{margin:16px 0 6px}
+.report p{margin:0}
+.seg{flex-wrap:wrap}
+@media print{
+  :root{--bg:#fff!important;--card:#fff!important;--text:#000!important;--muted:#444!important;--line:#bbb!important;--inc:#000!important;--exp:#000!important;--bg-image:none!important}
+  #nav,.head,.noprint,#toast,#sheets{display:none!important}
+  #view{max-width:none;padding:0}
+  .card{border:0;padding:0}
+  body{font-size:12px}
+}

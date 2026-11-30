@@ -1,12 +1,19 @@
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
   view.appendChild(header('Ещё'));
-  const items = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['subs', '🔁', 'Подписки', 'Что списывается регулярно'],
-    ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
-    ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем'], ['ach', '🏆', 'Достижения', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
+  const all = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
+    ['whatif', '🧮', 'Что будет, если…', 'Калькулятор целей, подписок, экономии, кредита'],
+    ['subs', '🔁', 'Подписки', 'Что списывается регулярно'], ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
+    ['loans', '🏦', 'Кредиты и вклады', 'График платежей, переплата, проценты'], ['worth', '🏛️', 'Капитал', 'Счета, вклады, имущество минус долги'],
+    ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем'], ['splits', '🍕', 'Раздел счёта', 'Кто кому должен после поездки или ужина'],
+    ['ach', '🏆', 'Достижения и челленджи', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
     ['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
-    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'],
-    ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль и шифрование, копии']];
+    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['report', '🖨️', 'Отчёт за месяц', 'Напечатать или сохранить в PDF'],
+    ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней'],
+    ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
+    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии']];
+  const kidOnly = ['goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
+  const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
     el('span', { class: 't' }, el('b', null, i[2]), el('small', null, i[3])), el('span', { class: 'muted' }, '›'))));
@@ -15,7 +22,7 @@ screens.more = view => {
 
 /* ---------- счета ---------- */
 function openAccountForm(a) {
-  const f = a ? clone(a) : { name: '', icon: ACC_ICONS.card, type: 'card', initial: 0, archived: false };
+  const f = a ? clone(a) : { name: '', icon: ACC_ICONS.card, type: 'card', initial: 0, archived: false, cur: '' };
   let iconTouched = !!a;
   openSheet(a ? 'Изменить счёт' : 'Новый счёт', (body, close) => {
     const name = el('input', { maxLength: 40, placeholder: 'Например: Сбер, Тинькофф, Заначка', value: f.name });
@@ -27,14 +34,15 @@ function openAccountForm(a) {
       const init = initial.value.trim() ? parseAmount(initial.value, true) : 0;
       if (!name.value.trim()) { toast('Назовите счёт'); return; }
       if (init === null) { toast('Не получилось разобрать начальный остаток'); return; }
-      const r = { name: name.value.trim(), icon: f.icon, type: f.type, initial: init, archived: arch.checked };
+      const r = { name: name.value.trim(), icon: f.icon, type: f.type, initial: init, archived: arch.checked, cur: f.cur };
       if (a) Object.assign(a, r); else state.accounts.push(Object.assign({ id: uid() }, r));
       if (!activeAccounts().length) { (a || state.accounts[0]).archived = false; toast('Хотя бы один счёт должен быть открыт'); }
       close(); commit();
     } },
     field('Тип', selectOf(Object.keys(ACC_TYPES).map(k => [k, ACC_ICONS[k] + ' ' + ACC_TYPES[k]]), f.type, v => { f.type = v; if (!iconTouched) { f.icon = ACC_ICONS[v]; icon.textContent = f.icon; } })),
     el('div', { class: 'row' }, icon, el('div', { class: 'grow' }, field('Название', name))),
-    field('Сколько на счёте сейчас' + (a ? ' было в начале' : '') + ', ' + state.settings.currency, initial),
+    field('Валюта счёта', selectOf([['', state.settings.currency + ' — основная']].concat(CURRENCIES.filter(c => c !== state.settings.currency).map(c => [c, c])), f.cur, v => { f.cur = v; })),
+    field('Сколько на счёте сейчас' + (a ? ' было в начале' : ''), initial),
     el('p', { class: 'muted', style: 'font-size:13px;margin-top:-6px' }, 'Для кредитки с долгом введите число с минусом, например -15000.'),
     a ? el('label', { class: 'row', style: 'margin-bottom:12px' }, arch, 'Скрыть счёт (закрыт или не используется)') : null,
     el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
@@ -51,7 +59,7 @@ screens.accounts = view => {
   const bal = balances(), c = el('div', { class: 'card' });
   state.accounts.forEach(a => c.appendChild(el('button', { class: 'item', onclick: () => openAccountForm(a) }, el('span', { class: 'ic' }, a.icon),
     el('span', { class: 't' }, el('b', null, a.name), el('small', null, ACC_TYPES[a.type] + (a.archived ? ' · скрыт' : ''))),
-    el('span', { class: 'a num' + (bal[a.id] < 0 ? ' exp' : '') }, fmt(bal[a.id])))));
+    el('span', { class: 'a num' + (bal[a.id] < 0 ? ' exp' : '') }, fmt(bal[a.id], a.cur)))));
   view.appendChild(c);
   view.appendChild(el('button', { style: 'width:100%', onclick: () => {
     if (activeAccounts().length < 2) { toast('Для перевода нужно хотя бы два счёта'); return; }

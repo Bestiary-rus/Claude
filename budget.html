@@ -180,6 +180,26 @@ td.num,th.num{text-align:right}
 .codeprev .code{max-width:300px;margin:0 auto}
 .codeprev .code.qr{max-width:150px}
 .codeprev small{display:block;padding:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.kv:last-of-type{border-bottom:0}
+.kv span{color:var(--muted)}
+.kv b{text-align:right}
+.dline{display:flex;gap:8px;padding:5px 0}
+.dline span{flex:none;width:22px;text-align:center}
+.kidbtn{font-size:18px;font-weight:700;padding:18px 8px;border-radius:16px}
+.kidbtn.inc{background:var(--inc-soft);border-color:var(--inc);color:var(--inc)}
+.kidbtn.exp{background:var(--exp-soft);border-color:var(--exp);color:var(--exp)}
+.report h1{font-size:20px;margin-bottom:2px}
+.report h2{margin:16px 0 6px}
+.report p{margin:0}
+.seg{flex-wrap:wrap}
+@media print{
+  :root{--bg:#fff!important;--card:#fff!important;--text:#000!important;--muted:#444!important;--line:#bbb!important;--inc:#000!important;--exp:#000!important;--bg-image:none!important}
+  #nav,.head,.noprint,#toast,#sheets{display:none!important}
+  #view{max-width:none;padding:0}
+  .card{border:0;padding:0}
+  body{font-size:12px}
+}
 
 </style>
 </head>
@@ -2505,7 +2525,22 @@ var qrcode = function() {
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const KEY = 'my-budget-v2', OLD_KEY = 'my-budget-v1', DRAFT_KEY = 'my-budget-draft', ENC_KEY = 'my-budget-enc';
+const PROFILES_KEY = 'my-budget-profiles';
+/** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
+function loadProfiles() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROFILES_KEY) || 'null');
+    const list = (p && Array.isArray(p.list) ? p.list : []).filter(x => x && /^[a-z0-9]{0,12}$/.test(x.id))
+      .map(x => ({ id: x.id, name: String(x.name || 'Профиль').slice(0, 30), icon: String(x.icon || '👤').slice(0, 8), kid: !!x.kid }));
+    if (list.some(x => x.id === '')) return { cur: list.some(x => x.id === p.cur) ? p.cur : '', list };
+  } catch (e) { /* ниже */ }
+  return { cur: '', list: [{ id: '', name: 'Личный', icon: '👤', kid: false }] };
+}
+const profs = loadProfiles(), PID = profs.cur, SFX = PID ? ':' + PID : '';
+const curProfile = profs.list.find(x => x.id === PID);
+const saveProfiles = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profs)); } catch (e) { /* не страшно */ } };
+const keysOf = id => { const x = id ? ':' + id : ''; return { key: 'my-budget-v2' + x, enc: 'my-budget-enc' + x, draft: 'my-budget-draft' + x, db: 'my-budget-files' + x }; };
+const KEY = keysOf(PID).key, OLD_KEY = 'my-budget-v1', DRAFT_KEY = keysOf(PID).draft, ENC_KEY = keysOf(PID).enc, DB_NAME = keysOf(PID).db;
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -2575,6 +2610,7 @@ const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#0
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
+const HOME_SECTIONS = { accounts: 'Счета', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -2635,10 +2671,10 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
-      { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false },
-      { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false }
+      { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
+      { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
     ],
     cats: [
       c('Продукты', '🛒', 'expense'), c('Жильё и ЖКХ', '🏠', 'expense'), c('Транспорт', '🚌', 'expense'),
@@ -2652,7 +2688,8 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], worthLog: {},
+    ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
 
@@ -2664,12 +2701,18 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
   if (KOP[s.kop]) out.settings.kop = s.kop;
   if (s.currency) out.settings.currency = S(s.currency, 4).trim() || '₽';
+  if (s.rates && typeof s.rates === 'object') Object.keys(s.rates).slice(0, 40).forEach(k => { const v = Number(s.rates[k]); if (k.length <= 4 && v > 0 && isFinite(v)) out.settings.rates[k] = v; });
+  if (Array.isArray(s.home)) {
+    const seen = {}, list = [];
+    s.home.forEach(h => { if (h && HOME_SECTIONS[h.id] && !seen[h.id]) { seen[h.id] = 1; list.push({ id: h.id, on: h.on !== false }); } });
+    out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
+  }
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
@@ -2678,7 +2721,7 @@ function normalize(d) {
   A(d.accounts).forEach(a => {
     const name = S(a && a.name, 40).trim(); if (!name) return;
     const type = ACC_TYPES[a.type] ? a.type : 'other';
-    out.accounts.push({ id: ID(a.id), name, icon: S(a.icon, 8) || ACC_ICONS[type], type, initial: I(a.initial), archived: !!a.archived });
+    out.accounts.push({ id: ID(a.id), name, icon: S(a.icon, 8) || ACC_ICONS[type], type, initial: I(a.initial), archived: !!a.archived, cur: S(a.cur, 4).trim() === out.settings.currency ? '' : S(a.cur, 4).trim() });
   });
   if (!out.accounts.length) out.accounts = def.accounts;
   A(d.cats).forEach(c => {
@@ -2703,6 +2746,7 @@ function normalize(d) {
     if (type === 'transfer') {
       if (accIds.indexOf(t.toAcc) < 0 || t.toAcc === acc) return null;
       r.toAcc = t.toAcc;
+      if (I(t.toAmount) > 0) r.toAmount = I(t.toAmount);
     } else r.cat = S(t.cat, 40);
     return r;
   };
@@ -2710,6 +2754,12 @@ function normalize(d) {
     const r = op(t); if (!r) return;
     r.receipts = A(t.receipts).slice(0, 10).map(x => S(x, 40).replace(/[^\w-]/g, '')).filter(Boolean);
     out.tx.push(r);
+  });
+  A(d.trash).slice(-500).forEach(t => {
+    const r = op(t); if (!r || !D(t.deletedAt)) return;
+    r.receipts = A(t.receipts).slice(0, 10).map(x => S(x, 40).replace(/[^\w-]/g, '')).filter(Boolean);
+    r.deletedAt = t.deletedAt;
+    out.trash.push(r);
   });
   A(d.plans).forEach(p => {
     const r = op(p); if (!r) return;
@@ -2736,7 +2786,8 @@ function normalize(d) {
     const name = S(x && x.name, 60).trim(), amount = I(x && x.amount), next = D(x && x.next);
     if (!name || !(amount > 0) || !next) return;
     out.subs.push({ id: ID(x.id), name, icon: S(x.icon, 8) || '🔁', amount, period: SUB_PERIODS[x.period] ? x.period : 'month', next,
-      anchor: Math.min(31, Math.max(1, I(x.anchor) || +next.slice(8, 10))), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40) });
+      anchor: Math.min(31, Math.max(1, I(x.anchor) || +next.slice(8, 10))), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40),
+      prev: Math.max(0, I(x.prev)), changed: D(x.changed) });
   });
   A(d.cards).forEach(c => {
     const number = S(c && c.number, 40).replace(/\D/g, '').slice(0, 19);
@@ -2751,6 +2802,33 @@ function normalize(d) {
     out.loyalty.push({ id: ID(c.id), name: S(c.name, 40).trim() || 'Бонусная карта', number, format: CODE_FORMATS[c.format] ? c.format : 'auto',
       color: CARD_COLORS.indexOf(c.color) >= 0 ? c.color : CARD_COLORS[1], note: S(c.note, 300) });
   });
+  A(d.loans).forEach(x => {
+    const name = S(x && x.name, 60).trim(); if (!name) return;
+    out.loans.push({ id: ID(x.id), name, balance: Math.max(0, I(x.balance)), rate: Math.min(100000, Math.max(0, I(x.rate))), payment: Math.max(0, I(x.payment)),
+      next: D(x.next) || todayStr(), anchor: Math.min(31, Math.max(1, I(x.anchor) || 1)), acc: accIds.indexOf(x.acc) >= 0 ? x.acc : accIds[0], cat: S(x.cat, 40),
+      pays: A(x.pays).slice(-600).map(o => ({ date: D(o && o.date) || todayStr(), amount: Math.max(0, I(o && o.amount)), interest: Math.max(0, I(o && o.interest)) })) });
+  });
+  A(d.deposits).forEach(x => {
+    const name = S(x && x.name, 60).trim(), amount = I(x && x.amount);
+    if (!name || !(amount > 0)) return;
+    out.deposits.push({ id: ID(x.id), name, amount, rate: Math.min(100000, Math.max(0, I(x.rate))), start: D(x.start) || todayStr(), end: D(x.end), cap: x.cap !== false });
+  });
+  A(d.assets).forEach(x => {
+    const name = S(x && x.name, 60).trim(); if (!name) return;
+    out.assets.push({ id: ID(x.id), name, icon: S(x.icon, 8) || '🏠', value: Math.max(0, I(x.value)) });
+  });
+  A(d.splits).forEach(x => {
+    const name = S(x && x.name, 60).trim(), people = A(x && x.people).map(n => S(n, 30).trim()).filter(Boolean).slice(0, 20);
+    if (!name || people.length < 2) return;
+    out.splits.push({ id: ID(x.id), name, people, items: A(x.items).map(i => ({ id: ID(i && i.id), title: S(i && i.title, 60), amount: I(i && i.amount), payer: I(i && i.payer),
+      who: A(i && i.who).map(I).filter(k => k >= 0 && k < people.length) })).filter(i => i.amount > 0 && i.payer >= 0 && i.payer < people.length && i.who.length) });
+  });
+  A(d.challenges).forEach(x => {
+    const name = S(x && x.name, 60).trim(), start = D(x && x.start);
+    if (!name || !start) return;
+    out.challenges.push({ id: ID(x.id), name, kind: x.kind === 'max' ? 'max' : 'no', cat: S(x.cat, 40), limit: Math.max(0, I(x.limit)), days: Math.min(366, Math.max(1, I(x.days))), start });
+  });
+  if (d.worthLog && typeof d.worthLog === 'object') Object.keys(d.worthLog).sort().slice(-120).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) out.worthLog[k] = I(d.worthLog[k]); });
   if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
   return out;
@@ -2830,10 +2908,16 @@ function balances() {
   state.tx.forEach(t => {
     if (t.type === 'income') b[t.acc] += t.amount;
     else if (t.type === 'expense') b[t.acc] -= t.amount;
-    else { b[t.acc] -= t.amount; b[t.toAcc] += t.amount; }
+    else { b[t.acc] -= t.amount; b[t.toAcc] += t.toAmount || t.amount; }
   });
   return b;
 }
+/* ---------- валюты: у счёта может быть своя валюта, итоги считаются в основной по курсу из настроек ---------- */
+const accCur = id => { const a = accById(id); return (a && a.cur) || state.settings.currency; };
+const rateOf = cur => (!cur || cur === state.settings.currency) ? 1 : (state.settings.rates[cur] || 1);
+const toBase = (amount, accId) => { const a = accById(accId); return a && a.cur ? Math.round(amount * rateOf(a.cur)) : amount; };
+/** Сумма операции в основной валюте — для всех итогов и графиков. */
+const bv = t => toBase(t.amount, t.acc);
 const goalSaved = g => g.ops.reduce((s, o) => s + o.amount, 0);
 const debtLeft = d => Math.max(0, d.amount - d.pays.reduce((s, o) => s + o.amount, 0));
 
@@ -2851,8 +2935,8 @@ function num(k) {
   if (st.kop === 'always' || (st.kop === 'auto' && c)) s += f.d + pad(c);
   return s;
 }
-function fmt(k) {
-  const cur = state.settings.currency, s = num(k);
+function fmt(k, c) {
+  const cur = c || state.settings.currency, s = num(k);
   return (k < 0 ? '−' : '') + (PREFIX_CUR.indexOf(cur) >= 0 ? cur + s : s + NBSP + cur);
 }
 /** Сумма для поля ввода: без разделителей тысяч, с выбранным знаком копеек. */
@@ -2886,7 +2970,7 @@ const files = {
   open() {
     return new Promise(res => {
       try {
-        const r = indexedDB.open('my-budget-files', 1);
+        const r = indexedDB.open(DB_NAME, 1);
         r.onupgradeneeded = () => r.result.createObjectStore('receipts');
         r.onsuccess = () => { files.db = r.result; res(); };
         r.onerror = () => res();
@@ -2942,7 +3026,7 @@ async function rput(id, data) {
 /** Удаляет фото, на которые больше никто не ссылается. */
 async function cleanReceipts() {
   const used = {};
-  state.tx.forEach(t => t.receipts.forEach(r => { used[r] = 1; }));
+  state.tx.concat(state.trash).forEach(t => t.receipts.forEach(r => { used[r] = 1; }));
   const d = loadDraft();
   if (d) (d.receipts || []).forEach(r => { used[r] = 1; });
   (await files.keys()).forEach(k => { if (!used[k]) files.del(k); });
@@ -3246,7 +3330,7 @@ function render() {
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
 }
-function commit() { checkAch(); save(); render(); }
+function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
     navStack.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Назад', onclick: back }, '←') : null,
@@ -3283,7 +3367,7 @@ function download(name, text, mime) {
 /* ---------- форма операции (и запланированной операции) ---------- */
 function blankOp() {
   const a = activeAccounts();
-  return { type: 'expense', amountStr: '', title: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
+  return { type: 'expense', amountStr: '', toAmountStr: '', title: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
 }
 /** opts: {mode:'tx'|'plan', rec — редактируемая запись, preset — начальные значения} */
 function openTxForm(opts) {
@@ -3291,7 +3375,7 @@ function openTxForm(opts) {
   const mode = opts.mode || 'tx', rec = opts.rec, isPlan = mode === 'plan';
   const useDraft = !isPlan && !rec && !opts.preset;
   let f = blankOp(), restored = false;
-  if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount) });
+  if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount), toAmountStr: rec.toAmount ? toInput(rec.toAmount) : '' });
   else if (opts.preset) Object.assign(f, opts.preset);
   else if (useDraft) {
     const d = loadDraft();
@@ -3315,17 +3399,21 @@ function openTxForm(opts) {
       body.appendChild(seg([{ value: 'expense', label: 'Расход', cls: 'e' }, { value: 'income', label: 'Доход', cls: 'i' }, { value: 'transfer', label: 'Перевод' }],
         f.type, v => { f.type = v; f.cat = ''; changed(); draw(); }));
 
-      const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + state.settings.currency, value: f.amountStr, 'aria-label': 'Сумма',
+      const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + accCur(f.acc), value: f.amountStr, 'aria-label': 'Сумма',
         oninput: () => { f.amountStr = amount.value; changed(); } });
       body.appendChild(el('label', { class: 'f' }, amount));
       const title = el('input', { maxLength: 60, placeholder: 'Например: Пятёрочка, такси домой, подарок маме', value: f.title, oninput: () => { f.title = title.value; changed(); } });
       body.appendChild(field('Название (необязательно)', title));
 
       const accs = state.accounts.filter(a => !a.archived || a.id === f.acc || a.id === f.toAcc).map(a => [a.id, a.icon + ' ' + a.name]);
-      const accSel = selectOf(accs, f.acc, v => { f.acc = v; changed(); });
+      const accSel = selectOf(accs, f.acc, v => { f.acc = v; changed(); draw(); });
       if (f.type === 'transfer') {
         if (!accById(f.toAcc) || f.toAcc === f.acc) { const o = accs.find(a => a[0] !== f.acc); f.toAcc = o ? o[0] : ''; }
-        body.appendChild(el('div', { class: 'two' }, field('Со счёта', accSel), field('На счёт', selectOf(accs, f.toAcc, v => { f.toAcc = v; changed(); }))));
+        body.appendChild(el('div', { class: 'two' }, field('Со счёта', accSel), field('На счёт', selectOf(accs, f.toAcc, v => { f.toAcc = v; changed(); draw(); }))));
+        if (accCur(f.acc) !== accCur(f.toAcc)) {
+          const ta = el('input', { inputMode: 'decimal', placeholder: '0 ' + accCur(f.toAcc), value: f.toAmountStr, oninput: () => { f.toAmountStr = ta.value; } });
+          body.appendChild(field('Сколько зачислится, ' + accCur(f.toAcc) + ' (счета в разных валютах)', ta));
+        }
       } else {
         body.appendChild(field(f.type === 'income' ? 'На счёт' : 'Со счёта', accSel));
         const cats = state.cats.filter(c => c.type === f.type);
@@ -3397,7 +3485,9 @@ function openTxForm(opts) {
       if (!amount) { toast('Введите сумму больше нуля'); return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) { toast('Укажите дату'); return; }
       if (f.type === 'transfer' && (!accById(f.toAcc) || f.toAcc === f.acc)) { toast('Для перевода нужны два разных счёта'); return; }
-      const r = { id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
+      let toAmount = 0;
+      if (f.type === 'transfer' && accCur(f.acc) !== accCur(f.toAcc)) { toAmount = parseAmount(f.toAmountStr); if (!toAmount) { toast('Укажите, сколько зачислится на второй счёт'); return; } }
+      const r = { toAmount, id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
         cat: f.type === 'transfer' ? '' : f.cat, title: f.title.trim(), note: f.note.trim(), tags: f.tags.slice() };
       if (isPlan) {
         r.repeat = f.repeat; r.anchor = +f.date.slice(8, 10);
@@ -3416,8 +3506,9 @@ function openTxForm(opts) {
     function remove() {
       if (!confirm(isPlan ? 'Удалить запланированную операцию?' : 'Удалить эту операцию?')) return;
       if (isPlan) state.plans = state.plans.filter(x => x.id !== rec.id);
-      else { state.tx = state.tx.filter(x => x.id !== rec.id); original.forEach(x => files.del(x)); }
+      else { state.tx = state.tx.filter(x => x.id !== rec.id); state.trash.push(Object.assign({}, rec, { deletedAt: todayStr() })); }
       close(); commit();
+      if (!isPlan) toast('Операция в корзине — её можно вернуть в «Ещё → Корзина»');
     }
     draw();
     if (!rec && !restored) setTimeout(() => { const a = body.querySelector('.amount'); if (a) a.focus(); }, 50);
@@ -3427,7 +3518,7 @@ function openTxForm(opts) {
 /* ---------- строка операции ---------- */
 function opAmount(t) {
   const cls = t.type === 'income' ? 'inc' : t.type === 'expense' ? 'exp' : '';
-  return el('span', { class: 'num ' + cls }, (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount));
+  return el('span', { class: 'num ' + cls }, (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount, accCur(t.acc)));
 }
 function opTitle(t) {
   if (t.title) return t.title;
@@ -3476,7 +3567,7 @@ screens.tx = view => {
     rows.forEach(t => {
       if (t.date !== day) {
         day = t.date;
-        const sum = rows.filter(x => x.date === day).reduce((s, x) => s + (x.type === 'income' ? x.amount : x.type === 'expense' ? -x.amount : 0), 0);
+        const sum = rows.filter(x => x.date === day).reduce((s, x) => s + (x.type === 'income' ? bv(x) : x.type === 'expense' ? -bv(x) : 0), 0);
         box.appendChild(el('div', { class: 'day' }, el('span', null, dayLabel(day)), el('span', { class: 'num' }, sum ? (sum > 0 ? '+' : '') + fmt(sum) : '')));
       }
       box.appendChild(txRow(t));
@@ -3492,104 +3583,147 @@ function duePlans(days) {
   return state.plans.filter(p => p.date <= lim).sort((a, b) => a.date < b.date ? -1 : 1);
 }
 function monthTx() { return state.tx.filter(t => t.date.slice(0, 7) === cur); }
-const sumType = (list, type) => list.reduce((s, t) => t.type === type ? s + t.amount : s, 0);
+const sumType = (list, type) => list.reduce((s, t) => t.type === type ? s + bv(t) : s, 0);
+const totalNow = bal => activeAccounts().reduce((s, a) => s + toBase(bal[a.id], a.id), 0);
+const openTxWith = f => { Object.assign(flt, { acc: '', tag: '', type: '', q: '' }, f); go('tx', true); };
 
-screens.home = view => {
-  const lock = state.settings.lock;
-  view.appendChild(header('Мой бюджет', lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null));
-  if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию в «Ещё → Настройки».'));
-
-  const bal = balances(), mtx = monthTx();
-  const total = activeAccounts().reduce((s, a) => s + bal[a.id], 0);
-  view.appendChild(el('div', { class: 'card hero' },
-    el('div', { class: 'l' }, 'Всего на счетах'), el('div', { class: 'big num' }, fmt(total)),
-    el('div', { class: 'sub' },
-      el('div', null, el('span', { class: 'l' }, 'Доходы за месяц'), el('b', { class: 'num' }, '+' + fmt(sumType(mtx, 'income')))),
-      el('div', null, el('span', { class: 'l' }, 'Расходы за месяц'), el('b', { class: 'num' }, '−' + fmt(sumType(mtx, 'expense')))))));
-
-  view.appendChild(el('div', { class: 'hscroll' },
-    activeAccounts().map(a => el('button', { class: 'acc', onclick: () => { flt.acc = a.id; flt.type = ''; flt.tag = ''; flt.q = ''; go('tx', true); } },
-      el('div', { class: 'i' }, a.icon), el('div', { class: 'n' }, a.name),
-      el('div', { class: 'v num' + (bal[a.id] < 0 ? ' exp' : '') }, fmt(bal[a.id])))),
-    el('button', { class: 'acc add', 'aria-label': 'Добавить счёт', onclick: () => openAccountForm() }, '＋')));
-
+/** Блоки главного экрана; порядок и видимость настраиваются. */
+const homeBlocks = {
+  accounts(view, c) {
+    view.appendChild(el('div', { class: 'hscroll' },
+      activeAccounts().map(a => el('button', { class: 'acc', onclick: () => openTxWith({ acc: a.id }) },
+        el('div', { class: 'i' }, a.icon), el('div', { class: 'n' }, a.name),
+        el('div', { class: 'v num' + (c.bal[a.id] < 0 ? ' exp' : '') }, fmt(c.bal[a.id], a.cur)))),
+      el('button', { class: 'acc add', 'aria-label': 'Добавить счёт', onclick: () => openAccountForm() }, '＋')));
+  },
+  due(view) {
+    const due = duePlans(7).map(p => planRow(p)).concat(state.loans.filter(l => l.balance > 0 && l.next <= addDays(todayStr(), 7)).map(l => loanDueRow(l)));
+    if (!due.length) return;
+    const card = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Ближайшие платежи'),
+      el('button', { class: 'small ghost', onclick: () => go('plans', true) }, 'Все')));
+    due.slice(0, 5).forEach(r => card.appendChild(r));
+    view.appendChild(card);
+  },
+  subs(view) {
+    const sm = subsSummary();
+    if (sm.list.length) view.appendChild(el('button', { class: 'card subcard', onclick: () => go('subs') },
+      el('div', { class: 'cardhead' }, el('h2', null, '🔁 Подписки'), el('b', { class: 'num' }, fmt(sm.monthly) + ' в месяц')),
+      el('div', { class: 'muted' }, 'Сервисов: ' + sm.list.length + ' · ближайшая оплата: '),
+      el('div', null, sm.nearest.icon + ' ' + sm.nearest.name + ' — ' + fmt(sm.nearest.amount, accCur(sm.nearest.acc)) + ', ' + subWhen(sm.nearest))));
+  },
+  digest(view) {
+    const lines = digest();
+    if (!lines.length) return;
+    const card = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '🗞️ Сводка'),
+      el('button', { class: 'small ghost', onclick: () => go('stats') }, 'Аналитика')));
+    lines.slice(0, 4).forEach(l => card.appendChild(el('div', { class: 'dline' }, el('span', null, l.icon), el('div', null, l.text))));
+    view.appendChild(card);
+  },
+  month(view, c) {
+    view.appendChild(monthNav());
+    const card = el('div', { class: 'card' });
+    card.appendChild(seg([{ value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }], homeType, v => { homeType = v; render(); }));
+    const by = {};
+    c.mtx.forEach(t => { if (t.type === homeType) by[t.cat] = (by[t.cat] || 0) + bv(t); });
+    if (homeType === 'expense') state.cats.forEach(x => { if (x.type === 'expense' && x.limit && !(x.id in by)) by[x.id] = 0; });
+    const ids = Object.keys(by).sort((a, b) => by[b] - by[a]);
+    const totalType = ids.reduce((s, id) => s + by[id], 0), max = Math.max.apply(null, ids.map(id => by[id]).concat(1));
+    if (!ids.length) card.appendChild(el('div', { class: 'empty' }, homeType === 'expense' ? 'Расходов в этом месяце пока нет' : 'Доходов в этом месяце пока нет'));
+    ids.forEach(id => {
+      const x = catById(id) || { icon: '❔', name: 'Без категории', limit: 0 }, v = by[id], lim = homeType === 'expense' ? x.limit : 0;
+      const share = lim ? v / lim : v / max;
+      let right = fmt(v) + (lim ? ' из ' + fmt(lim) : (totalType ? ' · ' + Math.round(v / totalType * 100) + '%' : ''));
+      if (lim && v > lim) right += ' · перерасход ' + fmt(v - lim);
+      card.appendChild(el('div', { class: 'bar' },
+        el('div', { class: 'top' }, el('span', null, x.icon + ' ' + x.name), el('span', { class: 'num' }, right)),
+        el('div', { class: 'track' }, el('div', { class: 'fill' + (lim ? (share > 1 ? ' over' : share >= 0.85 ? ' near' : '') : (homeType === 'income' ? ' good' : '')),
+          style: 'width:' + Math.min(100, Math.max(share * 100, v ? 2 : 0)) + '%' }))));
+    });
+    view.appendChild(card);
+  },
+  tags(view, c) {
+    const byTag = {};
+    c.mtx.forEach(t => { if (t.type === 'expense') t.tags.forEach(id => { byTag[id] = byTag[id] || { sum: 0, n: 0 }; byTag[id].sum += bv(t); byTag[id].n++; }); });
+    const tagIds = Object.keys(byTag).filter(tagById).sort((a, b) => byTag[b].sum - byTag[a].sum);
+    if (!tagIds.length) return;
+    const card = el('div', { class: 'card' }, el('h2', null, 'Расходы по меткам'));
+    tagIds.forEach(id => { const g = tagById(id); card.appendChild(el('button', { class: 'item', onclick: () => openTxWith({ tag: id }) },
+      el('span', { class: 'ic' }, g.icon), el('span', { class: 't' }, el('b', null, g.name), el('small', null, 'Операций: ' + byTag[id].n)),
+      el('span', { class: 'a num exp' }, fmt(byTag[id].sum)))); });
+    view.appendChild(card);
+  },
+  tiles(view) {
+    const owe = state.debts.filter(d => d.dir === 'owe').reduce((s, d) => s + debtLeft(d), 0) + state.loans.reduce((s, l) => s + l.balance, 0);
+    const lent = state.debts.filter(d => d.dir === 'lent').reduce((s, d) => s + debtLeft(d), 0);
+    const saved = state.goals.reduce((s, g) => s + goalSaved(g), 0), sm = subsSummary();
+    const tile = (to, icon, name, sub) => el('button', { class: 'tile', onclick: () => go(to) }, el('div', { class: 'i' }, icon), el('b', null, name), el('small', null, sub));
+    view.appendChild(el('div', { class: 'tiles' },
+      tile('stats', '📊', 'Аналитика', 'Графики и прогноз'),
+      tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
+      tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
+      tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
+      tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
+      tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
+      tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),
+      tile('ach', '🏆', 'Достижения', Object.keys(state.ach).length + ' из ' + ACH.length)));
+  },
+  recent(view) {
+    const recent = state.tx.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)).slice(0, 5);
+    if (!recent.length) { view.appendChild(el('div', { class: 'card empty' }, 'Нажмите ＋ внизу, чтобы записать первую трату или доход.')); return; }
+    const card = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Последние операции'),
+      el('button', { class: 'small ghost', onclick: () => openTxWith({}) }, 'Все')));
+    recent.forEach(t => card.appendChild(txRow(t)));
+    view.appendChild(card);
+  }
+};
+function draftBanner(view) {
   const draft = loadDraft();
   if (draft) view.appendChild(el('div', { class: 'banner' },
     el('div', { class: 'grow' }, el('b', null, '📝 Незавершённая операция'),
-      el('div', { class: 'muted' }, [draft.amountStr ? draft.amountStr + ' ' + state.settings.currency : '', (draft.note || '').split('\n')[0]].filter(Boolean).join(' · ') || 'Черновик с фото')),
+      el('div', { class: 'muted' }, [draft.amountStr ? draft.amountStr + ' ' + state.settings.currency : '', draft.title || (draft.note || '').split('\n')[0]].filter(Boolean).join(' · ') || 'Черновик с фото')),
     el('button', { class: 'small primary', onclick: () => openTxForm() }, 'Продолжить'),
     el('button', { class: 'small', onclick: () => { clearDraft(); cleanReceipts(); render(); } }, 'Удалить')));
+}
 
-  const due = duePlans(7);
-  if (due.length) {
-    const card = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Ближайшие платежи'),
-      el('button', { class: 'small ghost', onclick: () => go('plans', true) }, 'Все')));
-    due.slice(0, 4).forEach(p => card.appendChild(planRow(p)));
-    view.appendChild(card);
+screens.home = view => {
+  const lock = state.settings.lock, kid = curProfile.kid;
+  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой бюджет', [
+    profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
+    lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
+  if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию в «Ещё → Настройки».'));
+  const c = { bal: balances(), mtx: monthTx() };
+  view.appendChild(el('div', { class: 'card hero' },
+    el('div', { class: 'l' }, kid ? 'В моей копилке' : 'Всего на счетах'), el('div', { class: 'big num' }, fmt(totalNow(c.bal))),
+    el('div', { class: 'sub' },
+      el('div', null, el('span', { class: 'l' }, kid ? 'Получил за месяц' : 'Доходы за месяц'), el('b', { class: 'num' }, '+' + fmt(sumType(c.mtx, 'income')))),
+      el('div', null, el('span', { class: 'l' }, kid ? 'Потратил за месяц' : 'Расходы за месяц'), el('b', { class: 'num' }, '−' + fmt(sumType(c.mtx, 'expense')))))));
+  draftBanner(view);
+
+  if (kid) { // детский режим: только самое простое
+    view.appendChild(el('div', { class: 'two', style: 'margin-bottom:12px' },
+      el('button', { class: 'kidbtn inc', onclick: () => openTxForm({ preset: { type: 'income' } }) }, '＋ Получил'),
+      el('button', { class: 'kidbtn exp', onclick: () => openTxForm({ preset: { type: 'expense' } }) }, '− Потратил')));
+    const gc = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '🎯 Коплю на…'), el('button', { class: 'small ghost', onclick: () => go('goals') }, 'Открыть')));
+    if (!state.goals.length) gc.appendChild(el('div', { class: 'empty' }, 'Придумай, на что хочешь накопить!'));
+    state.goals.forEach(g => { const sv2 = goalSaved(g); gc.appendChild(el('div', { class: 'bar' }, el('div', { class: 'top' }, el('span', null, g.icon + ' ' + g.name), el('span', { class: 'num' }, fmt(sv2) + ' из ' + fmt(g.target))),
+      el('div', { class: 'track', style: 'height:12px' }, el('div', { class: 'fill good', style: 'width:' + Math.min(100, g.target ? sv2 / g.target * 100 : 0) + '%' })))); });
+    view.appendChild(gc);
+    view.appendChild(el('div', { class: 'tiles' },
+      el('button', { class: 'tile', onclick: () => go('ach') }, el('div', { class: 'i' }, '🏆'), el('b', null, 'Мои награды'), el('small', null, Object.keys(state.ach).length + ' из ' + ACH.length)),
+      el('button', { class: 'tile', onclick: () => go('goals') }, el('div', { class: 'i' }, '🐖'), el('b', null, 'Копилки'), el('small', null, 'Целей: ' + state.goals.length))));
+    homeBlocks.recent(view);
+    return;
   }
 
-  const sm = subsSummary();
-  if (sm.list.length) view.appendChild(el('button', { class: 'card subcard', onclick: () => go('subs') },
-    el('div', { class: 'cardhead' }, el('h2', null, '🔁 Подписки'), el('b', { class: 'num' }, fmt(sm.monthly) + ' в месяц')),
-    el('div', { class: 'muted' }, 'Сервисов: ' + sm.list.length + ' · ближайшая оплата: '),
-    el('div', null, sm.nearest.icon + ' ' + sm.nearest.name + ' — ' + fmt(sm.nearest.amount) + ', ' + subWhen(sm.nearest))));
-
-  view.appendChild(monthNav());
-  const card = el('div', { class: 'card' });
-  card.appendChild(seg([{ value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }], homeType, v => { homeType = v; render(); }));
-  const by = {};
-  mtx.forEach(t => { if (t.type === homeType) by[t.cat] = (by[t.cat] || 0) + t.amount; });
-  if (homeType === 'expense') state.cats.forEach(c => { if (c.type === 'expense' && c.limit && !(c.id in by)) by[c.id] = 0; });
-  const ids = Object.keys(by).sort((a, b) => by[b] - by[a]);
-  const totalType = ids.reduce((s, id) => s + by[id], 0), max = Math.max.apply(null, ids.map(id => by[id]).concat(1));
-  if (!ids.length) card.appendChild(el('div', { class: 'empty' }, homeType === 'expense' ? 'Расходов в этом месяце пока нет' : 'Доходов в этом месяце пока нет'));
-  ids.forEach(id => {
-    const c = catById(id) || { icon: '❔', name: 'Без категории', limit: 0 }, v = by[id], lim = homeType === 'expense' ? c.limit : 0;
-    const share = lim ? v / lim : v / max;
-    let right = fmt(v) + (lim ? ' из ' + fmt(lim) : (totalType ? ' · ' + Math.round(v / totalType * 100) + '%' : ''));
-    if (lim && v > lim) right += ' · перерасход ' + fmt(v - lim);
-    card.appendChild(el('div', { class: 'bar' },
-      el('div', { class: 'top' }, el('span', null, c.icon + ' ' + c.name), el('span', { class: 'num' }, right)),
-      el('div', { class: 'track' }, el('div', { class: 'fill' + (lim ? (share > 1 ? ' over' : share >= 0.85 ? ' near' : '') : (homeType === 'income' ? ' good' : '')),
-        style: 'width:' + Math.min(100, Math.max(share * 100, v ? 2 : 0)) + '%' }))));
-  });
-  view.appendChild(card);
-
-  const byTag = {};
-  mtx.forEach(t => { if (t.type === 'expense') t.tags.forEach(id => { byTag[id] = byTag[id] || { sum: 0, n: 0 }; byTag[id].sum += t.amount; byTag[id].n++; }); });
-  const tagIds = Object.keys(byTag).filter(tagById).sort((a, b) => byTag[b].sum - byTag[a].sum);
-  if (tagIds.length) {
-    const c = el('div', { class: 'card' }, el('h2', null, 'Расходы по меткам'));
-    tagIds.forEach(id => { const g = tagById(id); c.appendChild(el('button', { class: 'item', onclick: () => { flt.tag = id; flt.acc = ''; flt.type = ''; flt.q = ''; go('tx', true); } },
-      el('span', { class: 'ic' }, g.icon), el('span', { class: 't' }, el('b', null, g.name), el('small', null, 'Операций: ' + byTag[id].n)),
-      el('span', { class: 'a num exp' }, fmt(byTag[id].sum)))); });
-    view.appendChild(c);
-  }
-
-  const owe = state.debts.filter(d => d.dir === 'owe').reduce((s, d) => s + debtLeft(d), 0);
-  const lent = state.debts.filter(d => d.dir === 'lent').reduce((s, d) => s + debtLeft(d), 0);
-  const saved = state.goals.reduce((s, g) => s + goalSaved(g), 0);
-  const tile = (to, icon, name, sub) => el('button', { class: 'tile', onclick: () => go(to) }, el('div', { class: 'i' }, icon), el('b', null, name), el('small', null, sub));
-  view.appendChild(el('div', { class: 'tiles' },
-    tile('stats', '📊', 'Аналитика', 'Графики и отчёты'),
-    tile('goals', '🎯', 'Цели', state.goals.length ? 'Накоплено ' + fmt(saved) : 'На что копим?'),
-    tile('debts', '🤝', 'Долги', owe || lent ? 'Я должен ' + fmt(owe) + ' · мне ' + fmt(lent) : 'Долгов нет'),
-    tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
-    tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
-    tile('ach', '🏆', 'Достижения', Object.keys(state.ach).length + ' из ' + ACH.length)));
-
-  const recent = state.tx.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)).slice(0, 5);
-  if (recent.length) {
-    const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Последние операции'),
-      el('button', { class: 'small ghost', onclick: () => { flt.acc = flt.tag = flt.type = flt.q = ''; go('tx', true); } }, 'Все')));
-    recent.forEach(t => c.appendChild(txRow(t)));
-    view.appendChild(c);
-  } else view.appendChild(el('div', { class: 'card empty' }, 'Нажмите ＋ внизу, чтобы записать первую трату или доход.'));
+  const fc = forecast(30);
+  if (fc.warn.length) view.appendChild(el('button', { class: 'banner bad', style: 'width:100%;text-align:left', onclick: () => go('forecast') },
+    el('div', { class: 'grow' }, el('b', null, '⚠️ Денег может не хватить'), el('div', null, fc.warn[0]))));
+  state.settings.home.forEach(h => { if (h.on && homeBlocks[h.id]) homeBlocks[h.id](view, c); });
 };
 
 /* ---------- запланированные операции ---------- */
 function postPlan(p) {
-  const r = { id: uid(), date: p.date, type: p.type, amount: p.amount, acc: p.acc, toAcc: p.toAcc, cat: p.cat, title: p.title || '', note: p.note, tags: p.tags.slice(), receipts: [] };
+  const r = { id: uid(), date: p.date, type: p.type, amount: p.amount, acc: p.acc, toAcc: p.toAcc, toAmount: p.toAmount || 0, cat: p.cat, title: p.title || '', note: p.note, tags: p.tags.slice(), receipts: [] };
   state.tx.push(r);
   state.counters.posted++;
   advancePlan(p);
@@ -3620,7 +3754,7 @@ screens.plans = view => {
   const groups = [['Просрочено и сегодня', list.filter(p => p.date <= t)], ['В ближайшие 30 дней', list.filter(p => p.date > t && p.date <= lim)], ['Позже', list.filter(p => p.date > lim)]];
   groups.forEach(g => {
     if (!g[1].length) return;
-    const sum = g[1].reduce((s, p) => s + (p.type === 'income' ? p.amount : p.type === 'expense' ? -p.amount : 0), 0);
+    const sum = g[1].reduce((s, p) => s + (p.type === 'income' ? bv(p) : p.type === 'expense' ? -bv(p) : 0), 0);
     const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, g[0]), el('span', { class: 'num muted' }, sum ? (sum > 0 ? '+' : '') + fmt(sum) : '')));
     g[1].forEach(p => {
       c.appendChild(planRow(p));
@@ -3741,7 +3875,7 @@ screens.debts = view => {
 };
 
 /* ---------- подписки ---------- */
-const subMonthly = s => Math.round(s.amount * SUB_PER_MONTH[s.period]);
+const subMonthly = s => toBase(Math.round(s.amount * SUB_PER_MONTH[s.period]), s.acc);
 function subsSummary() {
   const list = state.subs.slice().sort((a, b) => a.next < b.next ? -1 : 1);
   return { list, monthly: list.reduce((s, x) => s + subMonthly(x), 0), nearest: list[0] || null };
@@ -3767,7 +3901,8 @@ function openSubForm(s) {
       if (!name.value.trim()) { toast('Назовите подписку'); return; }
       if (!a) { toast('Введите сумму больше нуля'); return; }
       if (!next.value) { toast('Укажите дату следующей оплаты'); return; }
-      const r = { name: name.value.trim(), icon: f.icon, amount: a, period: f.period, next: next.value, anchor: +next.value.slice(8, 10), acc: f.acc, cat: f.cat };
+      if (s && a !== s.amount) { f.prev = s.amount; f.changed = todayStr(); }
+      const r = { prev: f.prev || 0, changed: f.changed || '', name: name.value.trim(), icon: f.icon, amount: a, period: f.period, next: next.value, anchor: +next.value.slice(8, 10), acc: f.acc, cat: f.cat };
       if (s) Object.assign(s, r); else state.subs.push(Object.assign({ id: uid() }, r));
       close(); commit();
     } },
@@ -3798,7 +3933,7 @@ screens.subs = view => {
     c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, s.icon),
       el('button', { class: 't ghost', style: 'padding:0;text-align:left;color:inherit', onclick: () => openSubForm(s) },
         el('b', null, s.name), el('small', { class: late ? 'exp' : '' }, SUB_PERIODS[s.period] + ' · ' + subWhen(s))),
-      el('span', { class: 'a num' }, fmt(s.amount), s.period !== 'month' ? el('small', null, '≈ ' + fmt(subMonthly(s)) + '/мес') : null),
+      el('span', { class: 'a num' }, fmt(s.amount, accCur(s.acc)), s.period !== 'month' ? el('small', null, '≈ ' + fmt(subMonthly(s)) + '/мес') : null),
       el('button', { class: 'small' + (late ? ' primary' : ''), title: 'Оплачено', onclick: () => paySub(s) }, '✓')));
   });
   view.appendChild(c);
@@ -4007,12 +4142,19 @@ screens.cards = view => {
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
   view.appendChild(header('Ещё'));
-  const items = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['subs', '🔁', 'Подписки', 'Что списывается регулярно'],
-    ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
-    ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем'], ['ach', '🏆', 'Достижения', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
+  const all = [['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
+    ['whatif', '🧮', 'Что будет, если…', 'Калькулятор целей, подписок, экономии, кредита'],
+    ['subs', '🔁', 'Подписки', 'Что списывается регулярно'], ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
+    ['loans', '🏦', 'Кредиты и вклады', 'График платежей, переплата, проценты'], ['worth', '🏛️', 'Капитал', 'Счета, вклады, имущество минус долги'],
+    ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем'], ['splits', '🍕', 'Раздел счёта', 'Кто кому должен после поездки или ужина'],
+    ['ach', '🏆', 'Достижения и челленджи', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
     ['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
-    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'],
-    ['settings', '⚙️', 'Настройки', 'Темы, формат сумм, пароль и шифрование, копии']];
+    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['report', '🖨️', 'Отчёт за месяц', 'Напечатать или сохранить в PDF'],
+    ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней'],
+    ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
+    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии']];
+  const kidOnly = ['goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
+  const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
     el('span', { class: 't' }, el('b', null, i[2]), el('small', null, i[3])), el('span', { class: 'muted' }, '›'))));
@@ -4021,7 +4163,7 @@ screens.more = view => {
 
 /* ---------- счета ---------- */
 function openAccountForm(a) {
-  const f = a ? clone(a) : { name: '', icon: ACC_ICONS.card, type: 'card', initial: 0, archived: false };
+  const f = a ? clone(a) : { name: '', icon: ACC_ICONS.card, type: 'card', initial: 0, archived: false, cur: '' };
   let iconTouched = !!a;
   openSheet(a ? 'Изменить счёт' : 'Новый счёт', (body, close) => {
     const name = el('input', { maxLength: 40, placeholder: 'Например: Сбер, Тинькофф, Заначка', value: f.name });
@@ -4033,14 +4175,15 @@ function openAccountForm(a) {
       const init = initial.value.trim() ? parseAmount(initial.value, true) : 0;
       if (!name.value.trim()) { toast('Назовите счёт'); return; }
       if (init === null) { toast('Не получилось разобрать начальный остаток'); return; }
-      const r = { name: name.value.trim(), icon: f.icon, type: f.type, initial: init, archived: arch.checked };
+      const r = { name: name.value.trim(), icon: f.icon, type: f.type, initial: init, archived: arch.checked, cur: f.cur };
       if (a) Object.assign(a, r); else state.accounts.push(Object.assign({ id: uid() }, r));
       if (!activeAccounts().length) { (a || state.accounts[0]).archived = false; toast('Хотя бы один счёт должен быть открыт'); }
       close(); commit();
     } },
     field('Тип', selectOf(Object.keys(ACC_TYPES).map(k => [k, ACC_ICONS[k] + ' ' + ACC_TYPES[k]]), f.type, v => { f.type = v; if (!iconTouched) { f.icon = ACC_ICONS[v]; icon.textContent = f.icon; } })),
     el('div', { class: 'row' }, icon, el('div', { class: 'grow' }, field('Название', name))),
-    field('Сколько на счёте сейчас' + (a ? ' было в начале' : '') + ', ' + state.settings.currency, initial),
+    field('Валюта счёта', selectOf([['', state.settings.currency + ' — основная']].concat(CURRENCIES.filter(c => c !== state.settings.currency).map(c => [c, c])), f.cur, v => { f.cur = v; })),
+    field('Сколько на счёте сейчас' + (a ? ' было в начале' : ''), initial),
     el('p', { class: 'muted', style: 'font-size:13px;margin-top:-6px' }, 'Для кредитки с долгом введите число с минусом, например -15000.'),
     a ? el('label', { class: 'row', style: 'margin-bottom:12px' }, arch, 'Скрыть счёт (закрыт или не используется)') : null,
     el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
@@ -4057,7 +4200,7 @@ screens.accounts = view => {
   const bal = balances(), c = el('div', { class: 'card' });
   state.accounts.forEach(a => c.appendChild(el('button', { class: 'item', onclick: () => openAccountForm(a) }, el('span', { class: 'ic' }, a.icon),
     el('span', { class: 't' }, el('b', null, a.name), el('small', null, ACC_TYPES[a.type] + (a.archived ? ' · скрыт' : ''))),
-    el('span', { class: 'a num' + (bal[a.id] < 0 ? ' exp' : '') }, fmt(bal[a.id])))));
+    el('span', { class: 'a num' + (bal[a.id] < 0 ? ' exp' : '') }, fmt(bal[a.id], a.cur)))));
   view.appendChild(c);
   view.appendChild(el('button', { style: 'width:100%', onclick: () => {
     if (activeAccounts().length < 2) { toast('Для перевода нужно хотя бы два счёта'); return; }
@@ -4271,9 +4414,13 @@ screens.stats = view => {
     kpi('В среднем в день', passed ? fmt(Math.round(exp / passed)) : '—', '', 'расходы за прошедшие дни'),
     kpi('К прошлому месяцу', delta === null ? '—' : (delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '') + delta + '%', '', delta === null ? 'нет данных' : delta > 0 ? 'тратите больше' : delta < 0 ? 'тратите меньше' : 'без изменений')));
 
+  const dg = digest();
+  if (dg.length) view.appendChild(el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '🗞️ Сводка'), el('button', { class: 'small', onclick: () => go('forecast') }, '🔮 Прогноз')),
+    dg.map(l => el('div', { class: 'dline' }, el('span', null, l.icon), el('div', null, l.text)))));
+
   // структура по категориям
   const by = {};
-  mtx.forEach(t => { if (t.type === statType) by[t.cat] = (by[t.cat] || 0) + t.amount; });
+  mtx.forEach(t => { if (t.type === statType) by[t.cat] = (by[t.cat] || 0) + bv(t); });
   const total = Object.keys(by).reduce((s, k) => s + by[k], 0);
   const sorted = Object.keys(by).sort((a, b) => by[b] - by[a]);
   const top = sorted.slice(0, 7), order = state.cats.map(c => c.id);
@@ -4294,7 +4441,7 @@ screens.stats = view => {
   }));
 
   // темп трат: накопительно по дням, этот месяц и прошлый
-  const cum = (list, upto) => { const a = []; let s = 0; for (let d = 1; d <= days; d++) { list.forEach(t => { if (t.type === 'expense' && +t.date.slice(8, 10) === d) s += t.amount; }); a.push(d <= upto ? s : null); } return a; };
+  const cum = (list, upto) => { const a = []; let s = 0; for (let d = 1; d <= days; d++) { list.forEach(t => { if (t.type === 'expense' && +t.date.slice(8, 10) === d) s += bv(t); }); a.push(d <= upto ? s : null); } return a; };
   const cNow = cum(mtx, passed || days), cPrev = cum(ptx, days);
   const dl = []; for (let d = 1; d <= days; d++) dl.push(String(d));
   const sPace = [{ name: MONTHS[+cur.slice(5, 7) - 1], color: 'var(--s1)', values: cNow }, { name: MONTHS[+prev.slice(5, 7) - 1] + ' (прошлый)', color: 'var(--muted)', values: cPrev, dash: true }];
@@ -4307,14 +4454,14 @@ screens.stats = view => {
   const months = []; let m = cur;
   for (let i = 0; i < 12; i++) { months.unshift(m); m = prevMonth(m); }
   const mi = months.map(() => 0), me = months.map(() => 0);
-  let base = state.accounts.reduce((s, a) => s + a.initial, 0);
+  let base = state.accounts.reduce((s, a) => s + toBase(a.initial, a.id), 0);
   const worth = months.map(() => 0), deltaBy = {};
   state.tx.forEach(t => {
     const k = months.indexOf(t.date.slice(0, 7));
     if (t.type === 'transfer') return;
-    const v = t.type === 'income' ? t.amount : -t.amount;
+    const v = t.type === 'income' ? bv(t) : -bv(t);
     if (t.date.slice(0, 7) < months[0]) base += v;
-    else if (k >= 0) { deltaBy[k] = (deltaBy[k] || 0) + v; if (t.type === 'income') mi[k] += t.amount; else me[k] += t.amount; }
+    else if (k >= 0) { deltaBy[k] = (deltaBy[k] || 0) + v; if (t.type === 'income') mi[k] += bv(t); else me[k] += bv(t); }
   });
   months.forEach((x, i) => { base += deltaBy[i] || 0; worth[i] = base; });
   const ml = months.map(x => SHORT[+x.slice(5, 7) - 1]), full = i => MONTHS[+months[i].slice(5, 7) - 1] + ' ' + months[i].slice(0, 4);
@@ -4327,14 +4474,14 @@ screens.stats = view => {
 
   // дни недели
   const wd = [0, 0, 0, 0, 0, 0, 0], names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], fullWd = ['понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам', 'воскресеньям'];
-  mtx.forEach(t => { if (t.type === 'expense') wd[(parseDate(t.date).getDay() + 6) % 7] += t.amount; });
+  mtx.forEach(t => { if (t.type === 'expense') wd[(parseDate(t.date).getDay() + 6) % 7] += bv(t); });
   view.appendChild(chartCard('В какие дни недели тратите', 'Нажмите на столбик', say => [
     barChart({ title: 'Расходы по дням недели', labels: names, series: [{ name: 'Расходы', color: 'var(--s1)', values: wd }], say: i => say('По ' + fullWd[i] + ' за месяц: ' + fmt(wd[i]) + (exp ? ' — ' + Math.round(wd[i] / exp * 100) + '%' : '')) })]));
 
   // отчёт по категориям
   const pby = {}, rows = el('tbody');
-  ptx.forEach(t => { if (t.type === 'expense') pby[t.cat] = (pby[t.cat] || 0) + t.amount; });
-  const eby = {}; mtx.forEach(t => { if (t.type === 'expense') eby[t.cat] = (eby[t.cat] || 0) + t.amount; });
+  ptx.forEach(t => { if (t.type === 'expense') pby[t.cat] = (pby[t.cat] || 0) + bv(t); });
+  const eby = {}; mtx.forEach(t => { if (t.type === 'expense') eby[t.cat] = (eby[t.cat] || 0) + bv(t); });
   Object.keys(Object.assign({}, eby, pby)).sort((a, b) => (eby[b] || 0) - (eby[a] || 0)).forEach(id => {
     const c = catById(id) || { icon: '❔', name: 'Без категории' }, a = eby[id] || 0, b = pby[id] || 0, d = a - b;
     rows.appendChild(el('tr', null, el('td', null, c.icon + ' ' + c.name), el('td', { class: 'num' }, num(a)), el('td', { class: 'num muted' }, num(b)),
@@ -4345,7 +4492,7 @@ screens.stats = view => {
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Отчёт по расходам, ' + state.settings.currency),
     el('div', { style: 'overflow-x:auto' }, el('table', null, el('thead', null, el('tr', null, el('th', null, 'Категория'), el('th', { class: 'num' }, 'Этот месяц'), el('th', { class: 'num' }, 'Прошлый'), el('th', { class: 'num' }, 'Разница'))), rows))));
 
-  const biggest = mtx.filter(t => t.type === 'expense').sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const biggest = mtx.filter(t => t.type === 'expense').sort((a, b) => bv(b) - bv(a)).slice(0, 5);
   if (biggest.length) { const c = el('div', { class: 'card' }, el('h2', null, 'Самые крупные траты месяца')); biggest.forEach(t => c.appendChild(txRow(t))); view.appendChild(c); }
 };
 
@@ -4357,7 +4504,7 @@ function achStats() {
     dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++;
     if (t.type === 'transfer') return;
     const m = mon[t.date.slice(0, 7)] = mon[t.date.slice(0, 7)] || { inc: 0, exp: 0, by: {} };
-    if (t.type === 'income') m.inc += t.amount; else { m.exp += t.amount; m.by[t.cat] = (m.by[t.cat] || 0) + t.amount; }
+    if (t.type === 'income') m.inc += bv(t); else { m.exp += bv(t); m.by[t.cat] = (m.by[t.cat] || 0) + bv(t); }
   });
   let best = 0, run = 0, prev = '';
   Object.keys(dates).sort().forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
@@ -4378,7 +4525,9 @@ function achStats() {
   s.lock = state.settings.lock.enc ? 1 : 0;
   s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length;
   const bal = balances();
-  s.total = Math.floor(state.accounts.reduce((a, x) => a + bal[x.id], 0) / 100);
+  s.total = Math.floor(state.accounts.reduce((a, x) => a + toBase(bal[x.id], x.id), 0) / 100);
+  s.chalWon = state.challenges.filter(c => chalStatus(c).state === 'won').length;
+  s.loansPaid = state.loans.filter(l => l.balance === 0 && l.pays.length).length;
   Object.assign(s, state.counters);
   return s;
 }
@@ -4407,6 +4556,9 @@ const ACH = [
   ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
   ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
   ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['chal1', '💪', 'Сила воли', 'Выиграть челлендж', 'chalWon', 1],
+  ['chal5', '🥇', 'Чемпион', 'Выиграть 5 челленджей', 'chalWon', 5],
+  ['loan', '🎉', 'Свободен от кредита', 'Полностью погасить кредит', 'loansPaid', 1],
   ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
   ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000]
 ].map(a => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5] }));
@@ -4418,10 +4570,11 @@ function checkAch(silent) {
   return fresh.length > 0;
 }
 screens.ach = view => {
-  view.appendChild(header('Достижения'));
+  view.appendChild(header(curProfile.kid ? 'Мои награды' : 'Достижения'));
   const s = achStats(), got = ACH.filter(a => state.ach[a.id]).length;
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Открыто'), el('div', { class: 'big' }, got + ' из ' + ACH.length),
     el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--hero-text);width:' + got / ACH.length * 100 + '%' }))));
+  if (!curProfile.kid || state.challenges.length) view.appendChild(challengesCard());
   const grid = el('div', { class: 'achs' });
   ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => {
     const done = state.ach[a.id], v = Math.max(0, Math.min(a.goal, s[a.key] || 0));
@@ -4450,11 +4603,12 @@ window.__bioEnrolled = ok => {
 async function enterApp() {
   locked = false;
   await loadDraftStore();
+  const purged = purgeTrash();
   cleanReceipts();
   $('lock').hidden = true; $('lock').textContent = '';
   $('app').hidden = false;
   applyTheme();
-  if (checkAch(true)) save();
+  if (checkAch(true) || purged) save();
   render();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
@@ -4649,6 +4803,10 @@ screens.settings = view => {
     el('div', { class: 'muted' }, 'Пример: ', el('b', { class: 'num' }, fmt(123456789)), ' и ', el('b', { class: 'num' }, fmt(50000))),
     el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'При вводе суммы можно ставить и запятую, и точку — приложение поймёт.')));
 
+  view.appendChild(homeSettingsCard());
+  const rc = ratesCard();
+  if (rc) view.appendChild(rc);
+
   const sec = el('div', { class: 'card' }, el('h2', null, 'Пароль и шифрование'));
   if (!dek) {
     sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Поставьте пароль — и вся база будет зашифрована: без пароля её не прочитать, даже если достать файлы приложения.'));
@@ -4679,6 +4837,634 @@ screens.settings = view => {
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
       el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)')), file));
 };
+
+/* ---------- кредиты ---------- */
+const pct = r => String(r / 100).replace('.', NUMFMTS[state.settings.numFmt].d) + '%';
+const parsePct = s => { const v = Math.round(parseFloat(String(s).replace(',', '.')) * 100); return isFinite(v) && v >= 0 && v <= 100000 ? v : null; };
+/** График погашения: сколько месяцев осталось и сколько уйдёт на проценты. null — платёж не покрывает проценты. */
+function loanPlan(balance, rate, payment) {
+  const r = rate / 10000 / 12;
+  let months = 0, interest = 0;
+  while (balance > 0 && months < 1200) {
+    const i = Math.round(balance * r), p = payment - i;
+    if (p <= 0) return null;
+    balance -= Math.min(p, balance); interest += i; months++;
+  }
+  return balance > 0 ? null : { months, interest };
+}
+function annuity(balance, rate, months) {
+  const r = rate / 10000 / 12;
+  return Math.ceil(r ? balance * r / (1 - Math.pow(1 + r, -months)) : balance / months);
+}
+function addMonths(date, n, anchor) { let d = date; for (let i = 0; i < n; i++) d = nextDate(d, 'month', anchor); return d; }
+function payLoan(l, amount, date, early) {
+  const interest = early ? 0 : Math.min(amount, Math.round(l.balance * l.rate / 10000 / 12));
+  l.balance = Math.max(0, l.balance - (amount - interest));
+  l.pays.push({ date, amount, interest });
+  if (!early) l.next = nextDate(l.next, 'month', l.anchor);
+  const cat = catById(l.cat) ? l.cat : (state.cats.find(c => c.type === 'expense') || {}).id || '';
+  state.tx.push({ id: uid(), date, type: 'expense', amount, acc: accById(l.acc) ? l.acc : state.accounts[0].id, toAcc: '', cat,
+    title: (early ? 'Досрочно по кредиту: ' : 'Платёж по кредиту: ') + l.name, note: '', tags: [], receipts: [] });
+  commit(); toast(l.balance ? 'Платёж записан. Осталось ' + fmt(l.balance) : 'Кредит погашен 🎉');
+}
+function loanDueRow(l) {
+  return el('div', { class: 'item' }, el('span', { class: 'ic' }, '🏦'),
+    el('button', { class: 't ghost', style: 'padding:0;text-align:left;color:inherit', onclick: () => go('loans') },
+      el('b', null, 'Кредит: ' + l.name), el('small', { class: l.next < todayStr() ? 'exp' : '' }, dayLabel(l.next))),
+    el('span', { class: 'a num exp' }, '−' + fmt(Math.min(l.payment, l.balance + Math.round(l.balance * l.rate / 120000)))),
+    el('button', { class: 'small primary', title: 'Внести платёж', onclick: () => payLoan(l, Math.min(l.payment, l.balance + Math.round(l.balance * l.rate / 120000)), todayStr()) }, '✓'));
+}
+function openLoanForm(l) {
+  const exp = state.cats.filter(c => c.type === 'expense');
+  const f = l ? clone(l) : { name: '', balance: 0, rate: 0, payment: 0, next: todayStr(), acc: activeAccounts()[0].id, cat: exp[0].id };
+  openSheet(l ? 'Изменить кредит' : 'Новый кредит', (body, close) => {
+    const name = el('input', { maxLength: 60, placeholder: 'Например: ипотека, автокредит, рассрочка', value: f.name });
+    const bal = el('input', { inputMode: 'decimal', placeholder: '0', value: f.balance ? toInput(f.balance) : '' });
+    const rate = el('input', { inputMode: 'decimal', placeholder: 'Например: 16,5', value: f.rate ? String(f.rate / 100).replace('.', ',') : '' });
+    const pay = el('input', { inputMode: 'decimal', placeholder: '0', value: f.payment ? toInput(f.payment) : '' });
+    const term = el('input', { inputMode: 'numeric', placeholder: 'месяцев' });
+    const next = el('input', { type: 'date', value: f.next });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const b = parseAmount(bal.value), r = parsePct(rate.value || '0'), p = parseAmount(pay.value);
+      if (!name.value.trim()) { toast('Назовите кредит'); return; }
+      if (!b) { toast('Укажите, сколько осталось выплатить'); return; }
+      if (r === null) { toast('Ставка — число, например 16,5'); return; }
+      if (!p) { toast('Укажите ежемесячный платёж'); return; }
+      if (!loanPlan(b, r, p)) { toast('Такой платёж не покрывает даже проценты — проверьте цифры'); return; }
+      const v = { name: name.value.trim(), balance: b, rate: r, payment: p, next: next.value || todayStr(), anchor: +(next.value || todayStr()).slice(8, 10), acc: f.acc, cat: f.cat };
+      if (l) Object.assign(l, v); else state.loans.push(Object.assign({ id: uid(), pays: [] }, v));
+      close(); commit();
+    } },
+    field('Название', name),
+    el('div', { class: 'two' }, field('Осталось выплатить, ' + state.settings.currency, bal), field('Ставка, % годовых', rate)),
+    field('Ежемесячный платёж, ' + state.settings.currency, pay),
+    el('div', { class: 'row', style: 'margin:-6px 0 12px' }, el('div', { class: 'grow' }, term),
+      el('button', { type: 'button', class: 'small', onclick: () => {
+        const b = parseAmount(bal.value), r = parsePct(rate.value || '0'), n = parseInt(term.value, 10);
+        if (!b || r === null || !(n > 0)) { toast('Заполните остаток, ставку и срок в месяцах'); return; }
+        pay.value = toInput(annuity(b, r, n));
+      } }, 'Рассчитать платёж по сроку')),
+    field('Следующий платёж', next),
+    el('div', { class: 'two' }, field('С какого счёта', selectOf(activeAccounts().map(a => [a.id, a.icon + ' ' + a.name]), f.acc, v => { f.acc = v; })),
+      field('Категория', selectOf(exp.map(c => [c.id, c.icon + ' ' + c.name]), f.cat, v => { f.cat = v; }))),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      l ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить кредит «' + l.name + '»? Уже записанные платежи останутся в операциях.')) { state.loans = state.loans.filter(x => x.id !== l.id); close(); commit(); } } }, 'Удалить') : null)));
+  });
+}
+
+/* ---------- вклады ---------- */
+function depValue(d, date) {
+  const upto = d.end && d.end < date ? d.end : date, days = Math.max(0, daysBetween(d.start, upto)), r = d.rate / 10000;
+  return Math.round(d.cap ? d.amount * Math.pow(1 + r / 12, days / 30.4375) : d.amount * (1 + r * days / 365));
+}
+function openDepositForm(d) {
+  const f = d ? clone(d) : { name: '', amount: 0, rate: 0, start: todayStr(), end: '', cap: true };
+  openSheet(d ? 'Изменить вклад' : 'Новый вклад', (body, close) => {
+    const name = el('input', { maxLength: 60, placeholder: 'Например: вклад в Сбере, накопительный счёт', value: f.name });
+    const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
+    const rate = el('input', { inputMode: 'decimal', placeholder: 'Например: 18', value: f.rate ? String(f.rate / 100).replace('.', ',') : '' });
+    const start = el('input', { type: 'date', value: f.start }), end = el('input', { type: 'date', value: f.end });
+    const cap = el('input', { type: 'checkbox', checked: f.cap });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const a = parseAmount(amount.value), r = parsePct(rate.value || '0');
+      if (!name.value.trim()) { toast('Назовите вклад'); return; }
+      if (!a) { toast('Введите сумму вклада'); return; }
+      if (r === null) { toast('Ставка — число, например 18'); return; }
+      if (end.value && end.value <= (start.value || todayStr())) { toast('Дата окончания должна быть позже начала'); return; }
+      const v = { name: name.value.trim(), amount: a, rate: r, start: start.value || todayStr(), end: end.value, cap: cap.checked };
+      if (d) Object.assign(d, v); else state.deposits.push(Object.assign({ id: uid() }, v));
+      close(); commit();
+    } },
+    field('Название', name), el('div', { class: 'two' }, field('Сумма, ' + state.settings.currency, amount), field('Ставка, % годовых', rate)),
+    el('div', { class: 'two' }, field('Открыт', start), field('Закрывается (необязательно)', end)),
+    el('label', { class: 'row', style: 'margin-bottom:12px' }, cap, 'Проценты прибавляются к вкладу каждый месяц'),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      d ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить вклад «' + d.name + '»?')) { state.deposits = state.deposits.filter(x => x.id !== d.id); close(); commit(); } } }, 'Удалить') : null)));
+  });
+}
+screens.loans = view => {
+  view.appendChild(header('Кредиты и вклады'));
+  view.appendChild(el('div', { class: 'cardhead' }, el('h2', null, 'Кредиты'), el('button', { class: 'primary small', onclick: () => openLoanForm() }, '＋ Кредит')));
+  if (!state.loans.length) view.appendChild(el('div', { class: 'card empty' }, 'Добавьте кредит или ипотеку — увидите, когда он закончится, сколько уйдёт на проценты и что даст досрочное погашение.'));
+  state.loans.forEach(l => {
+    const plan = l.balance ? loanPlan(l.balance, l.rate, l.payment) : null, paid = l.pays.reduce((s, p) => s + p.amount, 0);
+    const extra = el('input', { inputMode: 'decimal', placeholder: 'например 5000', style: 'max-width:150px' }), out = el('div', { class: 'readout' });
+    const calc = () => {
+      const x = parseAmount(extra.value), p2 = x && loanPlan(l.balance, l.rate, l.payment + x);
+      out.textContent = p2 && plan ? 'Закроете на ' + (plan.months - p2.months) + ' мес. раньше и сэкономите на процентах ' + fmt(plan.interest - p2.interest) : '';
+    };
+    extra.addEventListener('input', calc);
+    view.appendChild(el('div', { class: 'card' },
+      el('div', { class: 'row' }, el('span', { class: 'ic' }, '🏦'), el('div', { class: 'grow' }, el('b', null, l.name), el('div', { class: 'muted', style: 'font-size:13px' }, pct(l.rate) + ' годовых · платёж ' + fmt(l.payment))),
+        el('button', { class: 'ghost', 'aria-label': 'Изменить кредит', onclick: () => openLoanForm(l) }, '✎')),
+      l.balance ? [
+        el('div', { class: 'kv' }, el('span', null, 'Осталось долга'), el('b', { class: 'num exp' }, fmt(l.balance))),
+        plan ? el('div', { class: 'kv' }, el('span', null, 'Платить ещё'), el('b', null, plan.months + ' мес. — до ' + MONTHS_GEN[+addMonths(l.next, plan.months - 1, l.anchor).slice(5, 7) - 1] + ' ' + addMonths(l.next, plan.months - 1, l.anchor).slice(0, 4))) : null,
+        plan ? el('div', { class: 'kv' }, el('span', null, 'Ещё уйдёт на проценты'), el('b', { class: 'num' }, fmt(plan.interest))) : el('p', { class: 'exp' }, 'Платёж не покрывает проценты — проверьте данные.'),
+        el('div', { class: 'kv' }, el('span', null, 'Следующий платёж'), el('b', { class: l.next < todayStr() ? 'exp' : '' }, dayLabel(l.next))),
+        paid ? el('div', { class: 'kv' }, el('span', null, 'Уже внесено'), el('b', { class: 'num' }, fmt(paid))) : null,
+        el('div', { class: 'row', style: 'margin-top:10px' },
+          el('button', { class: 'primary grow', onclick: () => payLoan(l, Math.min(l.payment, l.balance + Math.round(l.balance * l.rate / 120000)), todayStr()) }, 'Внести платёж'),
+          el('button', { class: 'grow', onclick: () => askAmount('Досрочно: ' + l.name, 'Погасить', (v, d) => payLoan(l, Math.min(v, l.balance), d, true), 'Вся сумма пойдёт в уменьшение долга. Осталось ' + fmt(l.balance)) }, 'Досрочно')),
+        el('div', { class: 'row', style: 'margin-top:10px' }, el('span', { class: 'muted grow', style: 'font-size:13px' }, 'А если платить в месяц больше на:'), extra), out
+      ] : el('p', { class: 'inc' }, '🎉 Кредит погашен. Всего внесено ' + fmt(paid))));
+  });
+  view.appendChild(el('div', { class: 'cardhead', style: 'margin-top:18px' }, el('h2', null, 'Вклады и накопления'), el('button', { class: 'primary small', onclick: () => openDepositForm() }, '＋ Вклад')));
+  if (!state.deposits.length) view.appendChild(el('div', { class: 'card empty' }, 'Добавьте вклад — посчитаю, сколько набежит процентов. Два вклада сразу видно, какой выгоднее.'));
+  const t = todayStr(), yearLater = addDays(t, 365);
+  state.deposits.slice().sort((a, b) => (depValue(b, b.end || yearLater) - b.amount) / b.amount - (depValue(a, a.end || yearLater) - a.amount) / a.amount).forEach((d, i) => {
+    const fin = d.end || yearLater, now = depValue(d, t), at = depValue(d, fin);
+    view.appendChild(el('div', { class: 'card' },
+      el('div', { class: 'row' }, el('span', { class: 'ic' }, '🐖'), el('div', { class: 'grow' }, el('b', null, d.name + (i === 0 && state.deposits.length > 1 ? ' · выгоднее всех' : '')),
+        el('div', { class: 'muted', style: 'font-size:13px' }, pct(d.rate) + ' годовых' + (d.cap ? ', с капитализацией' : '') + ' · с ' + fmtDate(d.start, true))),
+        el('button', { class: 'ghost', 'aria-label': 'Изменить вклад', onclick: () => openDepositForm(d) }, '✎')),
+      el('div', { class: 'kv' }, el('span', null, 'Вложено'), el('b', { class: 'num' }, fmt(d.amount))),
+      el('div', { class: 'kv' }, el('span', null, 'Сейчас с процентами'), el('b', { class: 'num' }, fmt(now))),
+      el('div', { class: 'kv' }, el('span', null, d.end ? 'К закрытию ' + fmtDate(d.end, true) : 'Через год'), el('b', { class: 'num inc' }, fmt(at) + ' (+' + fmt(at - d.amount) + ')'))));
+  });
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Расчёт приблизительный: банк может считать проценты чуть иначе. Вклады и кредиты учитываются в разделе «Капитал».'));
+};
+
+/* ---------- имущество и общий капитал ---------- */
+function netWorth() {
+  const bal = balances(), t = todayStr();
+  const parts = [
+    ['👛', 'Счета', state.accounts.reduce((s, a) => s + toBase(bal[a.id], a.id), 0)],
+    ['🐖', 'Вклады', state.deposits.reduce((s, d) => s + depValue(d, t), 0)],
+    ['🏠', 'Имущество', state.assets.reduce((s, a) => s + a.value, 0)],
+    ['🤝', 'Мне должны', state.debts.filter(d => d.dir === 'lent').reduce((s, d) => s + debtLeft(d), 0)],
+    ['💸', 'Я должен', -state.debts.filter(d => d.dir === 'owe').reduce((s, d) => s + debtLeft(d), 0)],
+    ['🏦', 'Кредиты', -state.loans.reduce((s, l) => s + l.balance, 0)]
+  ];
+  return { parts, total: parts.reduce((s, p) => s + p[2], 0) };
+}
+function logWorth() { state.worthLog[todayStr().slice(0, 7)] = netWorth().total; }
+function openAssetForm(a) {
+  const f = a ? clone(a) : { name: '', icon: '🏠', value: 0 };
+  openSheet(a ? 'Изменить' : 'Новое имущество', (body, close) => {
+    const name = el('input', { maxLength: 60, placeholder: 'Например: квартира, машина, акции, доллары дома', value: f.name });
+    const value = el('input', { inputMode: 'decimal', placeholder: '0', value: f.value ? toInput(f.value) : '' });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const v = parseAmount(value.value);
+      if (!name.value.trim()) { toast('Введите название'); return; }
+      if (!v) { toast('Укажите, сколько это примерно стоит'); return; }
+      if (a) Object.assign(a, { name: name.value.trim(), icon: f.icon, value: v }); else state.assets.push({ id: uid(), name: name.value.trim(), icon: f.icon, value: v });
+      close(); commit();
+    } }, el('div', { class: 'row' }, iconField(f.icon, v => { f.icon = v; }), el('div', { class: 'grow' }, field('Что это', name))),
+    field('Сколько стоит сейчас, ' + state.settings.currency, value),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      a ? el('button', { class: 'danger', type: 'button', onclick: () => { if (confirm('Удалить «' + a.name + '»?')) { state.assets = state.assets.filter(x => x.id !== a.id); close(); commit(); } } }, 'Удалить') : null)));
+  });
+}
+screens.worth = view => {
+  view.appendChild(header('Капитал'));
+  const nw = netWorth(), max = Math.max.apply(null, nw.parts.map(p => Math.abs(p[2])).concat(1));
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Всё, что у меня есть, минус долги'), el('div', { class: 'big num' }, fmt(nw.total))));
+  const c = el('div', { class: 'card' }, el('h2', null, 'Из чего складывается'));
+  nw.parts.forEach(p => { if (p[2]) c.appendChild(el('div', { class: 'bar' }, el('div', { class: 'top' }, el('span', null, p[0] + ' ' + p[1]), el('span', { class: 'num' }, fmt(p[2]))),
+    el('div', { class: 'track' }, el('div', { class: 'fill ' + (p[2] < 0 ? 'over' : 'good'), style: 'width:' + Math.abs(p[2]) / max * 100 + '%' })))); });
+  view.appendChild(c);
+  const keys = Object.keys(state.worthLog).sort().slice(-12);
+  if (keys.length > 1) view.appendChild(chartCard('Как менялся капитал', 'Нажмите на месяц', say => [
+    lineChart({ title: 'Капитал по месяцам', labels: keys.map(k => SHORT[+k.slice(5, 7) - 1]), series: [{ name: 'Капитал', color: 'var(--s1)', values: keys.map(k => state.worthLog[k]) }],
+      say: i => say(MONTHS[+keys[i].slice(5, 7) - 1] + ' ' + keys[i].slice(0, 4) + ': ' + fmt(state.worthLog[keys[i]])) })]));
+  else view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'График появится со следующего месяца: приложение запоминает капитал на конец каждого месяца.'));
+  const ac = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Имущество и вложения'), el('button', { class: 'small primary', onclick: () => openAssetForm() }, '＋ Добавить')));
+  if (!state.assets.length) ac.appendChild(el('div', { class: 'empty' }, 'Квартира, машина, акции, валюта дома — всё, что не лежит на счетах.'));
+  state.assets.forEach(a => ac.appendChild(el('button', { class: 'item', onclick: () => openAssetForm(a) }, el('span', { class: 'ic' }, a.icon),
+    el('span', { class: 't' }, el('b', null, a.name), el('small', null, 'Нажмите, чтобы обновить стоимость')), el('span', { class: 'a num' }, fmt(a.value)))));
+  view.appendChild(ac);
+  view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' }, el('button', { onclick: () => go('loans') }, '🏦 Кредиты и вклады'), el('button', { onclick: () => go('debts') }, '🤝 Долги'), el('button', { onclick: () => go('accounts') }, '👛 Счета')));
+};
+
+/* ---------- прогноз остатка ---------- */
+function forecast(days) {
+  const t0 = todayStr(), end = addDays(t0, days), ev = [];
+  const add = (date, acc, delta, label) => { if (date <= end && accById(acc)) ev.push({ date: date < t0 ? t0 : date, acc, delta, label }); };
+  const each = (start, step, fn) => { let d = start, n = 0; while (d <= end && n++ < 400) { fn(d); const nx = step(d); if (!nx || nx <= d) break; d = nx; } };
+  state.plans.forEach(p => each(p.date, d => p.repeat === 'none' ? null : nextDate(d, p.repeat, p.anchor), d => {
+    const label = opTitle(p);
+    if (p.type === 'income') add(d, p.acc, p.amount, label);
+    else if (p.type === 'expense') add(d, p.acc, -p.amount, label);
+    else { add(d, p.acc, -p.amount, label); add(d, p.toAcc, p.toAmount || p.amount, label); }
+  }));
+  state.subs.forEach(s => each(s.next, d => nextDate(d, s.period, s.anchor), d => add(d, s.acc, -s.amount, 'Подписка: ' + s.name)));
+  state.loans.forEach(l => {
+    let bal = l.balance;
+    each(l.next, d => bal > 0 ? nextDate(d, 'month', l.anchor) : null, d => {
+      if (bal <= 0) return;
+      const i = Math.round(bal * l.rate / 120000), pay = Math.min(l.payment, bal + i);
+      bal -= pay - i;
+      add(d, l.acc, -pay, 'Кредит: ' + l.name);
+    });
+  });
+  ev.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : b.delta - a.delta);
+  const bal = balances(), dates = [], total = [], warn = [], warned = {};
+  const okNow = {};
+  state.accounts.forEach(a => { okNow[a.id] = a.type !== 'credit' && !a.archived && bal[a.id] >= 0; });
+  let k = 0, min = null, minDate = t0;
+  for (let i = 0; i <= days; i++) {
+    const d = addDays(t0, i);
+    while (k < ev.length && ev[k].date === d) {
+      const e = ev[k++];
+      bal[e.acc] += e.delta;
+      if (okNow[e.acc] && bal[e.acc] < 0 && !warned[e.acc]) {
+        warned[e.acc] = 1;
+        const a = accById(e.acc);
+        warn.push('«' + a.name + '» уйдёт в минус ' + dayLabel(d).toLowerCase() + ' — после «' + e.label + '» не хватит ' + fmt(-bal[e.acc], a.cur));
+      }
+    }
+    const t = totalNow(bal);
+    dates.push(d); total.push(t);
+    if (min === null || t < min) { min = t; minDate = d; }
+  }
+  return { dates, total, min, minDate, warn, events: ev };
+}
+let fcDays = 90;
+screens.forecast = view => {
+  view.appendChild(header('Прогноз'));
+  view.appendChild(seg([30, 60, 90, 180].map(n => ({ value: n, label: n + ' дней' })), fcDays, v => { fcDays = v; render(); }));
+  const f = forecast(fcDays), last = f.total[f.total.length - 1];
+  if (!f.events.length) { view.appendChild(el('div', { class: 'card empty' }, 'Прогноз строится по запланированным операциям, подпискам и платежам по кредитам. Добавьте зарплату и регулярные платежи в «Планы» — и здесь появится график.')); return; }
+  f.warn.forEach(w => view.appendChild(el('div', { class: 'banner bad' }, '⚠️ ' + w)));
+  view.appendChild(el('div', { class: 'kpis' },
+    el('div', { class: 'card kpi' }, el('div', { class: 'muted' }, 'Сейчас'), el('b', { class: 'num' }, fmt(f.total[0]))),
+    el('div', { class: 'card kpi' }, el('div', { class: 'muted' }, 'Через ' + fcDays + ' дней'), el('b', { class: 'num' + (last < 0 ? ' exp' : '') }, fmt(last))),
+    el('div', { class: 'card kpi' }, el('div', { class: 'muted' }, 'Самая низкая точка'), el('b', { class: 'num' + (f.min < 0 ? ' exp' : '') }, fmt(f.min)), el('small', { class: 'muted' }, fmtDate(f.minDate))),
+    el('div', { class: 'card kpi' }, el('div', { class: 'muted' }, 'Изменение'), el('b', { class: 'num ' + (last < f.total[0] ? 'exp' : 'inc') }, (last >= f.total[0] ? '+' : '−') + num(last - f.total[0])))));
+  view.appendChild(chartCard('Сколько денег будет на счетах', 'Нажмите на день', say => [
+    lineChart({ title: 'Прогноз остатка', labels: f.dates.map(d => +d.slice(8, 10) + '.' + d.slice(5, 7)), step: Math.ceil(fcDays / 6), series: [{ name: 'Все счета', color: 'var(--s1)', values: f.total }],
+      say: i => say(fmtDate(f.dates[i]) + ': ' + fmt(f.total[i])) })]));
+  const c = el('div', { class: 'card' }, el('h2', null, 'Что учтено'));
+  f.events.slice(0, 40).forEach(e => { const a = accById(e.acc); c.appendChild(el('div', { class: 'item' }, el('span', { class: 't' }, el('b', null, e.label), el('small', null, dayLabel(e.date) + ' · ' + a.name)),
+    el('span', { class: 'a num ' + (e.delta < 0 ? 'exp' : 'inc') }, (e.delta < 0 ? '−' : '+') + fmt(Math.abs(e.delta), a.cur)))); });
+  if (f.events.length > 40) c.appendChild(el('div', { class: 'muted', style: 'padding-top:8px' }, 'и ещё ' + (f.events.length - 40)));
+  view.appendChild(c);
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Обычные повседневные траты в прогноз не входят — только то, что запланировано.'));
+};
+
+/* ---------- сводка и необычные траты ---------- */
+function digest() {
+  const t = todayStr(), out = [], exp = state.tx.filter(x => x.type === 'expense');
+  const between = (a, b) => exp.filter(x => x.date >= a && x.date <= b), sum = l => l.reduce((s, x) => s + bv(x), 0);
+  const w1 = between(addDays(t, -6), t), w0 = between(addDays(t, -13), addDays(t, -7)), s1 = sum(w1), s0 = sum(w0);
+  if (s1 || s0) {
+    const d = s0 ? Math.round((s1 - s0) / s0 * 100) : null;
+    out.push({ icon: d !== null && d > 10 ? '📈' : d !== null && d < -10 ? '📉' : '🧾', text: 'За 7 дней потрачено ' + fmt(s1) + (d === null ? '.' : d === 0 ? ' — столько же, сколько неделей раньше.' : ' — на ' + Math.abs(d) + '% ' + (d > 0 ? 'больше' : 'меньше') + ', чем неделей раньше.') });
+  }
+  // категория, которая выросла сильнее всего: этот месяц против тех же дней прошлого
+  const m = t.slice(0, 7), pm = prevMonth(m), day = t.slice(8), byM = {}, byP = {};
+  exp.forEach(x => { if (x.date.slice(0, 7) === m) byM[x.cat] = (byM[x.cat] || 0) + bv(x); else if (x.date.slice(0, 7) === pm && x.date.slice(8) <= day) byP[x.cat] = (byP[x.cat] || 0) + bv(x); });
+  let top = null;
+  Object.keys(byM).forEach(id => { const d = byM[id] - (byP[id] || 0); if (byP[id] && d > byP[id] * 0.2 && (!top || d > top.d)) top = { id, d }; });
+  if (top && catById(top.id)) out.push({ icon: catById(top.id).icon, text: '«' + catById(top.id).name + '»: уже ' + fmt(byM[top.id]) + ' — на ' + fmt(top.d) + ' больше, чем к этому дню месяц назад.' });
+  // необычно крупные траты за две недели
+  const since = addDays(t, -13);
+  exp.filter(x => x.date >= since).forEach(x => {
+    const prior = exp.filter(y => y.cat === x.cat && y.id !== x.id && y.date < x.date).map(bv).sort((a, b) => a - b);
+    if (prior.length < 4) return;
+    const med = prior[Math.floor(prior.length / 2)];
+    if (bv(x) > med * 2.5) out.push({ icon: '⚠️', text: 'Необычно крупная трата: «' + opTitle(x) + '» — ' + fmt(bv(x)) + ' (обычно в этой категории около ' + fmt(med) + ').' });
+  });
+  state.subs.forEach(s => { if (s.prev && s.amount > s.prev && s.changed && daysBetween(s.changed, t) <= 30) out.push({ icon: '🔺', text: 'Подписка «' + s.name + '» подорожала: было ' + fmt(s.prev, accCur(s.acc)) + ', стало ' + fmt(s.amount, accCur(s.acc)) + '.' }); });
+  const imp = state.tags.filter(g => /импульс/i.test(g.name)).map(g => g.id);
+  const impSum = sum(exp.filter(x => x.date.slice(0, 7) === m && x.tags.some(id => imp.indexOf(id) >= 0)));
+  if (impSum) out.push({ icon: '⚡', text: 'Импульсивные покупки в этом месяце: ' + fmt(impSum) + '.' });
+  if (state.tx.length >= 5) {
+    let free = 0;
+    for (let i = 0; i < 7; i++) if (!exp.some(x => x.date === addDays(t, -i))) free++;
+    if (free >= 2) out.push({ icon: '🌿', text: 'Дней без трат за неделю: ' + free + '.' });
+  }
+  return out;
+}
+
+/* ---------- калькулятор «что будет, если…» ---------- */
+screens.whatif = view => {
+  view.appendChild(header('Что будет, если…'));
+  const cur = state.settings.currency;
+  if (state.goals.length) {
+    const sel = selectOf(state.goals.map(g => [g.id, g.icon + ' ' + g.name]), state.goals[0].id, () => calc());
+    const inp = el('input', { inputMode: 'decimal', placeholder: 'например 10000', oninput: () => calc() }), out = el('div', { class: 'readout' });
+    const calc = () => {
+      const g = state.goals.find(x => x.id === sel.value), v = parseAmount(inp.value), left = g.target - goalSaved(g);
+      if (left <= 0) { out.textContent = 'Эта цель уже достигнута 🎉'; return; }
+      if (!v) { out.textContent = 'Осталось накопить ' + fmt(left) + '.'; return; }
+      const n = Math.ceil(left / v), d = addMonths(todayStr(), n, +todayStr().slice(8, 10));
+      out.textContent = 'Цель закроется через ' + n + ' мес. — в ' + MONTHS[+d.slice(5, 7) - 1].toLowerCase() + ' ' + d.slice(0, 4) + ' года.';
+    };
+    view.appendChild(el('div', { class: 'card' }, el('h2', null, '🎯 …откладывать каждый месяц'), field('Цель', sel), field('Сколько в месяц, ' + cur, inp), out));
+    calc();
+  }
+  if (state.subs.length) {
+    const picked = {}, out = el('div', { class: 'readout' }, 'Отметьте подписки, от которых готовы отказаться.');
+    const calc = () => { const m = state.subs.filter(s => picked[s.id]).reduce((a, s) => a + subMonthly(s), 0); out.textContent = m ? 'Сэкономите ' + fmt(m) + ' в месяц — это ' + fmt(m * 12) + ' в год.' : 'Отметьте подписки, от которых готовы отказаться.'; };
+    view.appendChild(el('div', { class: 'card' }, el('h2', null, '🔁 …отказаться от подписок'),
+      state.subs.map(s => { const cb = el('input', { type: 'checkbox', onchange: () => { picked[s.id] = cb.checked; calc(); } }); return el('label', { class: 'row', style: 'padding:6px 0' }, cb, el('span', { class: 'grow' }, s.icon + ' ' + s.name), el('span', { class: 'num muted' }, fmt(subMonthly(s)) + '/мес')); }), out));
+  }
+  const exp = state.cats.filter(c => c.type === 'expense');
+  if (exp.length) {
+    const now = todayStr().slice(0, 7), months = {}, by = {};
+    state.tx.forEach(t => { const m = t.date.slice(0, 7); if (t.type === 'expense' && m < now) { months[m] = 1; (by[t.cat] = by[t.cat] || {})[m] = ((by[t.cat] || {})[m] || 0) + bv(t); } });
+    const last3 = Object.keys(months).sort().slice(-3);
+    const avg = id => last3.length ? Math.round(last3.reduce((s, m) => s + ((by[id] || {})[m] || 0), 0) / last3.length) : state.tx.filter(t => t.type === 'expense' && t.cat === id && t.date.slice(0, 7) === now).reduce((s, t) => s + bv(t), 0);
+    const sel = selectOf(exp.map(c => [c.id, c.icon + ' ' + c.name]), exp.slice().sort((a, b) => avg(b.id) - avg(a.id))[0].id, () => calc());
+    const share = selectOf([[10, 'на 10%'], [20, 'на 20%'], [30, 'на 30%'], [50, 'вдвое'], [100, 'совсем не тратить']], 20, () => calc()), out = el('div', { class: 'readout' });
+    const calc = () => { const a = avg(sel.value), s = Math.round(a * share.value / 100); out.textContent = a ? 'Сейчас уходит около ' + fmt(a) + ' в месяц. Сэкономите ' + fmt(s) + ' в месяц — ' + fmt(s * 12) + ' в год.' : 'По этой категории пока нет трат.'; };
+    view.appendChild(el('div', { class: 'card' }, el('h2', null, '✂️ …тратить меньше'), el('div', { class: 'two' }, field('На что', sel), field('Насколько меньше', share)), out));
+    calc();
+  }
+  const loans = state.loans.filter(l => l.balance > 0);
+  if (loans.length) {
+    const sel = selectOf(loans.map(l => [l.id, '🏦 ' + l.name]), loans[0].id, () => calc());
+    const inp = el('input', { inputMode: 'decimal', placeholder: 'например 5000', oninput: () => calc() }), out = el('div', { class: 'readout' });
+    const calc = () => {
+      const l = loans.find(x => x.id === sel.value), a = loanPlan(l.balance, l.rate, l.payment), x = parseAmount(inp.value), b = x && loanPlan(l.balance, l.rate, l.payment + x);
+      out.textContent = !a ? 'Проверьте данные кредита.' : !b ? 'Сейчас осталось ' + a.months + ' мес. и ' + fmt(a.interest) + ' процентов.' : 'Закроете на ' + (a.months - b.months) + ' мес. раньше и сэкономите ' + fmt(a.interest - b.interest) + ' на процентах.';
+    };
+    view.appendChild(el('div', { class: 'card' }, el('h2', null, '🏦 …платить по кредиту больше'), field('Кредит', sel), field('На сколько больше в месяц, ' + cur, inp), out));
+    calc();
+  }
+  if (view.children.length < 2) view.appendChild(el('div', { class: 'card empty' }, 'Калькулятор считает по вашим целям, подпискам, тратам и кредитам. Добавьте что-нибудь из этого — и он оживёт.'));
+};
+
+/* ---------- раздел счёта с друзьями ---------- */
+let splitOpen = '';
+function splitResult(sp) {
+  const net = sp.people.map(() => 0);
+  sp.items.forEach(i => {
+    net[i.payer] += i.amount;
+    const share = Math.floor(i.amount / i.who.length);
+    i.who.forEach((k, n) => { net[k] -= share + (n < i.amount - share * i.who.length ? 1 : 0); });
+  });
+  const left = net.slice(), pays = [];
+  for (let guard = 0; guard < 400; guard++) {
+    let d = -1, c = -1;
+    left.forEach((v, k) => { if (v < 0 && (d < 0 || v < left[d])) d = k; if (v > 0 && (c < 0 || v > left[c])) c = k; });
+    if (d < 0 || c < 0) break;
+    const x = Math.min(-left[d], left[c]);
+    left[d] += x; left[c] -= x;
+    pays.push({ from: d, to: c, amount: x });
+  }
+  return { net, pays, total: sp.items.reduce((s, i) => s + i.amount, 0) };
+}
+function openSplitForm() {
+  openSheet('Новое событие', (body, close) => {
+    const name = el('input', { maxLength: 60, placeholder: 'Например: поездка на дачу, ужин, подарок' });
+    const people = el('textarea', { placeholder: 'Имена через запятую или с новой строки. Себя тоже впишите.', value: 'Я, ' });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const list = people.value.split(/[,\n]/).map(x => x.trim().slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20);
+      if (!name.value.trim()) { toast('Назовите событие'); return; }
+      if (list.length < 2) { toast('Нужно хотя бы два участника'); return; }
+      const sp = { id: uid(), name: name.value.trim(), people: list, items: [] };
+      state.splits.push(sp); splitOpen = sp.id;
+      close(); save(); go('split');
+    } }, field('Что делим', name), field('Кто участвует', people), el('button', { class: 'primary', style: 'width:100%' }, 'Создать')));
+  });
+}
+function openSplitItem(sp, item) {
+  const f = item ? clone(item) : { title: '', amount: 0, payer: 0, who: sp.people.map((p, i) => i) };
+  openSheet(item ? 'Изменить трату' : 'Новая трата', (body, close) => {
+    const title = el('input', { maxLength: 60, placeholder: 'Например: продукты, бензин, билеты', value: f.title });
+    const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + state.settings.currency, value: f.amount ? toInput(f.amount) : '' });
+    const chips = el('div', { class: 'chips' });
+    sp.people.forEach((p, i) => chips.appendChild(el('button', { type: 'button', class: 'chip' + (f.who.indexOf(i) >= 0 ? ' on' : ''), onclick: e => {
+      const k = f.who.indexOf(i);
+      if (k >= 0) f.who.splice(k, 1); else f.who.push(i);
+      e.currentTarget.classList.toggle('on', k < 0);
+    } }, p)));
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const a = parseAmount(amount.value);
+      if (!a) { toast('Введите сумму больше нуля'); return; }
+      if (!f.who.length) { toast('Отметьте, на кого делить'); return; }
+      const r = { title: title.value.trim() || 'Трата', amount: a, payer: +f.payer, who: f.who.slice().sort((x, y) => x - y) };
+      if (item) Object.assign(item, r); else sp.items.push(Object.assign({ id: uid() }, r));
+      close(); commit();
+    } }, el('label', { class: 'f' }, amount), field('За что', title),
+    field('Кто заплатил', selectOf(sp.people.map((p, i) => [i, p]), f.payer, v => { f.payer = +v; })),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'На кого делим'), chips),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      item ? el('button', { class: 'danger', type: 'button', onclick: () => { sp.items = sp.items.filter(x => x.id !== item.id); close(); commit(); } }, 'Удалить') : null)));
+    if (!item) setTimeout(() => amount.focus(), 50);
+  });
+}
+screens.splits = view => {
+  view.appendChild(header('Раздел счёта', el('button', { class: 'primary small', onclick: openSplitForm }, '＋ Событие')));
+  if (!state.splits.length) { view.appendChild(el('div', { class: 'card empty' }, 'Поездка, ужин или общий подарок: запишите, кто за что платил, — и приложение посчитает, кто кому сколько должен.')); return; }
+  const c = el('div', { class: 'card' });
+  state.splits.slice().reverse().forEach(sp => { const r = splitResult(sp); c.appendChild(el('button', { class: 'item', onclick: () => { splitOpen = sp.id; go('split'); } }, el('span', { class: 'ic' }, '🍕'),
+    el('span', { class: 't' }, el('b', null, sp.name), el('small', null, sp.people.join(', '))), el('span', { class: 'a num' }, fmt(r.total), el('small', null, r.pays.length ? 'переводов: ' + r.pays.length : 'все в расчёте')))); });
+  view.appendChild(c);
+};
+screens.split = view => {
+  const sp = state.splits.find(x => x.id === splitOpen);
+  if (!sp) { navStack.pop(); render(); return; }
+  view.appendChild(header(sp.name, el('button', { class: 'primary small', onclick: () => openSplitItem(sp) }, '＋ Трата')));
+  const r = splitResult(sp);
+  const res = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Кто кому должен'), el('span', { class: 'muted num' }, 'всего ' + fmt(r.total))));
+  if (!sp.items.length) res.appendChild(el('div', { class: 'empty' }, 'Добавьте первую трату'));
+  else if (!r.pays.length) res.appendChild(el('div', { class: 'empty' }, 'Все в расчёте 🎉'));
+  r.pays.forEach(p => res.appendChild(el('div', { class: 'item' }, el('span', { class: 't' }, el('b', null, sp.people[p.from] + ' → ' + sp.people[p.to])), el('span', { class: 'a num' }, fmt(p.amount)))));
+  if (r.pays.length) res.appendChild(el('button', { class: 'small', style: 'margin-top:8px', onclick: () => copyText(sp.name + ':\n' + r.pays.map(p => sp.people[p.from] + ' → ' + sp.people[p.to] + ': ' + fmt(p.amount)).join('\n'), 'Расчёт') }, '📋 Скопировать, чтобы отправить'));
+  view.appendChild(res);
+  const bal = el('div', { class: 'card' }, el('h2', null, 'Баланс участников'));
+  sp.people.forEach((p, i) => bal.appendChild(el('div', { class: 'kv' }, el('span', null, p), el('b', { class: 'num ' + (r.net[i] < 0 ? 'exp' : r.net[i] > 0 ? 'inc' : '') }, r.net[i] > 0 ? 'ему должны ' + fmt(r.net[i]) : r.net[i] < 0 ? 'должен ' + fmt(-r.net[i]) : 'в расчёте'))));
+  view.appendChild(bal);
+  if (sp.items.length) {
+    const c = el('div', { class: 'card' }, el('h2', null, 'Траты'));
+    sp.items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => openSplitItem(sp, i) }, el('span', { class: 't' }, el('b', null, i.title),
+      el('small', null, 'Платил: ' + sp.people[i.payer] + ' · делим на ' + (i.who.length === sp.people.length ? 'всех' : i.who.map(k => sp.people[k]).join(', ')))), el('span', { class: 'a num' }, fmt(i.amount)))));
+    view.appendChild(c);
+  }
+  view.appendChild(el('button', { class: 'danger', onclick: () => { if (confirm('Удалить событие «' + sp.name + '»?')) { state.splits = state.splits.filter(x => x.id !== sp.id); navStack.pop(); commit(); } } }, 'Удалить событие'));
+};
+
+/* ---------- челленджи ---------- */
+function chalStatus(c) {
+  const end = addDays(c.start, c.days - 1), t = todayStr();
+  const spent = state.tx.reduce((s, x) => x.type === 'expense' && (!c.cat || x.cat === c.cat) && x.date >= c.start && x.date <= end ? s + bv(x) : s, 0);
+  const lost = c.kind === 'no' ? spent > 0 : spent > c.limit;
+  return { spent, end, state: lost ? 'lost' : t > end ? 'won' : 'active', left: Math.max(0, daysBetween(t, end) + 1), passed: Math.min(c.days, Math.max(0, daysBetween(c.start, t) + (t > end ? 0 : 1))) };
+}
+function openChallengeForm() {
+  const exp = state.cats.filter(c => c.type === 'expense');
+  const f = { kind: 'no', cat: exp[0].id, days: 7 };
+  openSheet('Новый челлендж', (body, close) => {
+    const limit = el('input', { inputMode: 'decimal', placeholder: '0' }), lf = field('Не больше, ' + state.settings.currency, limit);
+    lf.hidden = true;
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const lim = f.kind === 'max' ? parseAmount(limit.value) : 0;
+      if (f.kind === 'max' && !lim) { toast('Укажите, сколько можно потратить'); return; }
+      const c = catById(f.cat), what = c ? c.name : 'всё';
+      const name = f.kind === 'no' ? f.days + ' дн. без трат: ' + what : f.days + ' дн.: ' + what + ' не больше ' + fmt(lim);
+      state.challenges.push({ id: uid(), name, kind: f.kind, cat: f.cat, limit: lim, days: f.days, start: todayStr() });
+      close(); commit(); toast('Челлендж начат. Удачи!');
+    } },
+    seg([{ value: 'no', label: 'Совсем не тратить' }, { value: 'max', label: 'Уложиться в сумму' }], f.kind, v => { f.kind = v; lf.hidden = v !== 'max'; }),
+    field('На что', selectOf([['', '🌐 На всё']].concat(exp.map(c => [c.id, c.icon + ' ' + c.name])), f.cat, v => { f.cat = v; })), lf,
+    field('Сколько держаться', selectOf([[3, '3 дня'], [7, 'Неделю'], [14, 'Две недели'], [30, 'Месяц']], f.days, v => { f.days = +v; })),
+    el('button', { class: 'primary', style: 'width:100%' }, 'Начать сегодня')));
+  });
+}
+function challengesCard() {
+  const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '💪 Челленджи'), el('button', { class: 'small primary', onclick: openChallengeForm }, '＋ Челлендж')));
+  if (!state.challenges.length) c.appendChild(el('div', { class: 'empty' }, 'Бросьте себе вызов: «неделя без кафе», «месяц без такси», «на развлечения не больше 3000».'));
+  state.challenges.slice().reverse().forEach(ch => {
+    const s = chalStatus(ch), label = s.state === 'won' ? '🏆 Выигран' : s.state === 'lost' ? '💥 Сорвался' : 'Осталось дней: ' + s.left;
+    c.appendChild(el('div', { style: 'padding:8px 0;border-bottom:1px solid var(--line)' },
+      el('div', { class: 'row' }, el('div', { class: 'grow' }, el('b', null, ch.name), el('div', { class: 'muted', style: 'font-size:13px' }, label + (ch.kind === 'max' ? ' · потрачено ' + fmt(s.spent) + ' из ' + fmt(ch.limit) : s.spent ? ' · потрачено ' + fmt(s.spent) : ''))),
+        el('button', { class: 'ghost small', 'aria-label': 'Удалить челлендж', onclick: () => { if (confirm('Удалить челлендж?')) { state.challenges = state.challenges.filter(x => x.id !== ch.id); commit(); } } }, '✕')),
+      el('div', { class: 'track' }, el('div', { class: 'fill ' + (s.state === 'lost' ? 'over' : 'good'), style: 'width:' + s.passed / ch.days * 100 + '%' }))));
+  });
+  return c;
+}
+
+/* ---------- профили ---------- */
+function profileTotal(id) {
+  if (id === PID) return { text: fmt(totalNow(balances())), cur: state.settings.currency, value: totalNow(balances()) };
+  const k = keysOf(id);
+  try {
+    if (localStorage.getItem(k.enc)) return { text: '🔒 под паролем' };
+    const raw = localStorage.getItem(k.key);
+    if (!raw) return { text: 'пусто' };
+    const st = normalize(JSON.parse(raw)), b = {};
+    st.accounts.forEach(a => { b[a.id] = a.initial; });
+    st.tx.forEach(t => { if (t.type === 'income') b[t.acc] += t.amount; else if (t.type === 'expense') b[t.acc] -= t.amount; else { b[t.acc] -= t.amount; b[t.toAcc] += t.toAmount || t.amount; } });
+    const total = st.accounts.filter(a => !a.archived).reduce((s, a) => s + Math.round(b[a.id] * (a.cur ? st.settings.rates[a.cur] || 1 : 1)), 0);
+    const keep = state.settings; // формат чисел — текущий, валюта — того профиля
+    return { text: fmt(total, st.settings.currency), cur: st.settings.currency, value: total, keep };
+  } catch (e) { return { text: '—' }; }
+}
+function switchProfile(id) { profs.cur = id; saveProfiles(); saveChain.then(() => location.reload()); }
+function openProfileForm() {
+  const f = { icon: '👨‍👩‍👧', kid: false };
+  openSheet('Новый профиль', (body, close) => {
+    const name = el('input', { maxLength: 30, placeholder: 'Например: семейный, подработка, Маша' });
+    const kid = el('input', { type: 'checkbox', onchange: () => { f.kid = kid.checked; } });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      if (!name.value.trim()) { toast('Назовите профиль'); return; }
+      const id = uid().replace(/[^a-z0-9]/g, '').slice(-10);
+      profs.list.push({ id, name: name.value.trim(), icon: f.icon, kid: f.kid });
+      if (f.kid) { // детский профиль: копилка, простые категории, яркая тема
+        const d = defaults(), c = (n, i, t) => ({ id: uid(), name: n, icon: i, type: t, limit: 0 });
+        d.settings.theme = 'kids';
+        d.accounts = [{ id: uid(), name: 'Копилка', icon: '🐖', type: 'cash', initial: 0, archived: false, cur: '' }];
+        d.cats = [c('Сладости', '🍭', 'expense'), c('Игрушки', '🧸', 'expense'), c('Игры', '🎮', 'expense'), c('Подарки', '🎁', 'expense'), c('Другое', '📦', 'expense'),
+          c('Карманные', '💰', 'income'), c('Подарили', '🎁', 'income'), c('Заработал', '🛠️', 'income')];
+        d.tags = [];
+        try { localStorage.setItem(keysOf(id).key, JSON.stringify(d)); } catch (e2) { /* создастся пустой */ }
+      }
+      close(); switchProfile(id);
+    } }, el('div', { class: 'row' }, iconField(f.icon, v => { f.icon = v; }), el('div', { class: 'grow' }, field('Название', name))),
+    el('label', { class: 'row', style: 'margin-bottom:12px' }, kid, 'Детский профиль: копилка, цели и награды, без сложных разделов'),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'У каждого профиля свои счета, операции, настройки и свой пароль.'),
+    el('button', { class: 'primary', style: 'width:100%' }, 'Создать и перейти')));
+  });
+}
+screens.profiles = view => {
+  view.appendChild(header('Профили', el('button', { class: 'primary small', onclick: openProfileForm }, '＋ Профиль')));
+  const c = el('div', { class: 'card' }), totals = profs.list.map(p => profileTotal(p.id));
+  profs.list.forEach((p, i) => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, p.icon),
+    el('button', { class: 't ghost', style: 'padding:0;text-align:left;color:inherit', onclick: () => { if (p.id !== PID) switchProfile(p.id); } },
+      el('b', null, p.name + (p.id === PID ? ' · сейчас открыт' : '')), el('small', null, (p.kid ? 'Детский · ' : '') + totals[i].text)),
+    p.id !== PID ? el('button', { class: 'small', onclick: () => switchProfile(p.id) }, 'Открыть') : null,
+    p.id && p.id !== PID ? el('button', { class: 'small ghost', 'aria-label': 'Удалить профиль', onclick: () => {
+      if (!confirm('Удалить профиль «' + p.name + '» со всеми его данными? Отменить будет нельзя.')) return;
+      const k = keysOf(p.id);
+      [k.key, k.enc, k.draft].forEach(x => localStorage.removeItem(x));
+      try { indexedDB.deleteDatabase(k.db); } catch (e) { /* не страшно */ }
+      profs.list = profs.list.filter(x => x.id !== p.id); saveProfiles(); render();
+    } }, '✕') : null)));
+  view.appendChild(c);
+  const open = totals.filter(t => t.value != null);
+  if (open.length > 1 && open.every(t => t.cur === open[0].cur))
+    view.appendChild(el('div', { class: 'card' }, el('div', { class: 'kv' }, el('span', null, 'Всего по открытым профилям'), el('b', { class: 'num' }, fmt(open.reduce((s, t) => s + t.value, 0), open[0].cur)))));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Профили — это отдельные бюджеты в одном приложении: личный, семейный, для подработки, детский. Суммы профилей под паролем здесь не видны.'));
+};
+
+/* ---------- корзина ---------- */
+function purgeTrash() {
+  const t = todayStr(), n = state.trash.length;
+  state.trash = state.trash.filter(x => daysBetween(x.deletedAt, t) <= 30);
+  return state.trash.length !== n;
+}
+screens.trash = view => {
+  view.appendChild(header('Корзина', state.trash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.trash = []; commit(); cleanReceipts(); } } }, 'Очистить') : null));
+  if (!state.trash.length) { view.appendChild(el('div', { class: 'card empty' }, 'Корзина пуста. Удалённые операции лежат здесь 30 дней — их можно вернуть.')); return; }
+  const c = el('div', { class: 'card' });
+  state.trash.slice().reverse().forEach(t => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, catView(t).icon),
+    el('span', { class: 't' }, el('b', null, opTitle(t)), el('small', null, fmtDate(t.date) + ' · удалено ' + dayLabel(t.deletedAt).toLowerCase())),
+    el('span', { class: 'a' }, opAmount(t)),
+    el('button', { class: 'small primary', onclick: () => {
+      state.trash = state.trash.filter(x => x !== t);
+      const r = Object.assign({}, t); delete r.deletedAt;
+      if (!accById(r.acc)) r.acc = state.accounts[0].id;
+      if (r.type === 'transfer' && (!accById(r.toAcc) || r.toAcc === r.acc)) { toast('Счёт этого перевода удалён — вернуть нельзя'); state.trash.push(t); return; }
+      state.tx.push(r); commit(); toast('Операция возвращена');
+    } }, 'Вернуть'))));
+  view.appendChild(c);
+};
+
+/* ---------- отчёт для печати и PDF ---------- */
+screens.report = view => {
+  view.appendChild(header('Отчёт за месяц'));
+  view.appendChild(el('div', { class: 'noprint' }, monthNav(),
+    el('button', { class: 'primary', style: 'width:100%;margin-bottom:12px', onclick: () => { try { if (bridge && bridge.printPage) bridge.printPage(); else window.print(); } catch (e) { toast('Печать недоступна'); } } }, '🖨️ Напечатать или сохранить в PDF')));
+  const mtx = monthTx().slice().sort((a, b) => a.date < b.date ? -1 : 1), inc = sumType(mtx, 'income'), exp = sumType(mtx, 'expense'), bal = balances();
+  const doc = el('div', { class: 'card report' });
+  doc.appendChild(el('h1', null, 'Отчёт: ' + MONTHS[+cur.slice(5, 7) - 1] + ' ' + cur.slice(0, 4)));
+  doc.appendChild(el('p', { class: 'muted' }, (curProfile.id ? curProfile.name + ' · ' : '') + 'составлен ' + fmtDate(todayStr(), true)));
+  const table = (heads, rows) => el('table', null, el('thead', null, el('tr', null, heads.map((h, i) => el('th', { class: i ? 'num' : '' }, h)))),
+    el('tbody', null, rows.map(r => el('tr', { style: r.bold ? 'font-weight:700' : '' }, r.cells.map((x, i) => el('td', { class: i ? 'num' : '' }, x))))));
+  doc.appendChild(el('h2', null, 'Итоги'));
+  doc.appendChild(table(['Показатель', 'Сумма'], [{ cells: ['Доходы', fmt(inc)] }, { cells: ['Расходы', fmt(exp)] }, { cells: ['Остаток за месяц', fmt(inc - exp)], bold: 1 },
+    { cells: ['Норма сбережений', inc ? Math.round((inc - exp) / inc * 100) + '%' : '—'] }]));
+  ['expense', 'income'].forEach(type => {
+    const by = {}; mtx.forEach(t => { if (t.type === type) by[t.cat] = (by[t.cat] || 0) + bv(t); });
+    const ids = Object.keys(by).sort((a, b) => by[b] - by[a]), tot = type === 'expense' ? exp : inc;
+    if (!ids.length) return;
+    doc.appendChild(el('h2', null, type === 'expense' ? 'Расходы по категориям' : 'Доходы по категориям'));
+    doc.appendChild(table(['Категория', 'Сумма', 'Доля'], ids.map(id => ({ cells: [(catById(id) || { name: 'Без категории' }).name, fmt(by[id]), Math.round(by[id] / tot * 100) + '%'] })).concat([{ cells: ['Итого', fmt(tot), '100%'], bold: 1 }])));
+  });
+  doc.appendChild(el('h2', null, 'Счета на сегодня'));
+  doc.appendChild(table(['Счёт', 'Остаток'], activeAccounts().map(a => ({ cells: [a.name, fmt(bal[a.id], a.cur)] })).concat([{ cells: ['Всего', fmt(totalNow(bal))], bold: 1 }])));
+  if (mtx.length) {
+    doc.appendChild(el('h2', null, 'Все операции (' + mtx.length + ')'));
+    doc.appendChild(table(['Дата и операция', 'Сумма'], mtx.map(t => ({ cells: [t.date.slice(8) + '.' + t.date.slice(5, 7) + ' · ' + opTitle(t) + (t.title && t.type !== 'transfer' ? ' (' + catView(t).name + ')' : ''),
+      (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount, accCur(t.acc))] }))));
+  }
+  view.appendChild(doc);
+};
+
+/* ---------- настройки: главный экран и курсы валют ---------- */
+function homeSettingsCard() {
+  const c = el('div', { class: 'card' }, el('h2', null, 'Главный экран'), el('p', { class: 'muted', style: 'margin-top:0;font-size:13px' }, 'Что показывать и в каком порядке.'));
+  const list = state.settings.home;
+  list.forEach((h, i) => {
+    const cb = el('input', { type: 'checkbox', checked: h.on, 'aria-label': HOME_SECTIONS[h.id], onchange: () => { h.on = cb.checked; commit(); } });
+    const move = d => { const j = i + d; if (j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); commit(); };
+    c.appendChild(el('div', { class: 'row', style: 'padding:5px 0' }, cb, el('span', { class: 'grow' }, HOME_SECTIONS[h.id]),
+      el('button', { class: 'small', disabled: i === 0, 'aria-label': 'Выше', onclick: () => move(-1) }, '↑'), el('button', { class: 'small', disabled: i === list.length - 1, 'aria-label': 'Ниже', onclick: () => move(1) }, '↓')));
+  });
+  return c;
+}
+function ratesCard() {
+  const used = state.accounts.map(a => a.cur).filter((x, i, a) => x && a.indexOf(x) === i);
+  if (!used.length) return null;
+  const c = el('div', { class: 'card' }, el('h2', null, 'Курсы валют'), el('p', { class: 'muted', style: 'margin-top:0;font-size:13px' }, 'Курс вводится вручную и нужен, чтобы посчитать общий итог в основной валюте.'));
+  used.forEach(cu => {
+    const inp = el('input', { inputMode: 'decimal', style: 'max-width:130px', value: state.settings.rates[cu] ? String(state.settings.rates[cu]).replace('.', ',') : '', placeholder: '1', 'aria-label': 'Курс ' + cu,
+      onchange: () => { const v = parseFloat(inp.value.replace(',', '.')); if (v > 0 && isFinite(v)) state.settings.rates[cu] = v; else delete state.settings.rates[cu]; commit(); } });
+    c.appendChild(el('div', { class: 'row', style: 'padding:5px 0' }, el('span', { class: 'grow' }, '1 ' + cu + ' ='), inp, el('span', null, state.settings.currency)));
+  });
+  return c;
+}
 
 /* ---------- запуск ---------- */
 document.querySelectorAll('#nav [data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go, true)));

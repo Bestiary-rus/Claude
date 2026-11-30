@@ -17,11 +17,12 @@ window.__bioEnrolled = ok => {
 async function enterApp() {
   locked = false;
   await loadDraftStore();
+  const purged = purgeTrash();
   cleanReceipts();
   $('lock').hidden = true; $('lock').textContent = '';
   $('app').hidden = false;
   applyTheme();
-  if (checkAch(true)) save();
+  if (checkAch(true) || purged) save();
   render();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
@@ -215,6 +216,10 @@ screens.settings = view => {
     field('Копейки', selectOf(Object.keys(KOP).map(k => [k, KOP[k]]), st.kop, v => set('kop', v))),
     el('div', { class: 'muted' }, 'Пример: ', el('b', { class: 'num' }, fmt(123456789)), ' и ', el('b', { class: 'num' }, fmt(50000))),
     el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'При вводе суммы можно ставить и запятую, и точку — приложение поймёт.')));
+
+  view.appendChild(homeSettingsCard());
+  const rc = ratesCard();
+  if (rc) view.appendChild(rc);
 
   const sec = el('div', { class: 'card' }, el('h2', null, 'Пароль и шифрование'));
   if (!dek) {

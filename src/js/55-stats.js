@@ -131,9 +131,13 @@ screens.stats = view => {
     kpi('В среднем в день', passed ? fmt(Math.round(exp / passed)) : '—', '', 'расходы за прошедшие дни'),
     kpi('К прошлому месяцу', delta === null ? '—' : (delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '') + delta + '%', '', delta === null ? 'нет данных' : delta > 0 ? 'тратите больше' : delta < 0 ? 'тратите меньше' : 'без изменений')));
 
+  const dg = digest();
+  if (dg.length) view.appendChild(el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '🗞️ Сводка'), el('button', { class: 'small', onclick: () => go('forecast') }, '🔮 Прогноз')),
+    dg.map(l => el('div', { class: 'dline' }, el('span', null, l.icon), el('div', null, l.text)))));
+
   // структура по категориям
   const by = {};
-  mtx.forEach(t => { if (t.type === statType) by[t.cat] = (by[t.cat] || 0) + t.amount; });
+  mtx.forEach(t => { if (t.type === statType) by[t.cat] = (by[t.cat] || 0) + bv(t); });
   const total = Object.keys(by).reduce((s, k) => s + by[k], 0);
   const sorted = Object.keys(by).sort((a, b) => by[b] - by[a]);
   const top = sorted.slice(0, 7), order = state.cats.map(c => c.id);
@@ -154,7 +158,7 @@ screens.stats = view => {
   }));
 
   // темп трат: накопительно по дням, этот месяц и прошлый
-  const cum = (list, upto) => { const a = []; let s = 0; for (let d = 1; d <= days; d++) { list.forEach(t => { if (t.type === 'expense' && +t.date.slice(8, 10) === d) s += t.amount; }); a.push(d <= upto ? s : null); } return a; };
+  const cum = (list, upto) => { const a = []; let s = 0; for (let d = 1; d <= days; d++) { list.forEach(t => { if (t.type === 'expense' && +t.date.slice(8, 10) === d) s += bv(t); }); a.push(d <= upto ? s : null); } return a; };
   const cNow = cum(mtx, passed || days), cPrev = cum(ptx, days);
   const dl = []; for (let d = 1; d <= days; d++) dl.push(String(d));
   const sPace = [{ name: MONTHS[+cur.slice(5, 7) - 1], color: 'var(--s1)', values: cNow }, { name: MONTHS[+prev.slice(5, 7) - 1] + ' (прошлый)', color: 'var(--muted)', values: cPrev, dash: true }];
@@ -167,14 +171,14 @@ screens.stats = view => {
   const months = []; let m = cur;
   for (let i = 0; i < 12; i++) { months.unshift(m); m = prevMonth(m); }
   const mi = months.map(() => 0), me = months.map(() => 0);
-  let base = state.accounts.reduce((s, a) => s + a.initial, 0);
+  let base = state.accounts.reduce((s, a) => s + toBase(a.initial, a.id), 0);
   const worth = months.map(() => 0), deltaBy = {};
   state.tx.forEach(t => {
     const k = months.indexOf(t.date.slice(0, 7));
     if (t.type === 'transfer') return;
-    const v = t.type === 'income' ? t.amount : -t.amount;
+    const v = t.type === 'income' ? bv(t) : -bv(t);
     if (t.date.slice(0, 7) < months[0]) base += v;
-    else if (k >= 0) { deltaBy[k] = (deltaBy[k] || 0) + v; if (t.type === 'income') mi[k] += t.amount; else me[k] += t.amount; }
+    else if (k >= 0) { deltaBy[k] = (deltaBy[k] || 0) + v; if (t.type === 'income') mi[k] += bv(t); else me[k] += bv(t); }
   });
   months.forEach((x, i) => { base += deltaBy[i] || 0; worth[i] = base; });
   const ml = months.map(x => SHORT[+x.slice(5, 7) - 1]), full = i => MONTHS[+months[i].slice(5, 7) - 1] + ' ' + months[i].slice(0, 4);
@@ -187,14 +191,14 @@ screens.stats = view => {
 
   // дни недели
   const wd = [0, 0, 0, 0, 0, 0, 0], names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], fullWd = ['понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам', 'воскресеньям'];
-  mtx.forEach(t => { if (t.type === 'expense') wd[(parseDate(t.date).getDay() + 6) % 7] += t.amount; });
+  mtx.forEach(t => { if (t.type === 'expense') wd[(parseDate(t.date).getDay() + 6) % 7] += bv(t); });
   view.appendChild(chartCard('В какие дни недели тратите', 'Нажмите на столбик', say => [
     barChart({ title: 'Расходы по дням недели', labels: names, series: [{ name: 'Расходы', color: 'var(--s1)', values: wd }], say: i => say('По ' + fullWd[i] + ' за месяц: ' + fmt(wd[i]) + (exp ? ' — ' + Math.round(wd[i] / exp * 100) + '%' : '')) })]));
 
   // отчёт по категориям
   const pby = {}, rows = el('tbody');
-  ptx.forEach(t => { if (t.type === 'expense') pby[t.cat] = (pby[t.cat] || 0) + t.amount; });
-  const eby = {}; mtx.forEach(t => { if (t.type === 'expense') eby[t.cat] = (eby[t.cat] || 0) + t.amount; });
+  ptx.forEach(t => { if (t.type === 'expense') pby[t.cat] = (pby[t.cat] || 0) + bv(t); });
+  const eby = {}; mtx.forEach(t => { if (t.type === 'expense') eby[t.cat] = (eby[t.cat] || 0) + bv(t); });
   Object.keys(Object.assign({}, eby, pby)).sort((a, b) => (eby[b] || 0) - (eby[a] || 0)).forEach(id => {
     const c = catById(id) || { icon: '❔', name: 'Без категории' }, a = eby[id] || 0, b = pby[id] || 0, d = a - b;
     rows.appendChild(el('tr', null, el('td', null, c.icon + ' ' + c.name), el('td', { class: 'num' }, num(a)), el('td', { class: 'num muted' }, num(b)),
@@ -205,7 +209,7 @@ screens.stats = view => {
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Отчёт по расходам, ' + state.settings.currency),
     el('div', { style: 'overflow-x:auto' }, el('table', null, el('thead', null, el('tr', null, el('th', null, 'Категория'), el('th', { class: 'num' }, 'Этот месяц'), el('th', { class: 'num' }, 'Прошлый'), el('th', { class: 'num' }, 'Разница'))), rows))));
 
-  const biggest = mtx.filter(t => t.type === 'expense').sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const biggest = mtx.filter(t => t.type === 'expense').sort((a, b) => bv(b) - bv(a)).slice(0, 5);
   if (biggest.length) { const c = el('div', { class: 'card' }, el('h2', null, 'Самые крупные траты месяца')); biggest.forEach(t => c.appendChild(txRow(t))); view.appendChild(c); }
 };
 
@@ -217,7 +221,7 @@ function achStats() {
     dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++;
     if (t.type === 'transfer') return;
     const m = mon[t.date.slice(0, 7)] = mon[t.date.slice(0, 7)] || { inc: 0, exp: 0, by: {} };
-    if (t.type === 'income') m.inc += t.amount; else { m.exp += t.amount; m.by[t.cat] = (m.by[t.cat] || 0) + t.amount; }
+    if (t.type === 'income') m.inc += bv(t); else { m.exp += bv(t); m.by[t.cat] = (m.by[t.cat] || 0) + bv(t); }
   });
   let best = 0, run = 0, prev = '';
   Object.keys(dates).sort().forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
@@ -238,7 +242,9 @@ function achStats() {
   s.lock = state.settings.lock.enc ? 1 : 0;
   s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length;
   const bal = balances();
-  s.total = Math.floor(state.accounts.reduce((a, x) => a + bal[x.id], 0) / 100);
+  s.total = Math.floor(state.accounts.reduce((a, x) => a + toBase(bal[x.id], x.id), 0) / 100);
+  s.chalWon = state.challenges.filter(c => chalStatus(c).state === 'won').length;
+  s.loansPaid = state.loans.filter(l => l.balance === 0 && l.pays.length).length;
   Object.assign(s, state.counters);
   return s;
 }
@@ -267,6 +273,9 @@ const ACH = [
   ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
   ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
   ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['chal1', '💪', 'Сила воли', 'Выиграть челлендж', 'chalWon', 1],
+  ['chal5', '🥇', 'Чемпион', 'Выиграть 5 челленджей', 'chalWon', 5],
+  ['loan', '🎉', 'Свободен от кредита', 'Полностью погасить кредит', 'loansPaid', 1],
   ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
   ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000]
 ].map(a => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5] }));
@@ -278,10 +287,11 @@ function checkAch(silent) {
   return fresh.length > 0;
 }
 screens.ach = view => {
-  view.appendChild(header('Достижения'));
+  view.appendChild(header(curProfile.kid ? 'Мои награды' : 'Достижения'));
   const s = achStats(), got = ACH.filter(a => state.ach[a.id]).length;
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Открыто'), el('div', { class: 'big' }, got + ' из ' + ACH.length),
     el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--hero-text);width:' + got / ACH.length * 100 + '%' }))));
+  if (!curProfile.kid || state.challenges.length) view.appendChild(challengesCard());
   const grid = el('div', { class: 'achs' });
   ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => {
     const done = state.ach[a.id], v = Math.max(0, Math.min(a.goal, s[a.key] || 0));

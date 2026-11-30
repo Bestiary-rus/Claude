@@ -1,7 +1,7 @@
 /* ---------- форма операции (и запланированной операции) ---------- */
 function blankOp() {
   const a = activeAccounts();
-  return { type: 'expense', amountStr: '', title: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
+  return { type: 'expense', amountStr: '', toAmountStr: '', title: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
 }
 /** opts: {mode:'tx'|'plan', rec — редактируемая запись, preset — начальные значения} */
 function openTxForm(opts) {
@@ -9,7 +9,7 @@ function openTxForm(opts) {
   const mode = opts.mode || 'tx', rec = opts.rec, isPlan = mode === 'plan';
   const useDraft = !isPlan && !rec && !opts.preset;
   let f = blankOp(), restored = false;
-  if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount) });
+  if (rec) Object.assign(f, clone(rec), { amountStr: toInput(rec.amount), toAmountStr: rec.toAmount ? toInput(rec.toAmount) : '' });
   else if (opts.preset) Object.assign(f, opts.preset);
   else if (useDraft) {
     const d = loadDraft();
@@ -33,17 +33,21 @@ function openTxForm(opts) {
       body.appendChild(seg([{ value: 'expense', label: 'Расход', cls: 'e' }, { value: 'income', label: 'Доход', cls: 'i' }, { value: 'transfer', label: 'Перевод' }],
         f.type, v => { f.type = v; f.cat = ''; changed(); draw(); }));
 
-      const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + state.settings.currency, value: f.amountStr, 'aria-label': 'Сумма',
+      const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + accCur(f.acc), value: f.amountStr, 'aria-label': 'Сумма',
         oninput: () => { f.amountStr = amount.value; changed(); } });
       body.appendChild(el('label', { class: 'f' }, amount));
       const title = el('input', { maxLength: 60, placeholder: 'Например: Пятёрочка, такси домой, подарок маме', value: f.title, oninput: () => { f.title = title.value; changed(); } });
       body.appendChild(field('Название (необязательно)', title));
 
       const accs = state.accounts.filter(a => !a.archived || a.id === f.acc || a.id === f.toAcc).map(a => [a.id, a.icon + ' ' + a.name]);
-      const accSel = selectOf(accs, f.acc, v => { f.acc = v; changed(); });
+      const accSel = selectOf(accs, f.acc, v => { f.acc = v; changed(); draw(); });
       if (f.type === 'transfer') {
         if (!accById(f.toAcc) || f.toAcc === f.acc) { const o = accs.find(a => a[0] !== f.acc); f.toAcc = o ? o[0] : ''; }
-        body.appendChild(el('div', { class: 'two' }, field('Со счёта', accSel), field('На счёт', selectOf(accs, f.toAcc, v => { f.toAcc = v; changed(); }))));
+        body.appendChild(el('div', { class: 'two' }, field('Со счёта', accSel), field('На счёт', selectOf(accs, f.toAcc, v => { f.toAcc = v; changed(); draw(); }))));
+        if (accCur(f.acc) !== accCur(f.toAcc)) {
+          const ta = el('input', { inputMode: 'decimal', placeholder: '0 ' + accCur(f.toAcc), value: f.toAmountStr, oninput: () => { f.toAmountStr = ta.value; } });
+          body.appendChild(field('Сколько зачислится, ' + accCur(f.toAcc) + ' (счета в разных валютах)', ta));
+        }
       } else {
         body.appendChild(field(f.type === 'income' ? 'На счёт' : 'Со счёта', accSel));
         const cats = state.cats.filter(c => c.type === f.type);
@@ -115,7 +119,9 @@ function openTxForm(opts) {
       if (!amount) { toast('Введите сумму больше нуля'); return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) { toast('Укажите дату'); return; }
       if (f.type === 'transfer' && (!accById(f.toAcc) || f.toAcc === f.acc)) { toast('Для перевода нужны два разных счёта'); return; }
-      const r = { id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
+      let toAmount = 0;
+      if (f.type === 'transfer' && accCur(f.acc) !== accCur(f.toAcc)) { toAmount = parseAmount(f.toAmountStr); if (!toAmount) { toast('Укажите, сколько зачислится на второй счёт'); return; } }
+      const r = { toAmount, id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
         cat: f.type === 'transfer' ? '' : f.cat, title: f.title.trim(), note: f.note.trim(), tags: f.tags.slice() };
       if (isPlan) {
         r.repeat = f.repeat; r.anchor = +f.date.slice(8, 10);
@@ -134,8 +140,9 @@ function openTxForm(opts) {
     function remove() {
       if (!confirm(isPlan ? 'Удалить запланированную операцию?' : 'Удалить эту операцию?')) return;
       if (isPlan) state.plans = state.plans.filter(x => x.id !== rec.id);
-      else { state.tx = state.tx.filter(x => x.id !== rec.id); original.forEach(x => files.del(x)); }
+      else { state.tx = state.tx.filter(x => x.id !== rec.id); state.trash.push(Object.assign({}, rec, { deletedAt: todayStr() })); }
       close(); commit();
+      if (!isPlan) toast('Операция в корзине — её можно вернуть в «Ещё → Корзина»');
     }
     draw();
     if (!rec && !restored) setTimeout(() => { const a = body.querySelector('.amount'); if (a) a.focus(); }, 50);
@@ -145,7 +152,7 @@ function openTxForm(opts) {
 /* ---------- строка операции ---------- */
 function opAmount(t) {
   const cls = t.type === 'income' ? 'inc' : t.type === 'expense' ? 'exp' : '';
-  return el('span', { class: 'num ' + cls }, (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount));
+  return el('span', { class: 'num ' + cls }, (t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '') + fmt(t.amount, accCur(t.acc)));
 }
 function opTitle(t) {
   if (t.title) return t.title;
@@ -194,7 +201,7 @@ screens.tx = view => {
     rows.forEach(t => {
       if (t.date !== day) {
         day = t.date;
-        const sum = rows.filter(x => x.date === day).reduce((s, x) => s + (x.type === 'income' ? x.amount : x.type === 'expense' ? -x.amount : 0), 0);
+        const sum = rows.filter(x => x.date === day).reduce((s, x) => s + (x.type === 'income' ? bv(x) : x.type === 'expense' ? -bv(x) : 0), 0);
         box.appendChild(el('div', { class: 'day' }, el('span', null, dayLabel(day)), el('span', { class: 'num' }, sum ? (sum > 0 ? '+' : '') + fmt(sum) : '')));
       }
       box.appendChild(txRow(t));
