@@ -10,6 +10,11 @@ function applyTheme() {
   st.setProperty('--hero-text', t.heroText || t.accentText);
   st.setProperty('--bg-image', t.bgImage || 'none');
   st.setProperty('--deco', '"' + (t.deco || '') + '"');
+  // киберспорт-темы светятся акцентом
+  const rgba = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 'transparent'; const n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  document.documentElement.setAttribute('data-glow', t.glow ? '1' : '');
+  st.setProperty('--glow', rgba(t.accent, 0.5));
+  st.setProperty('--glow-soft', rgba(t.accent, 0.2));
   (t.light ? SERIES_LIGHT : SERIES_DARK).forEach((c, i) => st.setProperty('--s' + (i + 1), c));
   try { if (bridge && bridge.setBars) bridge.setBars(t.bg, t.card, !!t.light); } catch (e) { /* старая оболочка */ }
 }

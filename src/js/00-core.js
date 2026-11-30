@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -60,6 +60,12 @@ Object.assign(THEMES, {
   kids:     mkTheme({ name: 'Детская', group: 'Для детей', light: 1, bg: '#fff9e0', card: '#ffffff', text: '#2b2a33', muted: '#6f6c7a', line: '#f3e7b3', accent: '#0b78c2', accentText: '#ffffff', hero: 'linear-gradient(135deg,#0f7fd0,#0a4f96)', heroText: '#ffffff', deco: '🎈', bgImage: 'linear-gradient(180deg,#ffefa8,#fff9e0 40%)' }),
   space:    mkTheme({ name: 'Космос', group: 'Для детей', light: 0, bg: '#0b1026', card: '#141a3a', text: '#eef1ff', muted: '#9aa3d1', line: '#26305e', accent: '#ffd24a', accentText: '#2a1e00', hero: 'linear-gradient(135deg,#4a35a8,#16226b)', heroText: '#ffffff', deco: '🚀', bgImage: 'linear-gradient(180deg,#1a1f55,#0b1026 45%)' }),
   dino:     mkTheme({ name: 'Динозаврик', group: 'Для детей', light: 1, bg: '#effaf0', card: '#ffffff', text: '#1f3324', muted: '#5e7a65', line: '#d5edd8', accent: '#2a8540', accentText: '#ffffff', hero: 'linear-gradient(135deg,#3aa655,#1f7a8c)', heroText: '#ffffff', deco: '🦖' })
+});
+Object.assign(THEMES, {
+  arena:    mkTheme({ name: 'Арена', group: 'Киберспорт', light: 0, glow: 1, bg: '#06070a', card: '#10131a', text: '#eef3f0', muted: '#8a94a6', line: '#1d2230', accent: '#a6ff3d', accentText: '#0a1400', hero: 'linear-gradient(135deg,#a6ff3d,#18c98b)', heroText: '#06140a', deco: '🎮', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(166,255,61,.14),transparent 60%)' }),
+  arenamag: mkTheme({ name: 'Турнир', group: 'Киберспорт', light: 0, glow: 1, bg: '#0a0713', card: '#15101f', text: '#f1ecfb', muted: '#9b90b4', line: '#271d38', accent: '#b57bff', accentText: '#1a0033', hero: 'linear-gradient(135deg,#b57bff,#ff4fa3)', heroText: '#1a0012', deco: '🏆', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(181,123,255,.16),transparent 60%)' }),
+  neoncyan: mkTheme({ name: 'Неон', group: 'Киберспорт', light: 0, glow: 1, bg: '#04090d', card: '#0c141b', text: '#e6f6fb', muted: '#8097a6', line: '#15232e', accent: '#22d3ee', accentText: '#002430', hero: 'linear-gradient(135deg,#22d3ee,#3b82f6)', heroText: '#001a26', deco: '⚡', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(34,211,238,.14),transparent 60%)' }),
+  pitblack: mkTheme({ name: 'Хищник', group: 'Киберспорт', light: 0, glow: 1, bg: '#080808', card: '#121212', text: '#f4f4f5', muted: '#8f8f96', line: '#232326', accent: '#ff5a1f', accentText: '#1a0400', hero: 'linear-gradient(135deg,#ff5a1f,#ff2d55)', heroText: '#1a0400', deco: '🔥', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(255,90,31,.13),transparent 60%)' })
 });
 
 const NUMFMTS = {

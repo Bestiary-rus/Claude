@@ -218,3 +218,13 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .crumbs button.here{color:var(--text);font-weight:700}
 .sv.tap{cursor:pointer;border-radius:6px;margin:-2px -6px;padding:2px 6px;transition:background .12s}
 .sv.tap:hover,.sv.tap:active{background:var(--accent-soft)}
+:root[data-glow="1"] button.primary{box-shadow:0 2px 18px var(--glow)}
+:root[data-glow="1"] #nav #navAdd{box-shadow:0 0 0 1px var(--glow),0 6px 22px var(--glow)}
+:root[data-glow="1"] #nav button.on span{text-shadow:0 0 12px var(--glow)}
+:root[data-glow="1"] .card.hero{box-shadow:0 10px 34px var(--glow-soft)}
+:root[data-glow="1"] .card.hero::after{opacity:.3}
+:root[data-glow="1"] .chip.on,:root[data-glow="1"] .seg button.on,:root[data-glow="1"] .catgrid button.on,:root[data-glow="1"] .themes button.on{box-shadow:0 0 0 1px var(--glow)}
+:root[data-glow="1"] input:focus,:root[data-glow="1"] select:focus,:root[data-glow="1"] textarea:focus{box-shadow:0 0 0 3px var(--glow-soft)}
+:root[data-glow="1"] .acc,:root[data-glow="1"] .paycard,:root[data-glow="1"] .loyal button{box-shadow:0 4px 18px rgba(0,0,0,.4)}
+:root[data-glow="1"] h1{letter-spacing:.3px}
+:root[data-glow="1"] .hero .big{text-shadow:0 0 18px var(--glow-soft)}
