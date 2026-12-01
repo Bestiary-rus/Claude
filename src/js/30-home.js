@@ -117,6 +117,7 @@ screens.home = view => {
     syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
+  updateBanner(view);
   if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию в «Ещё → Настройки».'));
   const c = { bal: balances(), mtx: monthTx() };
   view.appendChild(el('div', { class: 'card hero' },

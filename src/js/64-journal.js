@@ -131,10 +131,37 @@ function openAutofill() {
   });
 }
 
+/* ---------- что нового / история версий ---------- */
+const SEEN_KEY = 'my-safe-seen-version';
+function seenVersion() { try { return localStorage.getItem(SEEN_KEY) || ''; } catch (e) { return ''; } }
+function markSeen() { try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) { /* не страшно */ } }
+/** Ненавязчивый баннер на главной: показывается один раз после обновления, потом закрывается навсегда. */
+function updateBanner(view) {
+  if (seenVersion() === APP_VERSION) return;
+  const cur = CHANGELOG[0];
+  if (!cur || cur.v !== APP_VERSION) { markSeen(); return; }
+  const b = el('div', { class: 'banner', style: 'align-items:flex-start' },
+    el('div', { class: 'grow' }, el('b', null, '🎉 Обновление ' + APP_VERSION), el('div', { class: 'muted', style: 'font-size:13px' }, cur.items.slice(0, 2).join(' · ') + (cur.items.length > 2 ? '…' : ''))),
+    el('button', { class: 'small primary', onclick: () => { markSeen(); go('changelog'); } }, 'Что нового'),
+    el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { markSeen(); render(); } }, '✕'));
+  view.appendChild(b);
+}
+screens.changelog = view => {
+  view.appendChild(header('История версий'));
+  view.appendChild(el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'ic' }, '🛡️'),
+    el('span', { class: 't' }, el('b', null, 'Мой сейф ' + APP_VERSION), el('small', { style: 'margin-left:6px' }, 'от ' + APP_DATE)))));
+  CHANGELOG.forEach((r, i) => {
+    const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Версия ' + r.v + (i === 0 ? ' · сейчас' : '')), el('small', { class: 'muted' }, r.date)));
+    r.items.forEach(it => c.appendChild(el('div', { class: 'dline' }, el('span', null, '•'), el('div', null, it))));
+    view.appendChild(c);
+  });
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© 2026 Wandemin Company'));
+};
+
 /* ---------- о приложении ---------- */
 screens.about = view => {
   view.appendChild(header('О приложении'));
-  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ Мой сейф'), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · деньги, пароли и люди в одном месте'),
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ Мой сейф'), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Автор'), el('b', null, 'wandemin')), el('div', null, el('span', { class: 'l' }, 'Компания'), el('b', null, 'Wandemin Company')))));
   const sec = (title, ...lines) => view.appendChild(el('div', { class: 'card' }, el('h2', null, title), lines.map(l => typeof l === 'string' ? el('p', { style: 'margin:0 0 8px' }, l) : l)));
   const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
@@ -188,5 +215,6 @@ screens.about = view => {
     li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
     li('📱', 'Новый телефон', 'установите приложение, откройте «Ещё → Облако», подключите то же облако и введите мастер-пароль'),
     li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
+  view.appendChild(el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')));
   view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), 'Мой сейф ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };
