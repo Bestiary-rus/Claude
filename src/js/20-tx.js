@@ -61,7 +61,7 @@ function openTxForm(opts) {
         body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Категория'), grid));
       }
 
-      const date = el('input', { type: 'date', value: f.date, onchange: () => { f.date = date.value; changed(); } });
+      const date = dateInput(f.date, v => { f.date = v; changed(); });
       if (isPlan) body.appendChild(el('div', { class: 'two' }, field('Дата', date),
         field('Повтор', selectOf(Object.keys(REPEATS).map(k => [k, REPEATS[k]]), f.repeat, v => { f.repeat = v; }))));
       else body.appendChild(field('Дата', date));

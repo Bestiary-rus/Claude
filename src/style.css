@@ -242,3 +242,10 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .cal-d .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
 .cal-d .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
 .cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}
+.selbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:40px}
+.selbtn .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.optrow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;font-size:16px}
+.optrow:last-child{border-bottom:0}
+.optrow.on{color:var(--accent);font-weight:600}
+.optrow .ok{color:var(--accent)}
+.cal-d .d.now{color:var(--accent);font-weight:800}

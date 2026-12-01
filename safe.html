@@ -249,6 +249,13 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .cal-d .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
 .cal-d .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
 .cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}
+.selbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:40px}
+.selbtn .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.optrow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;font-size:16px}
+.optrow:last-child{border-bottom:0}
+.optrow.on{color:var(--accent);font-weight:600}
+.optrow .ok{color:var(--accent)}
+.cal-d .d.now{color:var(--accent);font-weight:800}
 
 </style>
 </head>
@@ -2575,10 +2582,11 @@ var qrcode = function() {
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.7.2';
 const APP_DATE = '1 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.7.2', date: '1 декабря 2026', items: ['Списки, выбор даты и времени — свои, под тему (системные белые окна больше не слепят в тёмных темах)', 'Проверено: в базе сохраняется всё — карты, настройки и флаг входа по отпечатку, не только бюджет и пароли', 'Восстановление копии сохраняет и банковские карты'] },
   { v: '1.7.1', date: '1 декабря 2026', items: ['Важно: восстановление зашифрованной копии больше не теряет пароли — база сама шифруется паролем из копии', 'Системные окна (списки, выбор даты и времени) теперь под тёмную тему — не слепят', 'Отдельные праздники в календаре можно убирать и возвращать'] },
   { v: '1.7', date: '1 декабря 2026', items: ['Календарь: дни рождения, праздники и памятные даты', 'Памятные даты с гибким повтором и напоминаниями (на телефоне — push)', 'Кнопка «назад» крупнее', 'Показ бонусной карты теперь тёмный — не слепит ночью', 'Выгрузка операций в JSON и аккуратный CSV для Excel', 'Доработаны светлая и тёмная темы', 'Меню обновлений и история версий'] },
   { v: '1.6', date: '1 декабря 2026', items: ['Набор тёмных неоновых тем «Киберспорт» со свечением'] },
@@ -3518,11 +3526,73 @@ function seg(options, value, onPick) {
   }, o.label)));
   return box;
 }
-function selectOf(pairs, value, onChange) {
-  const s = el('select', { onchange: () => onChange(s.value) });
-  pairs.forEach(p => s.appendChild(el('option', { value: p[0], textContent: p[1] })));
-  s.value = value;
-  return s;
+/** Выпадающий список под тему (вместо системного белого). Возвращает элемент с .value (get/set). */
+function selectOf(pairs, value, onChange, title) {
+  const label = el('span', { class: 'grow' }), btn = el('button', { type: 'button', class: 'selbtn' }, label, el('span', { class: 'muted', style: 'flex:none' }, '▾'));
+  let cur = value;
+  const paint = () => { const p = pairs.find(x => String(x[0]) === String(cur)); label.textContent = p ? p[1] : (pairs[0] ? pairs[0][1] : ''); };
+  Object.defineProperty(btn, 'value', { get: () => cur, set: v => { cur = v; paint(); } });
+  paint();
+  btn.onclick = e => {
+    e.preventDefault();
+    openSheet(title || 'Выбор', (body, close) => {
+      const c = el('div', { class: 'card', style: 'margin:0' });
+      pairs.forEach(p => c.appendChild(el('button', { class: 'optrow' + (String(p[0]) === String(cur) ? ' on' : ''), onclick: () => { cur = p[0]; paint(); close(); onChange(cur); } },
+        el('span', { class: 'grow' }, p[1]), String(p[0]) === String(cur) ? el('span', { class: 'ok' }, '✓') : null)));
+      body.appendChild(c);
+    });
+  };
+  return btn;
+}
+const SHORTW = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+/** Поле выбора даты под тему (вместо системного окна). opts: {max, min, clearable}. Значение — ГГГГ-ММ-ДД или ''. */
+function dateInput(value, onChange, opts) {
+  opts = opts || {};
+  const label = el('span', { class: 'grow' }), btn = el('button', { type: 'button', class: 'selbtn' }, label, el('span', { style: 'flex:none' }, '📅'));
+  let cur = value || '';
+  const paint = () => { label.textContent = cur ? fmtDate(cur, true) + ', ' + SHORTW[parseDate(cur).getDay()] : 'Выбрать дату'; };
+  Object.defineProperty(btn, 'value', { get: () => cur, set: v => { cur = v || ''; paint(); } });
+  paint();
+  btn.onclick = e => { e.preventDefault(); openDatePicker(cur, opts, v => { cur = v; paint(); if (onChange) onChange(v); }); };
+  return btn;
+}
+function openDatePicker(cur, opts, cb) {
+  openSheet('Выбор даты', (body, close) => {
+    let ym = (cur || todayStr()).slice(0, 7);
+    const grid = el('div', { class: 'cal' }), title = el('b');
+    const okDate = s => (!opts.max || s <= opts.max) && (!opts.min || s >= opts.min);
+    const shift = n => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; ym = y + '-' + pad(m + 1); draw(); };
+    const draw = () => {
+      title.textContent = MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+      grid.textContent = '';
+      WEEKD.forEach(w => grid.appendChild(el('div', { class: 'cal-h' + (w === 'Сб' || w === 'Вс' ? ' we' : '') }, w)));
+      const start = mondayOf(ym + '-01'), today = todayStr();
+      for (let i = 0; i < 42; i++) {
+        const sd = addDays(start, i), inM = sd.slice(0, 7) === ym, ok = okDate(sd);
+        if (i >= 35 && sd.slice(0, 7) !== ym) break;
+        grid.appendChild(el('button', { class: 'cal-d' + (inM ? '' : ' out') + (sd === cur ? ' today' : '') + (weekdayOf(sd) >= 5 ? ' we' : ''), disabled: !ok, style: ok ? '' : 'opacity:.3',
+          onclick: () => { if (ok) { cb(sd); close(); } } }, el('span', { class: 'd' + (sd === today ? ' now' : '') }, +sd.slice(8))));
+      }
+    };
+    draw();
+    body.appendChild(el('div', { class: 'month' }, el('button', { 'aria-label': 'Назад', onclick: () => shift(-1) }, '‹'), title, el('button', { 'aria-label': 'Вперёд', onclick: () => shift(1) }, '›')));
+    body.appendChild(grid);
+    body.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { class: 'grow', onclick: () => { shift(-12); } }, '− год'),
+      el('button', { class: 'grow', onclick: () => { if (okDate(todayStr())) { cb(todayStr()); close(); } else { ym = todayStr().slice(0, 7); draw(); } } }, 'Сегодня'),
+      el('button', { class: 'grow', onclick: () => { shift(12); } }, '+ год'),
+      opts.clearable ? el('button', { class: 'danger', onclick: () => { cb(''); close(); } }, 'Очистить') : null));
+  });
+}
+/** Поле выбора времени под тему (два списка — часы и минуты). */
+function timeInput(value) {
+  const t = /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '09:00';
+  const hours = []; for (let h = 0; h < 24; h++) hours.push([pad(h), pad(h)]);
+  const mins = []; for (let m = 0; m < 60; m += 5) mins.push([pad(m), pad(m)]);
+  const hs = selectOf(hours, t.slice(0, 2), () => {}, 'Часы'), ms = selectOf(mins, String(Math.round(+t.slice(3) / 5) * 5 % 60).padStart(2, '0'), () => {}, 'Минуты');
+  const box = el('div', { class: 'row', style: 'gap:6px' }, el('div', { class: 'grow' }, hs), el('b', { style: 'flex:none' }, ':'), el('div', { class: 'grow' }, ms));
+  Object.defineProperty(box, 'value', { get: () => hs.value + ':' + ms.value, set: v => { if (/^\d\d:\d\d$/.test(v)) { hs.value = v.slice(0, 2); ms.value = v.slice(3); } } });
+  return box;
 }
 /** Кнопка выбора иконки. */
 function iconField(value, onPick) {
@@ -3541,7 +3611,7 @@ function iconField(value, onPick) {
 function askAmount(title, okLabel, onOk, hint) {
   openSheet(title, (body, close) => {
     const a = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0' });
-    const d = el('input', { type: 'date', value: todayStr() });
+    const d = dateInput(todayStr());
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const v = parseAmount(a.value);
@@ -3705,7 +3775,7 @@ function openTxForm(opts) {
         body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Категория'), grid));
       }
 
-      const date = el('input', { type: 'date', value: f.date, onchange: () => { f.date = date.value; changed(); } });
+      const date = dateInput(f.date, v => { f.date = v; changed(); });
       if (isPlan) body.appendChild(el('div', { class: 'two' }, field('Дата', date),
         field('Повтор', selectOf(Object.keys(REPEATS).map(k => [k, REPEATS[k]]), f.repeat, v => { f.repeat = v; }))));
       else body.appendChild(field('Дата', date));
@@ -4055,7 +4125,7 @@ function openGoalForm(g) {
   openSheet(g ? 'Изменить цель' : 'Новая цель', (body, close) => {
     const name = el('input', { maxLength: 60, placeholder: 'Например: отпуск, машина, подушка', value: f.name });
     const target = el('input', { inputMode: 'decimal', placeholder: '0', value: f.target ? toInput(f.target) : '' });
-    const dl = el('input', { type: 'date', value: f.deadline });
+    const dl = dateInput(f.deadline, null, { clearable: true });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const t = parseAmount(target.value);
@@ -4101,7 +4171,7 @@ function openDebtForm(d, dir) {
   openSheet(d ? 'Изменить долг' : 'Новый долг', (body, close) => {
     const person = el('input', { maxLength: 60, placeholder: 'Имя или название банка', value: f.person });
     const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
-    const date = el('input', { type: 'date', value: f.date }), due = el('input', { type: 'date', value: f.due });
+    const date = dateInput(f.date), due = dateInput(f.due, null, { clearable: true });
     const note = el('input', { maxLength: 300, placeholder: 'Необязательно', value: f.note });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
@@ -4178,7 +4248,7 @@ function openSubForm(s) {
   openSheet(s ? 'Изменить подписку' : 'Новая подписка', (body, close) => {
     const name = el('input', { maxLength: 60, placeholder: 'Например: Яндекс Плюс, Netflix, спортзал', value: f.name });
     const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
-    const next = el('input', { type: 'date', value: f.next });
+    const next = dateInput(f.next);
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const a = parseAmount(amount.value);
@@ -5403,7 +5473,7 @@ function peopleMenu() {
 function addMeet(p, kind) {
   openSheet('Отметить общение', (body, close) => {
     const f = { k: kind || 'meet' };
-    const d = el('input', { type: 'date', value: todayStr(), max: todayStr() }), t = el('textarea', { rows: 3, maxLength: 1000, placeholder: 'О чём говорили, что узнали нового, о чём договорились' });
+    const d = dateInput(todayStr(), null, { max: todayStr() }), t = el('textarea', { rows: 3, maxLength: 1000, placeholder: 'О чём говорили, что узнали нового, о чём договорились' });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       p.log.push({ id: uid(), d: d.value || todayStr(), k: f.k, t: t.value.trim() });
@@ -5808,9 +5878,9 @@ function calEventForm(dateStr, ev) {
   const f = ev ? clone(ev) : { title: '', icon: '📌', date: dateStr || todayStr(), repeat: 'none', every: 1, weekdays: [], remind: true, lead: 0, time: '09:00', note: '' };
   openSheet(ev ? 'Изменить дату' : 'Новая памятная дата', (body, close) => {
     const title = el('input', { maxLength: 80, placeholder: 'Например: годовщина, оплатить налог, зарплата', value: f.title });
-    const date = el('input', { type: 'date', value: f.date });
+    const date = dateInput(f.date);
     const every = el('input', { type: 'number', min: 1, max: 365, value: f.every, style: 'width:80px' });
-    const time = el('input', { type: 'time', value: f.time });
+    const time = timeInput(f.time);
     const remind = el('input', { type: 'checkbox', checked: f.remind });
     const note = el('input', { maxLength: 500, placeholder: 'Необязательно', value: f.note });
     const extra = el('div');
@@ -7633,7 +7703,7 @@ function openLoanForm(l) {
     const rate = el('input', { inputMode: 'decimal', placeholder: 'Например: 16,5', value: f.rate ? String(f.rate / 100).replace('.', ',') : '' });
     const pay = el('input', { inputMode: 'decimal', placeholder: '0', value: f.payment ? toInput(f.payment) : '' });
     const term = el('input', { inputMode: 'numeric', placeholder: 'месяцев' });
-    const next = el('input', { type: 'date', value: f.next });
+    const next = dateInput(f.next);
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const b = parseAmount(bal.value), r = parsePct(rate.value || '0'), p = parseAmount(pay.value);
@@ -7674,7 +7744,7 @@ function openDepositForm(d) {
     const name = el('input', { maxLength: 60, placeholder: 'Например: вклад в Сбере, накопительный счёт', value: f.name });
     const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
     const rate = el('input', { inputMode: 'decimal', placeholder: 'Например: 18', value: f.rate ? String(f.rate / 100).replace('.', ',') : '' });
-    const start = el('input', { type: 'date', value: f.start }), end = el('input', { type: 'date', value: f.end });
+    const start = dateInput(f.start), end = dateInput(f.end, null, { clearable: true });
     const cap = el('input', { type: 'checkbox', checked: f.cap });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();

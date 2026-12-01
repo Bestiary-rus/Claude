@@ -4,7 +4,7 @@ function openGoalForm(g) {
   openSheet(g ? 'Изменить цель' : 'Новая цель', (body, close) => {
     const name = el('input', { maxLength: 60, placeholder: 'Например: отпуск, машина, подушка', value: f.name });
     const target = el('input', { inputMode: 'decimal', placeholder: '0', value: f.target ? toInput(f.target) : '' });
-    const dl = el('input', { type: 'date', value: f.deadline });
+    const dl = dateInput(f.deadline, null, { clearable: true });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const t = parseAmount(target.value);
@@ -50,7 +50,7 @@ function openDebtForm(d, dir) {
   openSheet(d ? 'Изменить долг' : 'Новый долг', (body, close) => {
     const person = el('input', { maxLength: 60, placeholder: 'Имя или название банка', value: f.person });
     const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
-    const date = el('input', { type: 'date', value: f.date }), due = el('input', { type: 'date', value: f.due });
+    const date = dateInput(f.date), due = dateInput(f.due, null, { clearable: true });
     const note = el('input', { maxLength: 300, placeholder: 'Необязательно', value: f.note });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();

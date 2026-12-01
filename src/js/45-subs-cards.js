@@ -18,7 +18,7 @@ function openSubForm(s) {
   openSheet(s ? 'Изменить подписку' : 'Новая подписка', (body, close) => {
     const name = el('input', { maxLength: 60, placeholder: 'Например: Яндекс Плюс, Netflix, спортзал', value: f.name });
     const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
-    const next = el('input', { type: 'date', value: f.next });
+    const next = dateInput(f.next);
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const a = parseAmount(amount.value);

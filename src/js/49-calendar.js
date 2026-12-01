@@ -61,9 +61,9 @@ function calEventForm(dateStr, ev) {
   const f = ev ? clone(ev) : { title: '', icon: '📌', date: dateStr || todayStr(), repeat: 'none', every: 1, weekdays: [], remind: true, lead: 0, time: '09:00', note: '' };
   openSheet(ev ? 'Изменить дату' : 'Новая памятная дата', (body, close) => {
     const title = el('input', { maxLength: 80, placeholder: 'Например: годовщина, оплатить налог, зарплата', value: f.title });
-    const date = el('input', { type: 'date', value: f.date });
+    const date = dateInput(f.date);
     const every = el('input', { type: 'number', min: 1, max: 365, value: f.every, style: 'width:80px' });
-    const time = el('input', { type: 'time', value: f.time });
+    const time = timeInput(f.time);
     const remind = el('input', { type: 'checkbox', checked: f.remind });
     const note = el('input', { maxLength: 500, placeholder: 'Необязательно', value: f.note });
     const extra = el('div');

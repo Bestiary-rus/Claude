@@ -43,7 +43,7 @@ function openLoanForm(l) {
     const rate = el('input', { inputMode: 'decimal', placeholder: 'Например: 16,5', value: f.rate ? String(f.rate / 100).replace('.', ',') : '' });
     const pay = el('input', { inputMode: 'decimal', placeholder: '0', value: f.payment ? toInput(f.payment) : '' });
     const term = el('input', { inputMode: 'numeric', placeholder: 'месяцев' });
-    const next = el('input', { type: 'date', value: f.next });
+    const next = dateInput(f.next);
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const b = parseAmount(bal.value), r = parsePct(rate.value || '0'), p = parseAmount(pay.value);
@@ -84,7 +84,7 @@ function openDepositForm(d) {
     const name = el('input', { maxLength: 60, placeholder: 'Например: вклад в Сбере, накопительный счёт', value: f.name });
     const amount = el('input', { inputMode: 'decimal', placeholder: '0', value: f.amount ? toInput(f.amount) : '' });
     const rate = el('input', { inputMode: 'decimal', placeholder: 'Например: 18', value: f.rate ? String(f.rate / 100).replace('.', ',') : '' });
-    const start = el('input', { type: 'date', value: f.start }), end = el('input', { type: 'date', value: f.end });
+    const start = dateInput(f.start), end = dateInput(f.end, null, { clearable: true });
     const cap = el('input', { type: 'checkbox', checked: f.cap });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();

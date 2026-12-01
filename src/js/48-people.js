@@ -195,7 +195,7 @@ function peopleMenu() {
 function addMeet(p, kind) {
   openSheet('Отметить общение', (body, close) => {
     const f = { k: kind || 'meet' };
-    const d = el('input', { type: 'date', value: todayStr(), max: todayStr() }), t = el('textarea', { rows: 3, maxLength: 1000, placeholder: 'О чём говорили, что узнали нового, о чём договорились' });
+    const d = dateInput(todayStr(), null, { max: todayStr() }), t = el('textarea', { rows: 3, maxLength: 1000, placeholder: 'О чём говорили, что узнали нового, о чём договорились' });
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       p.log.push({ id: uid(), d: d.value || todayStr(), k: f.k, t: t.value.trim() });

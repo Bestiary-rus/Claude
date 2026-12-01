@@ -64,11 +64,73 @@ function seg(options, value, onPick) {
   }, o.label)));
   return box;
 }
-function selectOf(pairs, value, onChange) {
-  const s = el('select', { onchange: () => onChange(s.value) });
-  pairs.forEach(p => s.appendChild(el('option', { value: p[0], textContent: p[1] })));
-  s.value = value;
-  return s;
+/** Выпадающий список под тему (вместо системного белого). Возвращает элемент с .value (get/set). */
+function selectOf(pairs, value, onChange, title) {
+  const label = el('span', { class: 'grow' }), btn = el('button', { type: 'button', class: 'selbtn' }, label, el('span', { class: 'muted', style: 'flex:none' }, '▾'));
+  let cur = value;
+  const paint = () => { const p = pairs.find(x => String(x[0]) === String(cur)); label.textContent = p ? p[1] : (pairs[0] ? pairs[0][1] : ''); };
+  Object.defineProperty(btn, 'value', { get: () => cur, set: v => { cur = v; paint(); } });
+  paint();
+  btn.onclick = e => {
+    e.preventDefault();
+    openSheet(title || 'Выбор', (body, close) => {
+      const c = el('div', { class: 'card', style: 'margin:0' });
+      pairs.forEach(p => c.appendChild(el('button', { class: 'optrow' + (String(p[0]) === String(cur) ? ' on' : ''), onclick: () => { cur = p[0]; paint(); close(); onChange(cur); } },
+        el('span', { class: 'grow' }, p[1]), String(p[0]) === String(cur) ? el('span', { class: 'ok' }, '✓') : null)));
+      body.appendChild(c);
+    });
+  };
+  return btn;
+}
+const SHORTW = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+/** Поле выбора даты под тему (вместо системного окна). opts: {max, min, clearable}. Значение — ГГГГ-ММ-ДД или ''. */
+function dateInput(value, onChange, opts) {
+  opts = opts || {};
+  const label = el('span', { class: 'grow' }), btn = el('button', { type: 'button', class: 'selbtn' }, label, el('span', { style: 'flex:none' }, '📅'));
+  let cur = value || '';
+  const paint = () => { label.textContent = cur ? fmtDate(cur, true) + ', ' + SHORTW[parseDate(cur).getDay()] : 'Выбрать дату'; };
+  Object.defineProperty(btn, 'value', { get: () => cur, set: v => { cur = v || ''; paint(); } });
+  paint();
+  btn.onclick = e => { e.preventDefault(); openDatePicker(cur, opts, v => { cur = v; paint(); if (onChange) onChange(v); }); };
+  return btn;
+}
+function openDatePicker(cur, opts, cb) {
+  openSheet('Выбор даты', (body, close) => {
+    let ym = (cur || todayStr()).slice(0, 7);
+    const grid = el('div', { class: 'cal' }), title = el('b');
+    const okDate = s => (!opts.max || s <= opts.max) && (!opts.min || s >= opts.min);
+    const shift = n => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; ym = y + '-' + pad(m + 1); draw(); };
+    const draw = () => {
+      title.textContent = MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+      grid.textContent = '';
+      WEEKD.forEach(w => grid.appendChild(el('div', { class: 'cal-h' + (w === 'Сб' || w === 'Вс' ? ' we' : '') }, w)));
+      const start = mondayOf(ym + '-01'), today = todayStr();
+      for (let i = 0; i < 42; i++) {
+        const sd = addDays(start, i), inM = sd.slice(0, 7) === ym, ok = okDate(sd);
+        if (i >= 35 && sd.slice(0, 7) !== ym) break;
+        grid.appendChild(el('button', { class: 'cal-d' + (inM ? '' : ' out') + (sd === cur ? ' today' : '') + (weekdayOf(sd) >= 5 ? ' we' : ''), disabled: !ok, style: ok ? '' : 'opacity:.3',
+          onclick: () => { if (ok) { cb(sd); close(); } } }, el('span', { class: 'd' + (sd === today ? ' now' : '') }, +sd.slice(8))));
+      }
+    };
+    draw();
+    body.appendChild(el('div', { class: 'month' }, el('button', { 'aria-label': 'Назад', onclick: () => shift(-1) }, '‹'), title, el('button', { 'aria-label': 'Вперёд', onclick: () => shift(1) }, '›')));
+    body.appendChild(grid);
+    body.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { class: 'grow', onclick: () => { shift(-12); } }, '− год'),
+      el('button', { class: 'grow', onclick: () => { if (okDate(todayStr())) { cb(todayStr()); close(); } else { ym = todayStr().slice(0, 7); draw(); } } }, 'Сегодня'),
+      el('button', { class: 'grow', onclick: () => { shift(12); } }, '+ год'),
+      opts.clearable ? el('button', { class: 'danger', onclick: () => { cb(''); close(); } }, 'Очистить') : null));
+  });
+}
+/** Поле выбора времени под тему (два списка — часы и минуты). */
+function timeInput(value) {
+  const t = /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '09:00';
+  const hours = []; for (let h = 0; h < 24; h++) hours.push([pad(h), pad(h)]);
+  const mins = []; for (let m = 0; m < 60; m += 5) mins.push([pad(m), pad(m)]);
+  const hs = selectOf(hours, t.slice(0, 2), () => {}, 'Часы'), ms = selectOf(mins, String(Math.round(+t.slice(3) / 5) * 5 % 60).padStart(2, '0'), () => {}, 'Минуты');
+  const box = el('div', { class: 'row', style: 'gap:6px' }, el('div', { class: 'grow' }, hs), el('b', { style: 'flex:none' }, ':'), el('div', { class: 'grow' }, ms));
+  Object.defineProperty(box, 'value', { get: () => hs.value + ':' + ms.value, set: v => { if (/^\d\d:\d\d$/.test(v)) { hs.value = v.slice(0, 2); ms.value = v.slice(3); } } });
+  return box;
 }
 /** Кнопка выбора иконки. */
 function iconField(value, onPick) {
@@ -87,7 +149,7 @@ function iconField(value, onPick) {
 function askAmount(title, okLabel, onOk, hint) {
   openSheet(title, (body, close) => {
     const a = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0' });
-    const d = el('input', { type: 'date', value: todayStr() });
+    const d = dateInput(todayStr());
     body.appendChild(el('form', { onsubmit: e => {
       e.preventDefault();
       const v = parseAmount(a.value);
