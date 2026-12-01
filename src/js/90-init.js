@@ -8,6 +8,7 @@ $('navAdd').addEventListener('click', () => {
   else if (['calendar', 'remind'].indexOf(scr) >= 0) calEventForm(todayStr());
   else openTxForm();
 });
+cleanLang();
 try { document.title = APP_NAME; } catch (e) { /* ignore */ }
 applyTheme();
 function startApp() {
