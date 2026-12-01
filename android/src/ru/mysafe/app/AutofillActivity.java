@@ -137,7 +137,7 @@ public class AutofillActivity extends Activity {
 
     private void askPassword(String error) {
         root.removeAllViews();
-        root.addView(text("🔐 Мой сейф", 20, true));
+        root.addView(text("🔐 Warden", 20, true));
         root.addView(text(where(), 14, false));
         final EditText pw = new EditText(this);
         pw.setHint("Мастер-пароль");
@@ -196,7 +196,7 @@ public class AutofillActivity extends Activity {
             return;
         }
         root.removeAllViews();
-        root.addView(text("🔐 Мой сейф", 20, true));
+        root.addView(text("🔐 Warden", 20, true));
         root.addView(text(where(), 14, false));
         final boolean none = match.isEmpty();
         final CheckBox remember = new CheckBox(this);

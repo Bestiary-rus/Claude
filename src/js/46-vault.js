@@ -598,7 +598,7 @@ function shareRecord(x) {
         el('button', { class: 'grow', onclick: () => { download(x.name.replace(/[\\/:*?"<>|]/g, '_') + '.safeshare', text, 'text/plain'); done(); } }, '💾 Файлом'),
         text.length <= 1400 ? el('button', { class: 'grow', onclick: () => { showQr(text, x.name, 'Получатель сканирует код камерой, копирует текст и вставляет его в «Пароли → ⋯ → Принять запись»'); done(); } }, '▦ QR') : null));
     };
-    body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Запись «' + x.name + '» будет зашифрована одноразовым кодом. Отправьте зашифрованный текст как угодно, а код скажите отдельно — голосом или в другом мессенджере. У получателя должен быть «Мой сейф».'));
+    body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Запись «' + x.name + '» будет зашифрована одноразовым кодом. Отправьте зашифрованный текст как угодно, а код скажите отдельно — голосом или в другом мессенджере. У получателя должен быть «' + APP_NAME + '».'));
     body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Код для получателя'), el('div', { class: 'row' }, el('div', { class: 'pwout grow', style: 'min-height:0;padding:10px' }, code),
       el('button', { 'aria-label': 'Скопировать код', onclick: () => copyText(code, 'Код') }, '📋'))));
     body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Запись можно будет открыть'), seg([{ value: 1, label: 'Сутки' }, { value: 7, label: 'Неделю' }, { value: 30, label: 'Месяц' }], 1, v => { o.days = v; make(); })));

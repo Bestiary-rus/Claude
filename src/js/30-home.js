@@ -113,7 +113,7 @@ function draftBanner(view) {
 
 screens.home = view => {
   const lock = state.settings.lock, kid = curProfile.kid;
-  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой сейф', [
+  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : '' + APP_NAME + '', [
     syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));

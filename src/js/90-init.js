@@ -8,9 +8,13 @@ $('navAdd').addEventListener('click', () => {
   else if (['calendar', 'remind'].indexOf(scr) >= 0) calEventForm(todayStr());
   else openTxForm();
 });
+try { document.title = APP_NAME; } catch (e) { /* ignore */ }
 applyTheme();
-files.open().then(() => {
+function startApp() {
   const legacy = state.settings.lock.enabled && !!state.settings.lock.hash;
   if (!vaultRecord() && !legacy) state.settings.lock = noLock();
   if (vaultRecord() || legacy) showLock(); else enterApp();
+}
+files.open().then(() => {
+  if (!consented()) showConsent(startApp); else startApp();
 });

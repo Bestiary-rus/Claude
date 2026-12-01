@@ -63,7 +63,7 @@ public class AutofillSvc extends AutofillService {
             int flags = PendingIntent.FLAG_CANCEL_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             PendingIntent pi = PendingIntent.getActivity(this, (int) (System.nanoTime() & 0x7fffffff), i, flags);
             RemoteViews row = new RemoteViews(getPackageName(), android.R.layout.simple_list_item_1);
-            row.setTextViewText(android.R.id.text1, "🔐 Мой сейф — подставить пароль");
+            row.setTextViewText(android.R.id.text1, "🔐 Warden — подставить пароль");
             Dataset.Builder d = new Dataset.Builder(row);
             if (f.user != null) d.setValue(f.user, null);
             if (f.pass != null) d.setValue(f.pass, null);

@@ -27,7 +27,7 @@ if (window.matchMedia) {
 let toastTimer;
 function toast(text) {
   const t = $('toast');
-  t.textContent = text; t.hidden = false;
+  t.textContent = (typeof tr === 'function' ? tr(text) : text); t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
@@ -52,6 +52,7 @@ function openSheet(title, build, onClose) {
   sheets.push(close);
   $('sheets').appendChild(wrap);
   build(body, close);
+  if (typeof i18nApply === 'function') i18nApply(wrap);
   return close;
 }
 
@@ -171,7 +172,7 @@ function viewImage(src, onDelete, onClose) {
 /** Сохраняет файл-вложение (Blob любого размера). */
 function saveBlob(name, blob) {
   if (bridge && bridge.saveFileB64) {
-    if (blob.size > 45 * 1048576) { toast('Файл большой — откройте «Мой сейф» в браузере на компьютере и сохраните его там'); return; }
+    if (blob.size > 45 * 1048576) { toast('Файл большой — откройте «' + APP_NAME + '» в браузере на компьютере и сохраните его там'); return; }
     const r = new FileReader();
     r.onload = () => { const s = String(r.result), i = s.indexOf(','); try { bridge.saveFileB64(name, s.slice(i + 1), blob.type || 'application/octet-stream'); } catch (e) { toast('Не удалось сохранить файл'); } };
     r.readAsDataURL(blob);
@@ -204,6 +205,7 @@ function render() {
   view.textContent = '';
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
+  if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
 /** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
 const touch = o => { o.upd = Date.now(); return o; };

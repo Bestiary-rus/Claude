@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Мой сейф</title>
+<title>Warden</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 108 108%27%3E%3Crect width=%27108%27 height=%27108%27 rx=%2722%27 fill=%27%2317233e%27/%3E%3Cpath d=%27M54 26l24 9v20c0 17-10 30-24 36-14-6-24-19-24-36V35z%27 fill=%27%235b8cff%27/%3E%3Ccircle cx=%2754%27 cy=%2752%27 r=%278%27 fill=%27%23eaf1ff%27/%3E%3Cpath d=%27M50.5 54h7l-1.8 14h-3.4z%27 fill=%27%23eaf1ff%27/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -256,6 +257,8 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .optrow.on{color:var(--accent);font-weight:600}
 .optrow .ok{color:var(--accent)}
 .cal-d .d.now{color:var(--accent);font-weight:800}
+.consent{position:fixed;inset:0;z-index:70;background:var(--bg) var(--bg-image) no-repeat;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+.consent .cbox{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
 
 </style>
 </head>
@@ -2582,10 +2585,14 @@ var qrcode = function() {
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const APP_VERSION = '1.7.2';
+const APP_NAME = 'Warden';
+const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
+const APP_TAGLINE = 'Сейф для денег, паролей и людей';
+const APP_VERSION = '1.7.3';
 const APP_DATE = '1 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.7.3', date: '1 декабря 2026', items: ['Новое имя и значок — Warden', 'Добавление новых языков (English и другие; русский — основной)', 'Кнопка «Предложить идею или сообщить об ошибке» автору', 'Политика конфиденциальности и Условия использования, согласие при первом запуске'] },
   { v: '1.7.2', date: '1 декабря 2026', items: ['Списки, выбор даты и времени — свои, под тему (системные белые окна больше не слепят в тёмных темах)', 'Проверено: в базе сохраняется всё — карты, настройки и флаг входа по отпечатку, не только бюджет и пароли', 'Восстановление копии сохраняет и банковские карты'] },
   { v: '1.7.1', date: '1 декабря 2026', items: ['Важно: восстановление зашифрованной копии больше не теряет пароли — база сама шифруется паролем из копии', 'Системные окна (списки, выбор даты и времени) теперь под тёмную тему — не слепят', 'Отдельные праздники в календаре можно убирать и возвращать'] },
   { v: '1.7', date: '1 декабря 2026', items: ['Календарь: дни рождения, праздники и памятные даты', 'Памятные даты с гибким повтором и напоминаниями (на телефоне — push)', 'Кнопка «назад» крупнее', 'Показ бонусной карты теперь тёмный — не слепит ночью', 'Выгрузка операций в JSON и аккуратный CSV для Excel', 'Доработаны светлая и тёмная темы', 'Меню обновлений и история версий'] },
@@ -3321,6 +3328,65 @@ function passHash(password, salt) {
   return hex(h);
 }
 
+/* ---------- языки интерфейса ----------
+   Русский — основной. Для других языков строки берутся из словаря; чего нет — остаётся по-русски.
+   Перевод применяется к уже отрисованному экрану, поэтому не нужно трогать весь код. */
+const LANGS = { ru: 'Русский', en: 'English', uk: 'Українська', es: 'Español', de: 'Deutsch', fr: 'Français', tr: 'Türkçe', uz: 'Oʻzbekcha', kk: 'Қазақша' };
+const LANG_KEY = 'my-safe-lang';
+function curLang() { try { const l = localStorage.getItem(LANG_KEY); return LANGS[l] ? l : 'ru'; } catch (e) { return 'ru'; } }
+function setLang(l) { try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* не страшно */ } }
+/* Базовый словарь (интерфейсные надписи). Пополняется; чего нет — показывается по-русски. */
+const DICT = {
+  en: {
+    'Главная': 'Home', 'Операции': 'Operations', 'Пароли': 'Passwords', 'Люди': 'People', 'Ещё': 'More',
+    'Сохранить': 'Save', 'Удалить': 'Delete', 'Закрыть': 'Close', 'Отмена': 'Cancel', 'Готово': 'Done', 'Назад': 'Back', 'Вернуть': 'Restore', 'Открыть': 'Open', 'Выбрать': 'Choose', 'Выбор': 'Choose',
+    'Настройки': 'Settings', 'О приложении': 'About', 'История версий': 'What’s new', 'Календарь': 'Calendar', 'Планы': 'Plans', 'Цели': 'Goals', 'Долги': 'Debts', 'Подписки': 'Subscriptions',
+    'Аналитика': 'Analytics', 'Прогноз': 'Forecast', 'Мои карты': 'My cards', 'Профили': 'Profiles', 'Журнал входов': 'Sign-in log', 'Корзина': 'Trash', 'Облако': 'Cloud',
+    'Тема оформления': 'Theme', 'Суммы': 'Amounts', 'Главный экран': 'Home screen', 'Валюта': 'Currency', 'Язык': 'Language', 'Язык / Language': 'Language',
+    'Пароль и шифрование': 'Password & encryption', 'Данные': 'Data', 'Сохранить копию': 'Save backup', 'Восстановить из копии': 'Restore from backup',
+    'Всего на счетах': 'Total balance', 'Доходы за месяц': 'Income this month', 'Расходы за месяц': 'Spending this month', 'Расход': 'Expense', 'Доход': 'Income', 'Перевод': 'Transfer',
+    'Новая операция': 'New transaction', 'Новая запись': 'New entry', 'Новый человек': 'New person', 'Новая папка': 'New folder', 'Памятная дата': 'Reminder date',
+    'Название': 'Name', 'Заметка': 'Note', 'Сумма': 'Amount', 'Дата': 'Date', 'Повтор': 'Repeat', 'Категория': 'Category', 'Счёт': 'Account', 'Тип': 'Type',
+    'Поставить пароль': 'Set password', 'Сменить пароль': 'Change password', 'Убрать пароль': 'Remove password', 'Войти': 'Unlock', 'Пароль': 'Password',
+    'Напоминания': 'Reminders', 'Скрытый сейф': 'Hidden vault', 'Автозаполнение паролей': 'Password autofill',
+    'Предложить идею или сообщить об ошибке': 'Send feedback or report a bug', 'Политика конфиденциальности': 'Privacy Policy', 'Условия использования': 'Terms of Use',
+    'Отправить': 'Send', 'Скопировать': 'Copy', 'Принять и продолжить': 'Accept and continue', 'Я прочитал и согласен с условиями': 'I have read and agree to the terms',
+    'Добро пожаловать': 'Welcome', 'Идея': 'Idea', 'Ошибка': 'Bug', 'Другое': 'Other', 'Поиск': 'Search'
+  },
+  uk: { 'Главная': 'Головна', 'Операции': 'Операції', 'Пароли': 'Паролі', 'Люди': 'Люди', 'Ещё': 'Ще', 'Сохранить': 'Зберегти', 'Удалить': 'Видалити', 'Закрыть': 'Закрити', 'Отмена': 'Скасувати', 'Назад': 'Назад', 'Настройки': 'Налаштування', 'Календарь': 'Календар', 'Валюта': 'Валюта', 'Язык': 'Мова', 'Язык / Language': 'Мова', 'Принять и продолжить': 'Прийняти та продовжити', 'Политика конфиденциальности': 'Політика конфіденційності', 'Условия использования': 'Умови використання' },
+  es: { 'Главная': 'Inicio', 'Операции': 'Operaciones', 'Пароли': 'Contraseñas', 'Люди': 'Personas', 'Ещё': 'Más', 'Сохранить': 'Guardar', 'Удалить': 'Eliminar', 'Закрыть': 'Cerrar', 'Отмена': 'Cancelar', 'Назад': 'Atrás', 'Настройки': 'Ajustes', 'Календарь': 'Calendario', 'Язык': 'Idioma', 'Язык / Language': 'Idioma', 'Принять и продолжить': 'Aceptar y continuar', 'Политика конфиденциальности': 'Política de privacidad', 'Условия использования': 'Términos de uso' },
+  de: { 'Главная': 'Start', 'Операции': 'Buchungen', 'Пароли': 'Passwörter', 'Люди': 'Personen', 'Ещё': 'Mehr', 'Сохранить': 'Speichern', 'Удалить': 'Löschen', 'Закрыть': 'Schließen', 'Отмена': 'Abbrechen', 'Назад': 'Zurück', 'Настройки': 'Einstellungen', 'Календарь': 'Kalender', 'Язык': 'Sprache', 'Язык / Language': 'Sprache', 'Принять и продолжить': 'Annehmen und fortfahren', 'Политика конфиденциальности': 'Datenschutz', 'Условия использования': 'Nutzungsbedingungen' },
+  fr: { 'Главная': 'Accueil', 'Операции': 'Opérations', 'Пароли': 'Mots de passe', 'Люди': 'Personnes', 'Ещё': 'Plus', 'Сохранить': 'Enregistrer', 'Удалить': 'Supprimer', 'Закрыть': 'Fermer', 'Отмена': 'Annuler', 'Назад': 'Retour', 'Настройки': 'Réglages', 'Календарь': 'Calendrier', 'Язык': 'Langue', 'Язык / Language': 'Langue', 'Принять и продолжить': 'Accepter et continuer', 'Политика конфиденциальности': 'Confidentialité', 'Условия использования': 'Conditions d’utilisation' },
+  tr: { 'Главная': 'Ana sayfa', 'Операции': 'İşlemler', 'Пароли': 'Parolalar', 'Люди': 'Kişiler', 'Ещё': 'Daha', 'Сохранить': 'Kaydet', 'Удалить': 'Sil', 'Закрыть': 'Kapat', 'Отмена': 'İptal', 'Назад': 'Geri', 'Настройки': 'Ayarlar', 'Календарь': 'Takvim', 'Язык': 'Dil', 'Язык / Language': 'Dil', 'Принять и продолжить': 'Kabul et ve devam et', 'Политика конфиденциальности': 'Gizlilik Politikası', 'Условия использования': 'Kullanım Şartları' },
+  uz: { 'Главная': 'Bosh sahifa', 'Операции': 'Amallar', 'Пароли': 'Parollar', 'Люди': 'Odamlar', 'Ещё': 'Yana', 'Сохранить': 'Saqlash', 'Удалить': 'Oʻchirish', 'Закрыть': 'Yopish', 'Отмена': 'Bekor qilish', 'Назад': 'Orqaga', 'Настройки': 'Sozlamalar', 'Календарь': 'Taqvim', 'Язык': 'Til', 'Язык / Language': 'Til', 'Принять и продолжить': 'Qabul qilish va davom etish', 'Политика конфиденциальности': 'Maxfiylik siyosati', 'Условия использования': 'Foydalanish shartlari' },
+  kk: { 'Главная': 'Басты бет', 'Операции': 'Операциялар', 'Пароли': 'Құпиясөздер', 'Люди': 'Адамдар', 'Ещё': 'Тағы', 'Сохранить': 'Сақтау', 'Удалить': 'Жою', 'Закрыть': 'Жабу', 'Отмена': 'Бас тарту', 'Назад': 'Артқа', 'Настройки': 'Баптаулар', 'Календарь': 'Күнтізбе', 'Язык': 'Тіл', 'Язык / Language': 'Тіл', 'Принять и продолжить': 'Қабылдап, жалғастыру', 'Политика конфиденциальности': 'Құпиялылық саясаты', 'Условия использования': 'Пайдалану шарттары' }
+};
+/** Перевод одной надписи на текущий язык (нет перевода — по-русски). */
+function tr(s) {
+  const l = curLang();
+  if (l === 'ru' || s == null) return s;
+  const d = DICT[l];
+  return d && d[s] != null ? d[s] : s;
+}
+/** Применяет перевод к уже построенному узлу: текст, placeholder, aria-label, title. */
+function i18nApply(root) {
+  if (!root || curLang() === 'ru') return;
+  try {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach(n => { const raw = n.nodeValue, k = raw.trim(); if (k) { const v = tr(k); if (v !== k) n.nodeValue = raw.replace(k, v); } });
+    root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(e => ['placeholder', 'aria-label', 'title'].forEach(a => {
+      const t = e.getAttribute(a); if (t) { const v = tr(t.trim()); if (v !== t.trim()) e.setAttribute(a, v); }
+    }));
+  } catch (e) { /* перевод не критичен */ }
+}
+/** Перерисовывает интерфейс под текущий язык. */
+function applyLang() {
+  try { document.querySelectorAll('#nav [data-go] span + *, #nav [data-go]').forEach(() => {}); } catch (e) { /* ignore */ }
+  if (typeof render === 'function') render();
+  const nav = document.getElementById('nav'); if (nav) i18nApply(nav);
+}
+
 /* ---------- шифрование базы ----------
    Данные шифруются случайным ключом (AES-256-GCM). Сам ключ хранится только в зашифрованном виде:
    его закрывает ключ, полученный из пароля (PBKDF2-SHA256). Без пароля базу не прочитать. */
@@ -3489,7 +3555,7 @@ if (window.matchMedia) {
 let toastTimer;
 function toast(text) {
   const t = $('toast');
-  t.textContent = text; t.hidden = false;
+  t.textContent = (typeof tr === 'function' ? tr(text) : text); t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
@@ -3514,6 +3580,7 @@ function openSheet(title, build, onClose) {
   sheets.push(close);
   $('sheets').appendChild(wrap);
   build(body, close);
+  if (typeof i18nApply === 'function') i18nApply(wrap);
   return close;
 }
 
@@ -3633,7 +3700,7 @@ function viewImage(src, onDelete, onClose) {
 /** Сохраняет файл-вложение (Blob любого размера). */
 function saveBlob(name, blob) {
   if (bridge && bridge.saveFileB64) {
-    if (blob.size > 45 * 1048576) { toast('Файл большой — откройте «Мой сейф» в браузере на компьютере и сохраните его там'); return; }
+    if (blob.size > 45 * 1048576) { toast('Файл большой — откройте «' + APP_NAME + '» в браузере на компьютере и сохраните его там'); return; }
     const r = new FileReader();
     r.onload = () => { const s = String(r.result), i = s.indexOf(','); try { bridge.saveFileB64(name, s.slice(i + 1), blob.type || 'application/octet-stream'); } catch (e) { toast('Не удалось сохранить файл'); } };
     r.readAsDataURL(blob);
@@ -3666,6 +3733,7 @@ function render() {
   view.textContent = '';
   screens[name](view);
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
+  if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
 /** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
 const touch = o => { o.upd = Date.now(); return o; };
@@ -4039,7 +4107,7 @@ function draftBanner(view) {
 
 screens.home = view => {
   const lock = state.settings.lock, kid = curProfile.kid;
-  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : 'Мой сейф', [
+  view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : '' + APP_NAME + '', [
     syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
@@ -5095,7 +5163,7 @@ function shareRecord(x) {
         el('button', { class: 'grow', onclick: () => { download(x.name.replace(/[\\/:*?"<>|]/g, '_') + '.safeshare', text, 'text/plain'); done(); } }, '💾 Файлом'),
         text.length <= 1400 ? el('button', { class: 'grow', onclick: () => { showQr(text, x.name, 'Получатель сканирует код камерой, копирует текст и вставляет его в «Пароли → ⋯ → Принять запись»'); done(); } }, '▦ QR') : null));
     };
-    body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Запись «' + x.name + '» будет зашифрована одноразовым кодом. Отправьте зашифрованный текст как угодно, а код скажите отдельно — голосом или в другом мессенджере. У получателя должен быть «Мой сейф».'));
+    body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'Запись «' + x.name + '» будет зашифрована одноразовым кодом. Отправьте зашифрованный текст как угодно, а код скажите отдельно — голосом или в другом мессенджере. У получателя должен быть «' + APP_NAME + '».'));
     body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Код для получателя'), el('div', { class: 'row' }, el('div', { class: 'pwout grow', style: 'min-height:0;padding:10px' }, code),
       el('button', { 'aria-label': 'Скопировать код', onclick: () => copyText(code, 'Код') }, '📋'))));
     body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Запись можно будет открыть'), seg([{ value: 1, label: 'Сутки' }, { value: 7, label: 'Неделю' }, { value: 30, label: 'Месяц' }], 1, v => { o.days = v; make(); })));
@@ -6000,7 +6068,7 @@ function scheduleReminders() {
         const id = (it.kind + '|' + (it.ev ? it.ev.id : it.title) + '|' + s).replace(/[^\w|-]/g, '').slice(0, 60);
         if (seen[id]) return; seen[id] = 1;
         const when = lead ? (lead === 1 ? 'завтра' : 'через ' + daysWord(lead)) : 'сегодня';
-        list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «Мой сейф»: есть событие ' + when });
+        list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «' + APP_NAME + '»: есть событие ' + when });
       });
     }
     list.sort((a, b) => a.at - b.at);
@@ -6056,8 +6124,8 @@ screens.more = view => {
     ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней'],
     ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
     ['journal', '📜', 'Журнал входов', 'Когда и с какого устройства открывали базу'],
-    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии'], ['about', 'ℹ️', 'О приложении', 'Мой сейф ' + APP_VERSION + ' · Wandemin Company'], ['changelog', '🆕', 'История версий', 'Что нового в версии ' + APP_VERSION]];
-  const kidOnly = ['about', 'changelog', 'cloud', 'calendar', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
+    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии'], ['feedback', '✉️', 'Обратная связь', 'Предложить идею или сообщить об ошибке'], ['about', 'ℹ️', 'О приложении', '' + APP_NAME + ' ' + APP_VERSION + ' · Wandemin Company'], ['changelog', '🆕', 'История версий', 'Что нового в версии ' + APP_VERSION]];
+  const kidOnly = ['about', 'feedback', 'privacy', 'terms', 'changelog', 'cloud', 'calendar', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
   const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
@@ -6574,7 +6642,7 @@ function showLock() {
     fails++; pass.value = ''; noteFail();
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
-  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой сейф'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
+  el('div', { class: 'big' }, '🔒'), el('h1', null, '' + APP_NAME + ''), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
@@ -6588,6 +6656,7 @@ function showLock() {
     location.reload();
   } }, 'Забыли пароль?')));
   box.hidden = false;
+  if (typeof i18nApply === 'function') i18nApply(box);
   if (useBio) setTimeout(askBio, 300); else setTimeout(() => pass.focus(), 50);
 }
 /** Блокировка: дожидаемся записи и перезагружаем страницу — ключ и данные исчезают из памяти. */
@@ -6812,6 +6881,7 @@ function importBackup(file) {
 screens.settings = view => {
   const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
   view.appendChild(header('Настройки'));
+  view.appendChild(langCard());
 
   const tcard = el('div', { class: 'card' }, el('h2', null, 'Тема оформления'));
   const groups = {};
@@ -6875,6 +6945,12 @@ screens.settings = view => {
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
       el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)'),
       el('button', { onclick: exportJson }, 'Выгрузить в JSON')), file));
+
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'О программе и поддержка'),
+    el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Предложить идею или сообщить об ошибке'), el('small', null, 'Написать автору')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('about') }, el('span', { class: 'ic' }, 'ℹ️'), el('span', { class: 't' }, el('b', null, 'О приложении'), el('small', null, '' + APP_NAME + ' ' + APP_VERSION)), el('span', { class: 'muted' }, '›'))));
 };
 
 /* ---------- облако ----------
@@ -7527,7 +7603,7 @@ screens.journal = view => {
 let afLast = '', afTimer = 0;
 const afCan = () => !!(bridge && bridge.autofillPut && bridge.autofillEnabled);
 function afOn() { try { return afCan() && bridge.autofillEnabled(); } catch (e) { return false; } }
-function autofillLabel() { return !afCan() ? 'Работает в приложении на телефоне (Android 8+)' : afOn() ? 'Включено — «Мой сейф» подставляет пароли' : 'Выключено — нажмите, чтобы включить'; }
+function autofillLabel() { return !afCan() ? 'Работает в приложении на телефоне (Android 8+)' : afOn() ? 'Включено — «' + APP_NAME + '» подставляет пароли' : 'Выключено — нажмите, чтобы включить'; }
 function autofillSoon() { clearTimeout(afTimer); afTimer = setTimeout(autofillSync, 1500); }
 async function autofillSync() {
   if (!afCan()) return;
@@ -7556,15 +7632,15 @@ function autofillLinks() {
 function openAutofill() {
   openSheet('Автозаполнение', (body, close) => {
     const on = afOn();
-    body.appendChild(el('p', { style: 'margin-top:0' }, '«Мой сейф» сам предложит логин и пароль, когда вы нажмёте на поле входа в другом приложении или на сайте в браузере.'));
+    body.appendChild(el('p', { style: 'margin-top:0' }, '«' + APP_NAME + '» сам предложит логин и пароль, когда вы нажмёте на поле входа в другом приложении или на сайте в браузере.'));
     if (!afCan()) { body.appendChild(el('p', { class: 'warn', style: 'margin-bottom:0' }, 'Автозаполнение работает в приложении на телефоне с Android 8 и новее. В браузере на компьютере пароль копируется кнопкой 📋.')); return; }
     body.appendChild(el('div', { class: 'banner' + (on ? '' : ' bad') }, el('div', { class: 'grow' }, el('b', null, on ? '✅ Включено' : 'Сейчас выключено'),
-      el('div', null, on ? 'Телефон использует «Мой сейф» для подстановки паролей.' : 'Нажмите кнопку ниже и выберите «Мой сейф» в списке служб автозаполнения.'))));
+      el('div', null, on ? 'Телефон использует «' + APP_NAME + '» для подстановки паролей.' : 'Нажмите кнопку ниже и выберите «' + APP_NAME + '» в списке служб автозаполнения.'))));
     body.appendChild(el('button', { class: on ? '' : 'primary', style: 'width:100%;margin-bottom:12px', onclick: () => { try { bridge.autofillSettings(); } catch (e) { toast('Откройте: Настройки телефона → Пароли → Автозаполнение'); } close(); } },
       on ? 'Открыть настройки телефона' : '⚡ Включить автозаполнение'));
     body.appendChild(el('div', null,
       el('div', { class: 'dline' }, el('span', null, '👆'), el('div', null, 'Перед подстановкой телефон спросит отпечаток (если вход по отпечатку включён в настройках) или мастер-пароль.')),
-      el('div', { class: 'dline' }, el('span', null, '🌐'), el('div', null, 'Запись подбирается по адресу сайта из поля «Сайт». Если ничего не подошло — выберите запись из списка, и «Мой сейф» запомнит её для этого приложения.')),
+      el('div', { class: 'dline' }, el('span', null, '🌐'), el('div', null, 'Запись подбирается по адресу сайта из поля «Сайт». Если ничего не подошло — выберите запись из списка, и «' + APP_NAME + '» запомнит её для этого приложения.')),
       el('div', { class: 'dline' }, el('span', null, '🧭'), el('div', null, 'В Chrome дополнительно включите: Настройки → Автозаполнение → «Использовать другой сервис». В Яндекс Браузере и Firefox обычно работает сразу.')),
       el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Список логинов для автозаполнения хранится на телефоне зашифрованным тем же ключом, что и база.'))));
   });
@@ -7588,7 +7664,7 @@ function updateBanner(view) {
 screens.changelog = view => {
   view.appendChild(header('История версий'));
   view.appendChild(el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'ic' }, '🛡️'),
-    el('span', { class: 't' }, el('b', null, 'Мой сейф ' + APP_VERSION), el('small', { style: 'margin-left:6px' }, 'от ' + APP_DATE)))));
+    el('span', { class: 't' }, el('b', null, '' + APP_NAME + ' ' + APP_VERSION), el('small', { style: 'margin-left:6px' }, 'от ' + APP_DATE)))));
   CHANGELOG.forEach((r, i) => {
     const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Версия ' + r.v + (i === 0 ? ' · сейчас' : '')), el('small', { class: 'muted' }, r.date)));
     r.items.forEach(it => c.appendChild(el('div', { class: 'dline' }, el('span', null, '•'), el('div', null, it))));
@@ -7600,12 +7676,12 @@ screens.changelog = view => {
 /* ---------- о приложении ---------- */
 screens.about = view => {
   view.appendChild(header('О приложении'));
-  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ Мой сейф'), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ ' + APP_NAME + ''), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Автор'), el('b', null, 'wandemin')), el('div', null, el('span', { class: 'l' }, 'Компания'), el('b', null, 'Wandemin Company')))));
   const sec = (title, ...lines) => view.appendChild(el('div', { class: 'card' }, el('h2', null, title), lines.map(l => typeof l === 'string' ? el('p', { style: 'margin:0 0 8px' }, l) : l)));
   const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
   sec('Что это',
-    '«Мой сейф» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов и личную базу знакомых. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
+    '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов и личную базу знакомых. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
     'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.');
   sec('💰 Деньги',
     li('📋', 'Операции', 'доходы, расходы и переводы между счетами, с категориями, метками, заметками и фото чеков'),
@@ -7654,9 +7730,147 @@ screens.about = view => {
     li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
     li('📱', 'Новый телефон', 'установите приложение, откройте «Ещё → Облако», подключите то же облако и введите мастер-пароль'),
     li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
-  view.appendChild(el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), 'Мой сейф ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
+  view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›'))));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };
+
+/* ---------- согласие, политика, условия, обратная связь ---------- */
+const CONSENT_KEY = 'my-safe-consent', CONSENT_VER = '1';
+function consented() { try { return localStorage.getItem(CONSENT_KEY) === CONSENT_VER; } catch (e) { return true; } }
+function markConsent() { try { localStorage.setItem(CONSENT_KEY, CONSENT_VER); } catch (e) { /* не страшно */ } }
+
+/* Тексты документов: русский — основной, английский для остальных языков (иначе показываем русский). */
+const LEGAL = {
+  privacy: {
+    title: 'Политика конфиденциальности',
+    ru: [
+      ['Коротко', APP_NAME + ' не собирает ваши данные. Всё хранится на вашем устройстве, а при желании — в вашем собственном облаке. У приложения нет сервера, автор не получает и не видит ваши записи.'],
+      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события и настройки хранятся локально на устройстве. Если вы подключите облако (Яндекс Диск, WebDAV или GitHub) — зашифрованная копия хранится там, в вашем аккаунте. Ключи от облака хранятся на устройстве.'],
+      ['Шифрование', 'Если вы поставите мастер-пароль, база шифруется AES-256; ключ закрывается вашим паролем. Пароль нигде не сохраняется и не передаётся. Автор не может восстановить ваши данные или пароль.'],
+      ['Выход в сеть', 'Приложение обращается в сеть только: (1) к вашему облаку, которое вы сами подключили; (2) по вашему нажатию — к сервису проверки утечек Have I Been Pwned, куда уходят лишь первые 5 символов хеша пароля (сам пароль не передаётся). Рекламы, аналитики и трекеров нет.'],
+      ['Разрешения (Android)', 'Интернет — для вашего облака и проверки утечек. Отпечаток — для входа. Уведомления — для напоминаний о датах. Камера/файлы — чтобы прикрепить фото и сканы. Все разрешения используются только по вашему действию.'],
+      ['Дети', 'Приложение не предназначено для детей младше 13 лет без согласия родителей.'],
+      ['Изменения', 'Политика может обновляться; дата и версия указываются в приложении.'],
+      ['Контакт', 'Автор: Wandemin (Wandemin Company). Адрес для связи будет добавлен позже; пока — через кнопку «Предложить идею» в настройках.']
+    ],
+    en: [
+      ['In short', APP_NAME + ' does not collect your data. Everything is stored on your device and, if you choose, in your own cloud. The app has no server; the author never receives or sees your records.'],
+      ['What and where', 'Transactions, accounts, passwords, documents, cards, people, events and settings are stored locally. If you connect a cloud (Yandex Disk, WebDAV or GitHub), an encrypted copy is kept there in your own account. Cloud keys stay on your device.'],
+      ['Encryption', 'If you set a master password, the database is encrypted with AES-256; the key is sealed by your password. The password is never stored or transmitted. The author cannot recover your data or password.'],
+      ['Network', 'The app goes online only: (1) to your own connected cloud; (2) on your tap, to the Have I Been Pwned breach-check service, which receives only the first 5 characters of a password hash (never the password). No ads, analytics or trackers.'],
+      ['Permissions (Android)', 'Internet — for your cloud and breach checks. Fingerprint — for sign-in. Notifications — for date reminders. Camera/files — to attach photos and scans. All are used only on your action.'],
+      ['Children', 'Not intended for children under 13 without parental consent.'],
+      ['Changes', 'This policy may be updated; the date and version are shown in the app.'],
+      ['Contact', 'Author: Wandemin (Wandemin Company). A contact address will be added later; for now use the “Send feedback” button in settings.']
+    ]
+  },
+  terms: {
+    title: 'Условия использования',
+    ru: [
+      ['Принятие', 'Устанавливая и используя ' + APP_NAME + ', вы соглашаетесь с этими условиями и с Политикой конфиденциальности.'],
+      ['Что это', APP_NAME + ' — личное приложение для учёта денег, хранения паролей и заметок о людях. Оно работает на вашем устройстве и в вашем облаке.'],
+      ['Ваша ответственность', 'Вы отвечаете за свой мастер-пароль и за резервные копии. Если вы забудете мастер-пароль, восстановить зашифрованные данные будет невозможно. Регулярно делайте копию («Настройки → Сохранить копию»).'],
+      ['Без гарантий', 'Приложение предоставляется «как есть», без гарантий. Автор не несёт ответственности за утрату данных, упущенную выгоду или иной ущерб в пределах, допустимых законом.'],
+      ['Допустимое использование', 'Не используйте приложение для незаконных целей и не храните чужие данные без права на это.'],
+      ['Безопасность', 'Приложение использует стандартные методы шифрования, но не проходило независимый аудит безопасности. Оценивайте риски сами.'],
+      ['Изменения', 'Условия могут меняться; продолжая пользоваться приложением, вы принимаете новую версию.']
+    ],
+    en: [
+      ['Acceptance', 'By installing and using ' + APP_NAME + ' you agree to these Terms and to the Privacy Policy.'],
+      ['What it is', APP_NAME + ' is a personal app for money tracking, password storage and notes about people. It runs on your device and your own cloud.'],
+      ['Your responsibility', 'You are responsible for your master password and your backups. If you forget the master password, encrypted data cannot be recovered. Back up regularly (Settings → Save backup).'],
+      ['No warranty', 'The app is provided “as is”, without warranties. The author is not liable for data loss, lost profit or other damages to the extent permitted by law.'],
+      ['Acceptable use', 'Do not use the app for unlawful purposes or to store other people’s data without the right to do so.'],
+      ['Security', 'The app uses standard encryption but has not undergone an independent security audit. Assess the risks yourself.'],
+      ['Changes', 'These Terms may change; by continuing to use the app you accept the new version.']
+    ]
+  }
+};
+function legalDoc(kind) {
+  const L = LEGAL[kind], lang = curLang() === 'ru' ? 'ru' : (L.en ? 'en' : 'ru');
+  return { title: L.title, sections: L[lang] || L.ru };
+}
+function legalScreen(kind) {
+  return view => {
+    const doc = legalDoc(kind);
+    view.appendChild(header(doc.title));
+    const c = el('div', { class: 'card' });
+    doc.sections.forEach(sec => { c.appendChild(el('h2', { style: 'margin-top:12px' }, sec[0])); c.appendChild(el('p', { style: 'margin:4px 0 0;white-space:pre-wrap' }, sec[1])); });
+    view.appendChild(c);
+    view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, APP_NAME + ' ' + APP_VERSION + ' · ' + APP_DATE));
+  };
+}
+screens.privacy = legalScreen('privacy');
+screens.terms = legalScreen('terms');
+
+/* ---------- экран согласия перед использованием ---------- */
+function showConsent(done) {
+  const box = el('div', { class: 'consent' });
+  const lang = selectOf(Object.keys(LANGS).map(k => [k, LANGS[k]]), curLang(), v => { setLang(v); document.querySelector('.consent').remove(); showConsent(done); }, 'Язык / Language');
+  const cb = el('input', { type: 'checkbox' });
+  const ok = el('button', { class: 'primary', style: 'width:100%', disabled: true, onclick: () => { markConsent(); box.remove(); done(); } }, tr('Принять и продолжить'));
+  cb.onchange = () => { ok.disabled = !cb.checked; };
+  const openDoc = kind => {
+    const doc = legalDoc(kind);
+    const v = el('div', { class: 'viewer', style: 'background:var(--bg);color:var(--text);overflow:auto;padding:16px;z-index:80' },
+      el('h1', { style: 'margin:6px 0 10px' }, doc.title),
+      doc.sections.map(s => el('div', null, el('h2', { style: 'margin:12px 0 2px' }, s[0]), el('p', { style: 'margin:0;white-space:pre-wrap' }, s[1]))),
+      el('button', { class: 'primary', style: 'width:100%;margin-top:14px', onclick: () => v.remove() }, tr('Закрыть')));
+    document.body.appendChild(v);
+  };
+  box.appendChild(el('div', { class: 'cbox' },
+    el('div', { style: 'font-size:48px;text-align:center' }, '🛡️'),
+    el('h1', { style: 'text-align:center;margin:6px 0' }, APP_NAME),
+    el('p', { class: 'muted', style: 'text-align:center;margin:0 0 14px' }, APP_TAGLINE),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Язык / Language'), lang),
+    el('p', { style: 'margin:10px 0 0' }, tr('Добро пожаловать') + '! ' + (curLang() === 'ru'
+      ? APP_NAME + ' хранит ваши данные только на устройстве и, по желанию, в вашем облаке. У приложения нет сервера, автор ничего о вас не собирает.'
+      : APP_NAME + ' keeps your data on your device and, optionally, in your own cloud. The app has no server and the author collects nothing about you.')),
+    el('div', { class: 'row', style: 'margin:12px 0;flex-wrap:wrap' },
+      el('button', { onclick: () => openDoc('privacy') }, '📄 ' + tr('Политика конфиденциальности')),
+      el('button', { onclick: () => openDoc('terms') }, '📄 ' + tr('Условия использования'))),
+    el('label', { class: 'row', style: 'margin:8px 0 14px;align-items:flex-start' }, cb, el('span', null, tr('Я прочитал и согласен с условиями'))),
+    ok));
+  document.body.appendChild(box);
+  i18nApply(box);
+}
+
+/* ---------- обратная связь автору ---------- */
+screens.feedback = view => {
+  view.appendChild(header(tr('Предложить идею или сообщить об ошибке')));
+  const f = { kind: 'idea' };
+  const text = el('textarea', { rows: 6, maxLength: 4000, placeholder: curLang() === 'ru' ? 'Опишите идею или проблему как можно подробнее' : 'Describe your idea or the problem in detail' });
+  const subj = () => '[' + APP_NAME + ' ' + APP_VERSION + '] ' + ({ idea: 'Идея', bug: 'Ошибка', other: 'Сообщение' }[f.kind]);
+  const body = () => text.value + '\n\n—\n' + APP_NAME + ' ' + APP_VERSION + ', ' + (bridge ? 'приложение' : 'браузер') + ', ' + (navigator.language || '');
+  const card = el('div', { class: 'card' },
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, tr('Тип')), seg([{ value: 'idea', label: '💡 ' + tr('Идея') }, { value: 'bug', label: '🐞 ' + tr('Ошибка') }, { value: 'other', label: '✉️ ' + tr('Другое') }], f.kind, v => { f.kind = v; })),
+    field(tr('Сообщение'), text));
+  if (AUTHOR_EMAIL) {
+    card.appendChild(el('button', { class: 'primary', style: 'width:100%', onclick: () => {
+      if (!text.value.trim()) { toast(curLang() === 'ru' ? 'Напишите сообщение' : 'Write a message'); return; }
+      location.href = 'mailto:' + AUTHOR_EMAIL + '?subject=' + encodeURIComponent(subj()) + '&body=' + encodeURIComponent(body());
+    } }, '✉️ ' + tr('Отправить') + ' автору'));
+  } else {
+    card.appendChild(el('div', { class: 'banner' }, el('div', { class: 'grow' }, el('b', null, curLang() === 'ru' ? 'Почта автора пока не указана' : 'Author’s email not set yet'),
+      el('div', { class: 'muted', style: 'font-size:13px' }, curLang() === 'ru' ? 'Автор добавит адрес для писем в одном из обновлений. Пока можно скопировать текст и отправить удобным способом.' : 'The author will add a contact address in a future update. For now, copy the text and send it any way you like.'))));
+    card.appendChild(el('button', { class: 'primary', style: 'width:100%', onclick: () => { if (!text.value.trim()) { toast(curLang() === 'ru' ? 'Напишите сообщение' : 'Write a message'); return; } copyText(subj() + '\n\n' + body(), tr('Сообщение')); } }, '📋 ' + tr('Скопировать')));
+  }
+  view.appendChild(card);
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, curLang() === 'ru' ? 'Спасибо, что помогаете делать ' + APP_NAME + ' лучше!' : 'Thanks for helping make ' + APP_NAME + ' better!'));
+};
+
+/* ---------- выбор языка ---------- */
+function langCard() {
+  const box = el('div', { class: 'card' }, el('h2', null, 'Язык / Language'),
+    field('', selectOf(Object.keys(LANGS).map(k => [k, LANGS[k]]), curLang(), v => { setLang(v); applyLang(); })),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, curLang() === 'ru'
+      ? 'Русский — основной язык. Перевод интерфейса на другие языки пополняется.'
+      : 'Russian is the primary language. Translation of the interface is being expanded.'));
+  return box;
+}
 
 /* ---------- кредиты ---------- */
 const pct = r => String(r / 100).replace('.', NUMFMTS[state.settings.numFmt].d) + '%';
@@ -8300,11 +8514,15 @@ $('navAdd').addEventListener('click', () => {
   else if (['calendar', 'remind'].indexOf(scr) >= 0) calEventForm(todayStr());
   else openTxForm();
 });
+try { document.title = APP_NAME; } catch (e) { /* ignore */ }
 applyTheme();
-files.open().then(() => {
+function startApp() {
   const legacy = state.settings.lock.enabled && !!state.settings.lock.hash;
   if (!vaultRecord() && !legacy) state.settings.lock = noLock();
   if (vaultRecord() || legacy) showLock(); else enterApp();
+}
+files.open().then(() => {
+  if (!consented()) showConsent(startApp); else startApp();
 });
 
 })();

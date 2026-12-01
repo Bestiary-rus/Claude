@@ -88,7 +88,7 @@ screens.journal = view => {
 let afLast = '', afTimer = 0;
 const afCan = () => !!(bridge && bridge.autofillPut && bridge.autofillEnabled);
 function afOn() { try { return afCan() && bridge.autofillEnabled(); } catch (e) { return false; } }
-function autofillLabel() { return !afCan() ? 'Работает в приложении на телефоне (Android 8+)' : afOn() ? 'Включено — «Мой сейф» подставляет пароли' : 'Выключено — нажмите, чтобы включить'; }
+function autofillLabel() { return !afCan() ? 'Работает в приложении на телефоне (Android 8+)' : afOn() ? 'Включено — «' + APP_NAME + '» подставляет пароли' : 'Выключено — нажмите, чтобы включить'; }
 function autofillSoon() { clearTimeout(afTimer); afTimer = setTimeout(autofillSync, 1500); }
 async function autofillSync() {
   if (!afCan()) return;
@@ -117,15 +117,15 @@ function autofillLinks() {
 function openAutofill() {
   openSheet('Автозаполнение', (body, close) => {
     const on = afOn();
-    body.appendChild(el('p', { style: 'margin-top:0' }, '«Мой сейф» сам предложит логин и пароль, когда вы нажмёте на поле входа в другом приложении или на сайте в браузере.'));
+    body.appendChild(el('p', { style: 'margin-top:0' }, '«' + APP_NAME + '» сам предложит логин и пароль, когда вы нажмёте на поле входа в другом приложении или на сайте в браузере.'));
     if (!afCan()) { body.appendChild(el('p', { class: 'warn', style: 'margin-bottom:0' }, 'Автозаполнение работает в приложении на телефоне с Android 8 и новее. В браузере на компьютере пароль копируется кнопкой 📋.')); return; }
     body.appendChild(el('div', { class: 'banner' + (on ? '' : ' bad') }, el('div', { class: 'grow' }, el('b', null, on ? '✅ Включено' : 'Сейчас выключено'),
-      el('div', null, on ? 'Телефон использует «Мой сейф» для подстановки паролей.' : 'Нажмите кнопку ниже и выберите «Мой сейф» в списке служб автозаполнения.'))));
+      el('div', null, on ? 'Телефон использует «' + APP_NAME + '» для подстановки паролей.' : 'Нажмите кнопку ниже и выберите «' + APP_NAME + '» в списке служб автозаполнения.'))));
     body.appendChild(el('button', { class: on ? '' : 'primary', style: 'width:100%;margin-bottom:12px', onclick: () => { try { bridge.autofillSettings(); } catch (e) { toast('Откройте: Настройки телефона → Пароли → Автозаполнение'); } close(); } },
       on ? 'Открыть настройки телефона' : '⚡ Включить автозаполнение'));
     body.appendChild(el('div', null,
       el('div', { class: 'dline' }, el('span', null, '👆'), el('div', null, 'Перед подстановкой телефон спросит отпечаток (если вход по отпечатку включён в настройках) или мастер-пароль.')),
-      el('div', { class: 'dline' }, el('span', null, '🌐'), el('div', null, 'Запись подбирается по адресу сайта из поля «Сайт». Если ничего не подошло — выберите запись из списка, и «Мой сейф» запомнит её для этого приложения.')),
+      el('div', { class: 'dline' }, el('span', null, '🌐'), el('div', null, 'Запись подбирается по адресу сайта из поля «Сайт». Если ничего не подошло — выберите запись из списка, и «' + APP_NAME + '» запомнит её для этого приложения.')),
       el('div', { class: 'dline' }, el('span', null, '🧭'), el('div', null, 'В Chrome дополнительно включите: Настройки → Автозаполнение → «Использовать другой сервис». В Яндекс Браузере и Firefox обычно работает сразу.')),
       el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Список логинов для автозаполнения хранится на телефоне зашифрованным тем же ключом, что и база.'))));
   });
@@ -149,7 +149,7 @@ function updateBanner(view) {
 screens.changelog = view => {
   view.appendChild(header('История версий'));
   view.appendChild(el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'ic' }, '🛡️'),
-    el('span', { class: 't' }, el('b', null, 'Мой сейф ' + APP_VERSION), el('small', { style: 'margin-left:6px' }, 'от ' + APP_DATE)))));
+    el('span', { class: 't' }, el('b', null, '' + APP_NAME + ' ' + APP_VERSION), el('small', { style: 'margin-left:6px' }, 'от ' + APP_DATE)))));
   CHANGELOG.forEach((r, i) => {
     const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Версия ' + r.v + (i === 0 ? ' · сейчас' : '')), el('small', { class: 'muted' }, r.date)));
     r.items.forEach(it => c.appendChild(el('div', { class: 'dline' }, el('span', null, '•'), el('div', null, it))));
@@ -161,12 +161,12 @@ screens.changelog = view => {
 /* ---------- о приложении ---------- */
 screens.about = view => {
   view.appendChild(header('О приложении'));
-  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ Мой сейф'), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ ' + APP_NAME + ''), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Автор'), el('b', null, 'wandemin')), el('div', null, el('span', { class: 'l' }, 'Компания'), el('b', null, 'Wandemin Company')))));
   const sec = (title, ...lines) => view.appendChild(el('div', { class: 'card' }, el('h2', null, title), lines.map(l => typeof l === 'string' ? el('p', { style: 'margin:0 0 8px' }, l) : l)));
   const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
   sec('Что это',
-    '«Мой сейф» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов и личную базу знакомых. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
+    '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов и личную базу знакомых. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
     'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.');
   sec('💰 Деньги',
     li('📋', 'Операции', 'доходы, расходы и переводы между счетами, с категориями, метками, заметками и фото чеков'),
@@ -215,6 +215,9 @@ screens.about = view => {
     li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
     li('📱', 'Новый телефон', 'установите приложение, откройте «Ещё → Облако», подключите то же облако и введите мастер-пароль'),
     li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
-  view.appendChild(el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), 'Мой сейф ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
+  view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›'))));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };

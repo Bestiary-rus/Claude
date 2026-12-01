@@ -120,7 +120,7 @@ final class Bio {
 
     private static void prompt(Activity a, Cipher c, String subtitle, final Done d) {
         BiometricPrompt p = new BiometricPrompt.Builder(a)
-            .setTitle("Мой сейф")
+            .setTitle("Warden")
             .setSubtitle(subtitle)
             .setNegativeButton("Ввести пароль", a.getMainExecutor(), new DialogInterface.OnClickListener() {
                 @Override

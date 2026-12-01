@@ -249,3 +249,5 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .optrow.on{color:var(--accent);font-weight:600}
 .optrow .ok{color:var(--accent)}
 .cal-d .d.now{color:var(--accent);font-weight:800}
+.consent{position:fixed;inset:0;z-index:70;background:var(--bg) var(--bg-image) no-repeat;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+.consent .cbox{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}

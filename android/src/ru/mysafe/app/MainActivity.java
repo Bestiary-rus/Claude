@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Выбран ли «Мой сейф» службой автозаполнения в настройках телефона. */
+        /** Выбран ли «Warden» службой автозаполнения в настройках телефона. */
         @JavascriptInterface
         public boolean autofillEnabled() {
             try {
@@ -349,7 +349,7 @@ public class MainActivity extends Activity {
                         Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
                         startActivity(i);
                     } catch (Throwable e) {
-                        toast("Откройте: Настройки телефона -> Приложения -> Мой сейф -> Уведомления");
+                        toast("Откройте: Настройки телефона -> Приложения -> Warden -> Уведомления");
                     }
                 }
             });
@@ -485,7 +485,7 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                        pm.print("Мой сейф", web.createPrintDocumentAdapter("Мой сейф"), new PrintAttributes.Builder().build());
+                        pm.print("Warden", web.createPrintDocumentAdapter("Warden"), new PrintAttributes.Builder().build());
                     } catch (Exception e) {
                         toast("Печать на этом телефоне недоступна");
                     }

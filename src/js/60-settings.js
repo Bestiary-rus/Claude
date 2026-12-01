@@ -58,7 +58,7 @@ function showLock() {
     fails++; pass.value = ''; noteFail();
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
-  el('div', { class: 'big' }, '🔒'), el('h1', null, 'Мой сейф'), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
+  el('div', { class: 'big' }, '🔒'), el('h1', null, '' + APP_NAME + ''), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
@@ -72,6 +72,7 @@ function showLock() {
     location.reload();
   } }, 'Забыли пароль?')));
   box.hidden = false;
+  if (typeof i18nApply === 'function') i18nApply(box);
   if (useBio) setTimeout(askBio, 300); else setTimeout(() => pass.focus(), 50);
 }
 /** Блокировка: дожидаемся записи и перезагружаем страницу — ключ и данные исчезают из памяти. */
@@ -296,6 +297,7 @@ function importBackup(file) {
 screens.settings = view => {
   const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
   view.appendChild(header('Настройки'));
+  view.appendChild(langCard());
 
   const tcard = el('div', { class: 'card' }, el('h2', null, 'Тема оформления'));
   const groups = {};
@@ -359,4 +361,10 @@ screens.settings = view => {
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
       el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)'),
       el('button', { onclick: exportJson }, 'Выгрузить в JSON')), file));
+
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'О программе и поддержка'),
+    el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Предложить идею или сообщить об ошибке'), el('small', null, 'Написать автору')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('about') }, el('span', { class: 'ic' }, 'ℹ️'), el('span', { class: 't' }, el('b', null, 'О приложении'), el('small', null, '' + APP_NAME + ' ' + APP_VERSION)), el('span', { class: 'muted' }, '›'))));
 };

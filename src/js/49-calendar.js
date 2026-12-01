@@ -183,7 +183,7 @@ function scheduleReminders() {
         const id = (it.kind + '|' + (it.ev ? it.ev.id : it.title) + '|' + s).replace(/[^\w|-]/g, '').slice(0, 60);
         if (seen[id]) return; seen[id] = 1;
         const when = lead ? (lead === 1 ? 'завтра' : 'через ' + daysWord(lead)) : 'сегодня';
-        list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «Мой сейф»: есть событие ' + when });
+        list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «' + APP_NAME + '»: есть событие ' + when });
       });
     }
     list.sort((a, b) => a.at - b.at);
