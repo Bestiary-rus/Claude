@@ -36,7 +36,8 @@ function eventOn(ev, s) {
 /** Все события дня s: праздники, дни рождения и даты людей, ваши памятные даты. */
 function dayItems(s) {
   const items = [];
-  if (state.settings.holidays !== false) HOLIDAYS.forEach(h => { if (s.slice(5) === h[0]) items.push({ icon: h[2], title: h[1], kind: 'holiday' }); });
+  const hidden = state.settings.hiddenHolidays || [];
+  if (state.settings.holidays !== false) HOLIDAYS.forEach(h => { if (s.slice(5) === h[0] && hidden.indexOf(h[0]) < 0) items.push({ icon: h[2], title: h[1], kind: 'holiday', md: h[0] }); });
   state.people.forEach(p => {
     if (p.bd && (s.slice(5) === p.bd || (p.bd === '02-29' && s.slice(5) === '02-28' && !isLeap(+s.slice(0, 4))))) {
       const age = p.by ? +s.slice(0, 4) - p.by : 0;
@@ -102,20 +103,30 @@ function calEventForm(dateStr, ev) {
 }
 function openDay(s) {
   openSheet(fmtDate(s, true) + ', ' + WEEKD_FULL[weekdayOf(s)].replace(/у$|ницу$/, m => m === 'у' ? 'а' : 'ница'), (body, close) => {
+    const redraw = () => { close(); openDay(s); };
     const items = dayItems(s);
     if (!items.length) body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'В этот день ничего не отмечено.'));
-    else { const c = el('div', { class: 'card', style: 'margin-top:0' }); items.forEach(it => c.appendChild(dayItemRow(it, close))); body.appendChild(c); }
+    else { const c = el('div', { class: 'card', style: 'margin-top:0' }); items.forEach(it => c.appendChild(dayItemRow(it, close, redraw))); body.appendChild(c); }
     body.appendChild(el('button', { class: 'primary', style: 'width:100%;margin-top:6px', onclick: () => { close(); calEventForm(s); } }, '＋ Добавить памятную дату'));
   });
 }
-function dayItemRow(it, close) {
+function hideHoliday(md) {
+  const h = state.settings.hiddenHolidays = state.settings.hiddenHolidays || [];
+  if (h.indexOf(md) < 0) h.push(md);
+  commit(); scheduleReminders();
+}
+function dayItemRow(it, close, redraw) {
   const open = () => {
     if (it.kind === 'event') { close && close(); calEventForm(null, it.ev); }
     else if (it.pid) { const p = personById(it.pid); if (p) { close && close(); curPerson = p.id; go('person'); } }
   };
-  return el('button', { class: 'item', onclick: open }, el('span', { class: 'ic' }, it.icon),
-    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')),
-    it.kind === 'event' || it.pid ? el('span', { class: 'muted' }, '›') : null);
+  const main = el('button', { class: 'rowbtn', onclick: open }, el('span', { class: 'ic' }, it.icon),
+    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')));
+  let action = null;
+  if (it.kind === 'holiday') action = el('button', { class: 'small ghost', 'aria-label': 'Убрать этот праздник', title: 'Убрать из календаря', onclick: () => { hideHoliday(it.md); redraw && redraw(); } }, '🗑');
+  else if (it.kind === 'event') action = el('button', { class: 'small ghost', 'aria-label': 'Удалить дату', title: 'Удалить', onclick: () => { if (confirm('Удалить дату «' + it.ev.title + '»?')) { state.events = state.events.filter(x => x.id !== it.ev.id); commit(); scheduleReminders(); redraw && redraw(); } } }, '🗑');
+  else if (it.pid) action = el('span', { class: 'muted' }, '›');
+  return el('div', { class: 'item' }, main, action);
 }
 screens.calendar = view => {
   view.appendChild(header('Календарь', el('button', { class: 'ghost', 'aria-label': 'Настройки уведомлений', title: 'Напоминания', onclick: () => go('remind') }, '🔔')));
@@ -202,5 +213,13 @@ screens.remind = view => {
     row('holidays', '🎉 Праздники в календаре', 'Государственные и популярные праздники.'),
     notifCan() ? row('push', '🎂 Напоминать о праздниках и днях рождения', 'За день рождения и праздники — утром в день события.') : null,
     notifCan() ? row('pushDetails', '📝 Показывать подробности в уведомлении', 'Иначе текст уведомления обезличен («есть событие») — чтобы названия не были видны на экране блокировки.') : null));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Памятные даты напоминают каждая по своим настройкам — задаются при создании даты в календаре.'));
+  const hid = (state.settings.hiddenHolidays || []).map(md => HOLIDAYS.find(h => h[0] === md)).filter(Boolean);
+  if (hid.length) {
+    const c = el('div', { class: 'card' }, el('h2', null, 'Убранные праздники'));
+    hid.forEach(h => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, h[2]),
+      el('span', { class: 't' }, el('b', null, h[1]), el('small', null, 'Убран из календаря')),
+      el('button', { class: 'small', onclick: () => { state.settings.hiddenHolidays = state.settings.hiddenHolidays.filter(x => x !== h[0]); commit(); scheduleReminders(); render(); } }, 'Вернуть'))));
+    view.appendChild(c);
+  }
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Памятные даты напоминают каждая по своим настройкам — задаются при создании даты в календаре. Отдельный праздник можно убрать в календаре кнопкой 🗑.'));
 };

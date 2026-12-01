@@ -232,7 +232,7 @@ function exportJson() {
   if (!state.tx.length) { toast('Операций пока нет'); return; }
   download('budget-' + todayStr() + '.json', JSON.stringify(txRows(), null, 1), 'application/json');
 }
-async function applyBackup(d) {
+async function applyBackup(d, password) {
   let next = null, receipts = {};
   try {
     if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
@@ -241,16 +241,29 @@ async function applyBackup(d) {
   if (!next) { alert('Это не файл копии «Моего сейфа» или «Моего бюджета».'); return; }
   if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
   next.settings.lock = state.settings.lock;
-  const dropped = !dek && (next.cards.length || next.logins.length);
-  if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
-  state = next; save(); clearDraft();
+  const hasSecrets = next.cards.length || next.logins.length || next.pwFolders.length;
+  let encrypted = false, dropped = false;
+  if (!dek && hasSecrets && password && subtle) {
+    // Восстанавливаем зашифрованную копию, а мастер-пароля на устройстве ещё нет.
+    // Включаем шифрование тем же паролем из копии — тогда пароли и карты сохраняются (раньше они терялись).
+    state = next;
+    try { await vault.enable(password); encrypted = true; }
+    catch (e) { dek = dekRaw = encHead = null; }
+  }
+  if (!encrypted) {
+    dropped = !dek && hasSecrets;
+    if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
+    state = next; save();
+  }
+  clearDraft();
   await files.clear();
   const used = {};
   usedFiles(state).forEach(id => { used[id] = 1; });
   for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && DATA_RE.test(receipts[k])) await rput(k, receipts[k]);
   addLog('restore'); save();
-  applyTheme(); navStack = ['home']; render();
-  toast(dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
+  applySecure(); applyTheme(); navStack = ['home']; render();
+  if (typeof scheduleRemindersSoon === 'function') scheduleRemindersSoon();
+  toast(encrypted ? 'Восстановлено. База зашифрована паролем из этой копии.' : dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
 }
 function importBackup(file) {
   const r = new FileReader();
@@ -269,7 +282,7 @@ function importBackup(file) {
         try {
           const key = await importDek(await unwrapDek(pw.value, d.enc));
           const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(d.enc.iv), unb64(d.enc.ct))));
-          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts });
+          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts }, pw.value);
         } catch (e2) { busy = false; toast('Пароль не подошёл'); }
       } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите пароль, который стоял в приложении, когда сохраняли эту копию.'),
       field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));

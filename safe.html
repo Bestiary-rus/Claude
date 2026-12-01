@@ -2575,10 +2575,11 @@ var qrcode = function() {
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.7.1';
 const APP_DATE = '1 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.7.1', date: '1 декабря 2026', items: ['Важно: восстановление зашифрованной копии больше не теряет пароли — база сама шифруется паролем из копии', 'Системные окна (списки, выбор даты и времени) теперь под тёмную тему — не слепят', 'Отдельные праздники в календаре можно убирать и возвращать'] },
   { v: '1.7', date: '1 декабря 2026', items: ['Календарь: дни рождения, праздники и памятные даты', 'Памятные даты с гибким повтором и напоминаниями (на телефоне — push)', 'Кнопка «назад» крупнее', 'Показ бонусной карты теперь тёмный — не слепит ночью', 'Выгрузка операций в JSON и аккуратный CSV для Excel', 'Доработаны светлая и тёмная темы', 'Меню обновлений и история версий'] },
   { v: '1.6', date: '1 декабря 2026', items: ['Набор тёмных неоновых тем «Киберспорт» со свечением'] },
   { v: '1.5', date: '1 декабря 2026', items: ['Скрытый сейф: второй пароль-обманка открывает отдельный подставной сейф'] },
@@ -2750,7 +2751,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -2797,6 +2798,7 @@ function normalize(d) {
   }
   if (s.decoy) out.settings.decoy = true;
   if (s.holidays === false) out.settings.holidays = false;
+  if (Array.isArray(s.hiddenHolidays)) out.settings.hiddenHolidays = s.hiddenHolidays.filter(x => /^\d{2}-\d{2}$/.test(x)).slice(0, 60);
   if (s.push) out.settings.push = true;
   if (s.pushDetails) out.settings.pushDetails = true;
   const l = s.lock || {};
@@ -3464,6 +3466,7 @@ function applyTheme() {
   st.setProperty('--deco', '"' + (t.deco || '') + '"');
   // киберспорт-темы светятся акцентом
   const rgba = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 'transparent'; const n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  document.documentElement.style.colorScheme = t.light ? 'light' : 'dark'; // чтобы системные окна (списки, выбор даты/времени) были под тему
   document.documentElement.setAttribute('data-glow', t.glow ? '1' : '');
   st.setProperty('--glow', rgba(t.accent, 0.5));
   st.setProperty('--glow-soft', rgba(t.accent, 0.2));
@@ -5780,7 +5783,8 @@ function eventOn(ev, s) {
 /** Все события дня s: праздники, дни рождения и даты людей, ваши памятные даты. */
 function dayItems(s) {
   const items = [];
-  if (state.settings.holidays !== false) HOLIDAYS.forEach(h => { if (s.slice(5) === h[0]) items.push({ icon: h[2], title: h[1], kind: 'holiday' }); });
+  const hidden = state.settings.hiddenHolidays || [];
+  if (state.settings.holidays !== false) HOLIDAYS.forEach(h => { if (s.slice(5) === h[0] && hidden.indexOf(h[0]) < 0) items.push({ icon: h[2], title: h[1], kind: 'holiday', md: h[0] }); });
   state.people.forEach(p => {
     if (p.bd && (s.slice(5) === p.bd || (p.bd === '02-29' && s.slice(5) === '02-28' && !isLeap(+s.slice(0, 4))))) {
       const age = p.by ? +s.slice(0, 4) - p.by : 0;
@@ -5846,20 +5850,30 @@ function calEventForm(dateStr, ev) {
 }
 function openDay(s) {
   openSheet(fmtDate(s, true) + ', ' + WEEKD_FULL[weekdayOf(s)].replace(/у$|ницу$/, m => m === 'у' ? 'а' : 'ница'), (body, close) => {
+    const redraw = () => { close(); openDay(s); };
     const items = dayItems(s);
     if (!items.length) body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'В этот день ничего не отмечено.'));
-    else { const c = el('div', { class: 'card', style: 'margin-top:0' }); items.forEach(it => c.appendChild(dayItemRow(it, close))); body.appendChild(c); }
+    else { const c = el('div', { class: 'card', style: 'margin-top:0' }); items.forEach(it => c.appendChild(dayItemRow(it, close, redraw))); body.appendChild(c); }
     body.appendChild(el('button', { class: 'primary', style: 'width:100%;margin-top:6px', onclick: () => { close(); calEventForm(s); } }, '＋ Добавить памятную дату'));
   });
 }
-function dayItemRow(it, close) {
+function hideHoliday(md) {
+  const h = state.settings.hiddenHolidays = state.settings.hiddenHolidays || [];
+  if (h.indexOf(md) < 0) h.push(md);
+  commit(); scheduleReminders();
+}
+function dayItemRow(it, close, redraw) {
   const open = () => {
     if (it.kind === 'event') { close && close(); calEventForm(null, it.ev); }
     else if (it.pid) { const p = personById(it.pid); if (p) { close && close(); curPerson = p.id; go('person'); } }
   };
-  return el('button', { class: 'item', onclick: open }, el('span', { class: 'ic' }, it.icon),
-    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')),
-    it.kind === 'event' || it.pid ? el('span', { class: 'muted' }, '›') : null);
+  const main = el('button', { class: 'rowbtn', onclick: open }, el('span', { class: 'ic' }, it.icon),
+    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')));
+  let action = null;
+  if (it.kind === 'holiday') action = el('button', { class: 'small ghost', 'aria-label': 'Убрать этот праздник', title: 'Убрать из календаря', onclick: () => { hideHoliday(it.md); redraw && redraw(); } }, '🗑');
+  else if (it.kind === 'event') action = el('button', { class: 'small ghost', 'aria-label': 'Удалить дату', title: 'Удалить', onclick: () => { if (confirm('Удалить дату «' + it.ev.title + '»?')) { state.events = state.events.filter(x => x.id !== it.ev.id); commit(); scheduleReminders(); redraw && redraw(); } } }, '🗑');
+  else if (it.pid) action = el('span', { class: 'muted' }, '›');
+  return el('div', { class: 'item' }, main, action);
 }
 screens.calendar = view => {
   view.appendChild(header('Календарь', el('button', { class: 'ghost', 'aria-label': 'Настройки уведомлений', title: 'Напоминания', onclick: () => go('remind') }, '🔔')));
@@ -5946,7 +5960,15 @@ screens.remind = view => {
     row('holidays', '🎉 Праздники в календаре', 'Государственные и популярные праздники.'),
     notifCan() ? row('push', '🎂 Напоминать о праздниках и днях рождения', 'За день рождения и праздники — утром в день события.') : null,
     notifCan() ? row('pushDetails', '📝 Показывать подробности в уведомлении', 'Иначе текст уведомления обезличен («есть событие») — чтобы названия не были видны на экране блокировки.') : null));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Памятные даты напоминают каждая по своим настройкам — задаются при создании даты в календаре.'));
+  const hid = (state.settings.hiddenHolidays || []).map(md => HOLIDAYS.find(h => h[0] === md)).filter(Boolean);
+  if (hid.length) {
+    const c = el('div', { class: 'card' }, el('h2', null, 'Убранные праздники'));
+    hid.forEach(h => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, h[2]),
+      el('span', { class: 't' }, el('b', null, h[1]), el('small', null, 'Убран из календаря')),
+      el('button', { class: 'small', onclick: () => { state.settings.hiddenHolidays = state.settings.hiddenHolidays.filter(x => x !== h[0]); commit(); scheduleReminders(); render(); } }, 'Вернуть'))));
+    view.appendChild(c);
+  }
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Памятные даты напоминают каждая по своим настройкам — задаются при создании даты в календаре. Отдельный праздник можно убрать в календаре кнопкой 🗑.'));
 };
 
 /* ---------- «Ещё» ---------- */
@@ -6656,7 +6678,7 @@ function exportJson() {
   if (!state.tx.length) { toast('Операций пока нет'); return; }
   download('budget-' + todayStr() + '.json', JSON.stringify(txRows(), null, 1), 'application/json');
 }
-async function applyBackup(d) {
+async function applyBackup(d, password) {
   let next = null, receipts = {};
   try {
     if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
@@ -6665,16 +6687,29 @@ async function applyBackup(d) {
   if (!next) { alert('Это не файл копии «Моего сейфа» или «Моего бюджета».'); return; }
   if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
   next.settings.lock = state.settings.lock;
-  const dropped = !dek && (next.cards.length || next.logins.length);
-  if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
-  state = next; save(); clearDraft();
+  const hasSecrets = next.cards.length || next.logins.length || next.pwFolders.length;
+  let encrypted = false, dropped = false;
+  if (!dek && hasSecrets && password && subtle) {
+    // Восстанавливаем зашифрованную копию, а мастер-пароля на устройстве ещё нет.
+    // Включаем шифрование тем же паролем из копии — тогда пароли и карты сохраняются (раньше они терялись).
+    state = next;
+    try { await vault.enable(password); encrypted = true; }
+    catch (e) { dek = dekRaw = encHead = null; }
+  }
+  if (!encrypted) {
+    dropped = !dek && hasSecrets;
+    if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
+    state = next; save();
+  }
+  clearDraft();
   await files.clear();
   const used = {};
   usedFiles(state).forEach(id => { used[id] = 1; });
   for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && DATA_RE.test(receipts[k])) await rput(k, receipts[k]);
   addLog('restore'); save();
-  applyTheme(); navStack = ['home']; render();
-  toast(dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
+  applySecure(); applyTheme(); navStack = ['home']; render();
+  if (typeof scheduleRemindersSoon === 'function') scheduleRemindersSoon();
+  toast(encrypted ? 'Восстановлено. База зашифрована паролем из этой копии.' : dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
 }
 function importBackup(file) {
   const r = new FileReader();
@@ -6693,7 +6728,7 @@ function importBackup(file) {
         try {
           const key = await importDek(await unwrapDek(pw.value, d.enc));
           const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(d.enc.iv), unb64(d.enc.ct))));
-          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts });
+          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts }, pw.value);
         } catch (e2) { busy = false; toast('Пароль не подошёл'); }
       } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите пароль, который стоял в приложении, когда сохраняли эту копию.'),
       field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));

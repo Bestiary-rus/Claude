@@ -1,8 +1,9 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.7.1';
 const APP_DATE = '1 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.7.1', date: '1 декабря 2026', items: ['Важно: восстановление зашифрованной копии больше не теряет пароли — база сама шифруется паролем из копии', 'Системные окна (списки, выбор даты и времени) теперь под тёмную тему — не слепят', 'Отдельные праздники в календаре можно убирать и возвращать'] },
   { v: '1.7', date: '1 декабря 2026', items: ['Календарь: дни рождения, праздники и памятные даты', 'Памятные даты с гибким повтором и напоминаниями (на телефоне — push)', 'Кнопка «назад» крупнее', 'Показ бонусной карты теперь тёмный — не слепит ночью', 'Выгрузка операций в JSON и аккуратный CSV для Excel', 'Доработаны светлая и тёмная темы', 'Меню обновлений и история версий'] },
   { v: '1.6', date: '1 декабря 2026', items: ['Набор тёмных неоновых тем «Киберспорт» со свечением'] },
   { v: '1.5', date: '1 декабря 2026', items: ['Скрытый сейф: второй пароль-обманка открывает отдельный подставной сейф'] },
@@ -174,7 +175,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -221,6 +222,7 @@ function normalize(d) {
   }
   if (s.decoy) out.settings.decoy = true;
   if (s.holidays === false) out.settings.holidays = false;
+  if (Array.isArray(s.hiddenHolidays)) out.settings.hiddenHolidays = s.hiddenHolidays.filter(x => /^\d{2}-\d{2}$/.test(x)).slice(0, 60);
   if (s.push) out.settings.push = true;
   if (s.pushDetails) out.settings.pushDetails = true;
   const l = s.lock || {};
