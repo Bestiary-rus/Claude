@@ -86,7 +86,7 @@ function showConsent(done) {
     el('div', { style: 'font-size:48px;text-align:center' }, '🛡️'),
     el('h1', { style: 'text-align:center;margin:6px 0' }, APP_NAME),
     el('p', { class: 'muted', style: 'text-align:center;margin:0 0 14px' }, APP_TAGLINE),
-    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Язык / Language'), lang),
+    Object.keys(LANGS).length > 1 ? el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Язык / Language'), lang) : null,
     el('p', { style: 'margin:10px 0 0' }, tr('Добро пожаловать') + '! ' + (curLang() === 'ru'
       ? APP_NAME + ' хранит ваши данные только на устройстве и, по желанию, в вашем облаке. У приложения нет сервера, автор ничего о вас не собирает.'
       : APP_NAME + ' keeps your data on your device and, optionally, in your own cloud. The app has no server and the author collects nothing about you.')),
@@ -125,10 +125,11 @@ screens.feedback = view => {
 
 /* ---------- выбор языка ---------- */
 function langCard() {
-  const box = el('div', { class: 'card' }, el('h2', null, 'Язык / Language'),
+  if (Object.keys(LANGS).length < 2) {
+    return el('div', { class: 'card' }, el('h2', null, 'Язык / Language'),
+      el('p', { class: 'muted', style: 'margin:0' }, 'Сейчас интерфейс только на русском. Другие языки будут добавлены полностью переведёнными.'));
+  }
+  return el('div', { class: 'card' }, el('h2', null, 'Язык / Language'),
     field('', selectOf(Object.keys(LANGS).map(k => [k, LANGS[k]]), curLang(), v => { setLang(v); applyLang(); })),
-    el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, curLang() === 'ru'
-      ? 'Русский — основной язык. Перевод интерфейса на другие языки пополняется.'
-      : 'Russian is the primary language. Translation of the interface is being expanded.'));
-  return box;
+    el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'Русский — основной язык.'));
 }
