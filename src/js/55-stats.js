@@ -112,6 +112,128 @@ function donut(parts, total, say) {
   return svg;
 }
 
+/* ---------- доп. виды графиков (переключаемые) ---------- */
+/** Круговая (полная) диаграмма. */
+function pieChart(parts, total, say) {
+  const R = 70, C = 75, svg = sv('svg', { viewBox: '0 0 150 150', class: 'donut', role: 'img', 'aria-label': 'Круговая диаграмма' });
+  let ang = -Math.PI / 2;
+  const pt = (rad, a) => (C + rad * Math.cos(a)) + ' ' + (C + rad * Math.sin(a));
+  parts.forEach(p => {
+    const da = p.value / total * Math.PI * 2, a0 = ang, a1 = ang + Math.min(da, Math.PI * 2 - 0.0001), lg = da > Math.PI ? 1 : 0;
+    ang += da;
+    const seg = sv('path', { fill: p.color, stroke: 'var(--card)', 'stroke-width': 2, class: 'hit',
+      d: 'M' + C + ' ' + C + 'L' + pt(R, a0) + 'A' + R + ' ' + R + ' 0 ' + lg + ' 1 ' + pt(R, a1) + 'z' });
+    const on = () => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '%');
+    seg.addEventListener('click', on); seg.addEventListener('mouseenter', on);
+    p.pick = on; svg.appendChild(seg);
+  });
+  return svg;
+}
+/** Горизонтальные полосы (рейтинг категорий). HTML — чисто под тему. */
+function hbars(parts, total, say) {
+  const max = Math.max.apply(null, parts.map(p => p.value).concat(1));
+  return el('div', { class: 'hbars' }, parts.map(p => el('button', { class: 'hbar', onclick: () => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '%') },
+    el('div', { class: 'top' }, el('span', { class: 't' }, p.icon + ' ' + p.name), el('span', { class: 'num' }, fmt(p.value) + ' · ' + Math.round(p.value / total * 100) + '%')),
+    el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.max(1, p.value / max * 100) + '%;background:' + p.color })))));
+}
+/** Вертикальные столбцы с цветом каждой категории. */
+function catBars(parts, total, say) {
+  const labels = parts.map(p => p.icon), hi = niceMax(Math.max.apply(null, parts.map(p => p.value).concat(1)));
+  const a = axes(0, hi, labels, 1), svg = sv('svg', { viewBox: '0 0 ' + CW + ' ' + CH, class: 'chart', role: 'img', 'aria-label': 'Столбцы по категориям' }, a.g);
+  const w = Math.min(28, a.band - 8);
+  parts.forEach((p, i) => {
+    const y = a.y(p.value), h = a.y(0) - y, x = PL + a.band * i + (a.band - w) / 2, r = Math.min(4, w / 2, h);
+    if (h > 0.3) svg.appendChild(sv('path', { fill: p.color, d: 'M' + x + ' ' + (y + h) + 'V' + (y + r) + 'q0 ' + (-r) + ' ' + r + ' ' + (-r) + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (y + h) + 'z' }));
+    const hit = sv('rect', { x: PL + a.band * i, y: PT, width: a.band, height: CH - PT - PB, fill: 'transparent', class: 'hit' });
+    const on = () => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '%');
+    hit.addEventListener('click', on); hit.addEventListener('mouseenter', on); svg.appendChild(hit);
+  });
+  return svg;
+}
+/** Плитки (treemap): площадь плитки пропорциональна сумме. */
+function treemap(parts, total, say) {
+  const W = CW, H = 150, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': 'Плитки по категориям' });
+  const tile = (p, tx, ty, tw, th) => {
+    const g = sv('g', { class: 'hit' });
+    g.appendChild(sv('rect', { x: tx, y: ty, width: tw, height: th, rx: 4, fill: p.color, stroke: 'var(--card)', 'stroke-width': 2 }));
+    if (tw > 40 && th > 18) g.appendChild(sv('text', { x: tx + 6, y: ty + 17, class: 'tmlabel' }, p.icon + (tw > 78 ? ' ' + p.name.slice(0, Math.floor((tw - 20) / 8)) : '')));
+    if (tw > 40 && th > 34) g.appendChild(sv('text', { x: tx + 6, y: ty + 32, class: 'tmval' }, Math.round(p.value / total * 100) + '%'));
+    const on = () => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '%');
+    g.addEventListener('click', on); g.addEventListener('mouseenter', on);
+    svg.appendChild(g);
+  };
+  // раскладываем по рядам: в каждом ряду плитки, пока их суммарная доля не достигнет ~ширины экрана
+  const rows = [], perRow = Math.max(1, Math.round(Math.sqrt(parts.length)));
+  for (let i = 0; i < parts.length; i += perRow) rows.push(parts.slice(i, i + perRow));
+  const rowSum = r => r.reduce((a, p) => a + p.value, 0), grand = total || 1;
+  let y = 0;
+  rows.forEach(r => {
+    const rh = H * rowSum(r) / grand, rs = rowSum(r) || 1;
+    let x = 0;
+    r.forEach(p => { const w = W * p.value / rs; tile(p, x, y, Math.max(1, w - 2), Math.max(1, rh - 2)); x += w; });
+    y += rh;
+  });
+  return svg;
+}
+/** Радар (паутинка): сравнение категорий по величине. */
+function radar(parts, total, say) {
+  const C = 85, R = 66, n = parts.length, max = Math.max.apply(null, parts.map(p => p.value).concat(1));
+  const svg = sv('svg', { viewBox: '0 0 170 185', class: 'chart', role: 'img', 'aria-label': 'Радар по категориям' });
+  const ang = i => -Math.PI / 2 + i / n * Math.PI * 2, pt = (rad, i) => (C + rad * Math.cos(ang(i))) + ' ' + (C + rad * Math.sin(ang(i)));
+  for (let g = 1; g <= 3; g++) { let d = ''; for (let i = 0; i < n; i++) d += (i ? 'L' : 'M') + pt(R * g / 3, i); svg.appendChild(sv('path', { d: d + 'z', fill: 'none', stroke: 'var(--line)', 'stroke-width': 1 })); }
+  for (let i = 0; i < n; i++) svg.appendChild(sv('line', { x1: C, y1: C, x2: (C + R * Math.cos(ang(i))), y2: (C + R * Math.sin(ang(i))), stroke: 'var(--line)', 'stroke-width': 1 }));
+  let d = '';
+  parts.forEach((p, i) => { const rad = R * p.value / max; d += (i ? 'L' : 'M') + ((C + rad * Math.cos(ang(i))) + ' ' + (C + rad * Math.sin(ang(i)))); });
+  svg.appendChild(sv('path', { d: d + 'z', fill: 'var(--accent)', 'fill-opacity': 0.22, stroke: 'var(--accent)', 'stroke-width': 2 }));
+  parts.forEach((p, i) => {
+    const rad = R * p.value / max, px = C + rad * Math.cos(ang(i)), py = C + rad * Math.sin(ang(i));
+    const dot = sv('circle', { cx: px, cy: py, r: 8, fill: 'transparent', class: 'hit' });
+    const on = () => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '%');
+    dot.addEventListener('click', on); dot.addEventListener('mouseenter', on); svg.appendChild(dot);
+    svg.appendChild(sv('circle', { cx: px, cy: py, r: 3, fill: 'var(--accent)' }));
+    svg.appendChild(sv('text', { x: (C + (R + 10) * Math.cos(ang(i))), y: (C + (R + 10) * Math.sin(ang(i))) + 3, 'text-anchor': Math.cos(ang(i)) > 0.3 ? 'start' : Math.cos(ang(i)) < -0.3 ? 'end' : 'middle', class: 'ax' }, p.icon));
+  });
+  return svg;
+}
+/** Области: линии с заливкой под ними. */
+function areaChart(o) {
+  const all = [].concat.apply([], o.series.map(s => s.values)).filter(v => v != null);
+  let hi = niceMax(Math.max.apply(null, all.concat(1)));
+  const a = axes(0, hi, o.labels, o.step), svg = sv('svg', { viewBox: '0 0 ' + CW + ' ' + CH, class: 'chart', role: 'img', 'aria-label': o.title }, a.g);
+  const x = i => PL + a.band * (i + 0.5);
+  const mark = sv('line', { y1: PT, y2: CH - PB, stroke: 'var(--muted)', 'stroke-width': 1, visibility: 'hidden' }); svg.appendChild(mark);
+  o.series.forEach(s => {
+    let d = '', last = -1; s.values.forEach((v, i) => { if (v != null) { d += (d ? 'L' : 'M') + x(i) + ' ' + a.y(v); last = i; } });
+    if (!d) return;
+    svg.appendChild(sv('path', { d: d + 'L' + x(last) + ' ' + a.y(0) + 'L' + x(0) + ' ' + a.y(0) + 'z', fill: s.color, 'fill-opacity': 0.18, stroke: 'none' }));
+    svg.appendChild(sv('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  });
+  o.labels.forEach((l, i) => { const hit = sv('rect', { x: PL + a.band * i, y: PT, width: a.band, height: CH - PT - PB, fill: 'transparent', class: 'hit' });
+    const on = () => { mark.setAttribute('x1', x(i)); mark.setAttribute('x2', x(i)); mark.setAttribute('visibility', 'visible'); o.say(i); };
+    hit.addEventListener('click', on); hit.addEventListener('mouseenter', on); svg.appendChild(hit); });
+  return svg;
+}
+/** Диверг. столбцы вокруг нуля (например остаток = доход − расход). */
+function netBars(o) {
+  const vals = o.values, lo0 = Math.min.apply(null, vals.concat(0)), hi0 = Math.max.apply(null, vals.concat(0));
+  const hi = niceMax(hi0), lo = lo0 < 0 ? -niceMax(-lo0) : 0;
+  const a = axes(lo, hi, o.labels, o.step), svg = sv('svg', { viewBox: '0 0 ' + CW + ' ' + CH, class: 'chart', role: 'img', 'aria-label': o.title }, a.g);
+  svg.appendChild(sv('line', { x1: PL, x2: CW - PR, y1: a.y(0), y2: a.y(0), stroke: 'var(--muted)', 'stroke-width': 1 }));
+  const w = Math.min(22, a.band - 6);
+  vals.forEach((v, i) => {
+    const y0 = a.y(0), y1 = a.y(v), top = Math.min(y0, y1), h = Math.abs(y1 - y0), x = PL + a.band * i + (a.band - w) / 2;
+    if (h > 0.3) svg.appendChild(sv('rect', { x, y: top, width: w, height: h, rx: 3, fill: v >= 0 ? 'var(--inc)' : 'var(--exp)' }));
+    const hit = sv('rect', { x: PL + a.band * i, y: PT, width: a.band, height: CH - PT - PB, fill: 'transparent', class: 'hit' });
+    const on = () => o.say(i); hit.addEventListener('click', on); hit.addEventListener('mouseenter', on); svg.appendChild(hit);
+  });
+  return svg;
+}
+/** Переключатель вида графика: кнопки, запоминает выбор в настройках. */
+function chartSwitch(options, key, def) {
+  const cur0 = state.settings[key] && options.some(o => o.value === state.settings[key]) ? state.settings[key] : def;
+  return seg(options, cur0, v => { state.settings[key] = v; commit(); });
+}
+
 /* ---------- аналитика ---------- */
 let statType = 'expense';
 const prevMonth = m => { let y = +m.slice(0, 4), k = +m.slice(5, 7) - 2; if (k < 0) { k = 11; y--; } return y + '-' + pad(k + 1); };
@@ -150,11 +272,15 @@ screens.stats = view => {
     const sw = seg([{ value: 'expense', label: 'Расходы', cls: 'e' }, { value: 'income', label: 'Доходы', cls: 'i' }], statType, v => { statType = v; render(); });
     if (!total) return [sw, el('div', { class: 'empty' }, 'За этот месяц данных нет')];
     const tell = p => say(p.icon + ' ' + p.name + ': ' + fmt(p.value) + ' — ' + Math.round(p.value / total * 100) + '% от всех');
-    const d = donut(parts, total, tell);
-    const list = el('div', { class: 'dlegend' }, parts.map(p => el('button', { class: 'item', onclick: () => p.pick() },
+    const picker = chartSwitch([{ value: 'donut', label: '◎ Кольцо' }, { value: 'pie', label: '● Круг' }, { value: 'hbars', label: '▭ Полосы' }, { value: 'bars', label: '▮ Столбцы' }, { value: 'treemap', label: '▦ Плитки' }, { value: 'radar', label: '✦ Радар' }], 'catChart', 'donut');
+    const kind = (state.settings.catChart && ['donut','pie','hbars','bars','treemap','radar'].indexOf(state.settings.catChart) >= 0) ? state.settings.catChart : 'donut';
+    const list = el('div', { class: 'dlegend' }, parts.map(p => el('button', { class: 'item', onclick: () => tell(p) },
       el('i', { style: 'background:' + p.color }), el('span', { class: 't' }, p.icon + ' ' + p.name),
       el('span', { class: 'a num' }, fmt(p.value), el('small', null, Math.round(p.value / total * 100) + '%')))));
-    return [sw, el('div', { class: 'donutrow' }, d, list)];
+    const chart = kind === 'pie' ? pieChart(parts, total, tell) : kind === 'hbars' ? hbars(parts, total, tell) : kind === 'bars' ? catBars(parts, total, tell)
+      : kind === 'treemap' ? treemap(parts, total, tell) : kind === 'radar' ? radar(parts, total, tell) : donut(parts, total, tell);
+    const body = (kind === 'donut' || kind === 'pie' || kind === 'radar') ? el('div', { class: 'donutrow' }, chart, list) : el('div', null, chart, list);
+    return [sw, picker, body];
   }));
 
   // темп трат: накопительно по дням, этот месяц и прошлый
@@ -183,9 +309,17 @@ screens.stats = view => {
   months.forEach((x, i) => { base += deltaBy[i] || 0; worth[i] = base; });
   const ml = months.map(x => SHORT[+x.slice(5, 7) - 1]), full = i => MONTHS[+months[i].slice(5, 7) - 1] + ' ' + months[i].slice(0, 4);
   const sIE = [{ name: 'Доходы', color: 'var(--inc)', values: mi }, { name: 'Расходы', color: 'var(--exp)', values: me }];
-  view.appendChild(chartCard('Доходы и расходы за 12 месяцев', 'Нажмите на месяц', say => [
-    barChart({ title: 'Доходы и расходы по месяцам', labels: ml, series: sIE, say: i => say(full(i) + ': доходы ' + fmt(mi[i]) + ', расходы ' + fmt(me[i]) + ', остаток ' + fmt(mi[i] - me[i])) }),
-    legend(sIE)]));
+  view.appendChild(chartCard('Доходы и расходы за 12 месяцев', 'Нажмите на месяц', say => {
+    const kind = (state.settings.monthChart && ['bars','lines','area','net'].indexOf(state.settings.monthChart) >= 0) ? state.settings.monthChart : 'bars';
+    const picker = chartSwitch([{ value: 'bars', label: '▮ Столбцы' }, { value: 'lines', label: '／ Линии' }, { value: 'area', label: '◣ Области' }, { value: 'net', label: '± Разница' }], 'monthChart', 'bars');
+    const sayM = i => say(full(i) + ': доходы ' + fmt(mi[i]) + ', расходы ' + fmt(me[i]) + ', остаток ' + fmt(mi[i] - me[i]));
+    let chart, leg = legend(sIE);
+    if (kind === 'lines') chart = lineChart({ title: 'Доходы и расходы', labels: ml, series: sIE, say: sayM });
+    else if (kind === 'area') chart = areaChart({ title: 'Доходы и расходы', labels: ml, series: sIE, say: sayM });
+    else if (kind === 'net') { chart = netBars({ title: 'Остаток по месяцам', labels: ml, values: mi.map((v, i) => v - me[i]), say: i => say(full(i) + ': остаток ' + fmt(mi[i] - me[i])) }); leg = el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--inc)' }), 'плюс'), el('span', null, el('i', { style: 'background:var(--exp)' }), 'минус')); }
+    else chart = barChart({ title: 'Доходы и расходы по месяцам', labels: ml, series: sIE, say: sayM });
+    return [picker, chart, leg];
+  }));
   view.appendChild(chartCard('Сколько всего денег (на конец месяца)', 'Сейчас: ' + fmt(worth[11]), say => [
     lineChart({ title: 'Капитал по месяцам', labels: ml, series: [{ name: 'Все счета', color: 'var(--s1)', values: worth }], say: i => say(full(i) + ': ' + fmt(worth[i])) })]));
 

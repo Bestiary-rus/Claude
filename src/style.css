@@ -251,3 +251,12 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .cal-d .d.now{color:var(--accent);font-weight:800}
 .consent{position:fixed;inset:0;z-index:15;background:var(--bg) var(--bg-image) no-repeat;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
 .consent .cbox{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.hbars{display:flex;flex-direction:column;gap:9px;margin:4px 0}
+.hbar{background:none;border:0;padding:4px 0;width:100%;text-align:left}
+.hbar .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:3px}
+.hbar .top .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .track{height:12px;background:var(--track);border-radius:6px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:6px}
+.tmlabel{font-size:11px;fill:#fff;font-weight:600;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px}
+.tmval{font-size:11px;fill:#fff;opacity:.9}
+.seg.wrap{flex-wrap:wrap}

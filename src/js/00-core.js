@@ -2,10 +2,11 @@
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '1.7.3';
+const APP_VERSION = '1.8';
 const APP_DATE = '1 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.8', date: '1 декабря 2026', items: ['Аналитика: переключение вида графика', 'Структура по категориям: кольцо, круг, полосы, столбцы, плитки (treemap), радар', 'Доходы и расходы: столбцы, линии, области, разница', 'Выбранный вид запоминается'] },
   { v: '1.7.3', date: '1 декабря 2026', items: ['Новое имя и значок — Warden', 'Подготовлена поддержка языков интерфейса (добавляются полностью переведёнными)', 'Кнопка «Предложить идею или сообщить об ошибке» автору', 'Политика конфиденциальности и Условия использования, согласие при первом запуске'] },
   { v: '1.7.2', date: '1 декабря 2026', items: ['Списки, выбор даты и времени — свои, под тему (системные белые окна больше не слепят в тёмных темах)', 'Проверено: в базе сохраняется всё — карты, настройки и флаг входа по отпечатку, не только бюджет и пароли', 'Восстановление копии сохраняет и банковские карты'] },
   { v: '1.7.1', date: '1 декабря 2026', items: ['Важно: восстановление зашифрованной копии больше не теряет пароли — база сама шифруется паролем из копии', 'Системные окна (списки, выбор даты и времени) теперь под тёмную тему — не слепят', 'Отдельные праздники в календаре можно убирать и возвращать'] },
@@ -180,7 +181,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, catChart: 'donut', monthChart: 'bars', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -230,6 +231,8 @@ function normalize(d) {
   if (Array.isArray(s.hiddenHolidays)) out.settings.hiddenHolidays = s.hiddenHolidays.filter(x => /^\d{2}-\d{2}$/.test(x)).slice(0, 60);
   if (s.push) out.settings.push = true;
   if (s.pushDetails) out.settings.pushDetails = true;
+  if (['donut','pie','hbars','bars','treemap','radar'].indexOf(s.catChart) >= 0) out.settings.catChart = s.catChart;
+  if (['bars','lines','area','net'].indexOf(s.monthChart) >= 0) out.settings.monthChart = s.monthChart;
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
