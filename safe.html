@@ -168,11 +168,10 @@ td.num,th.num{text-align:right}
 .loyal button b{overflow-wrap:anywhere}
 .loyal button small{opacity:.85;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .loyal button span{margin-top:auto;align-self:flex-end;font-size:18px;opacity:.9}
-.codeview{background:#fff;color:#111;align-items:center;justify-content:center;padding:16px;gap:10px;text-align:center}
-.codeview h2{font-size:22px;color:#111}
-.codeview .muted{color:#555}
-.codeview button{background:#fff;color:#111;border-color:#bbb}
-.codeview button.primary{background:#111;color:#fff;border-color:#111}
+.codeview{background:rgba(6,8,12,.96);color:var(--text);align-items:center;justify-content:center;padding:20px 16px;gap:14px;text-align:center}
+.codeview h2{font-size:22px;color:#fff}
+.codeview>.muted{color:#c7ccd6}
+.codeview .bar2{flex-wrap:wrap}
 .code{width:100%;max-width:520px;height:auto;display:block;background:#fff}
 .code.qr{max-width:300px}
 .codenum{font:600 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;overflow-wrap:anywhere}
@@ -235,6 +234,21 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 :root[data-glow="1"] .acc,:root[data-glow="1"] .paycard,:root[data-glow="1"] .loyal button{box-shadow:0 4px 18px rgba(0,0,0,.4)}
 :root[data-glow="1"] h1{letter-spacing:.3px}
 :root[data-glow="1"] .hero .big{text-shadow:0 0 18px var(--glow-soft)}
+.head .back{flex:none;width:42px;height:42px;padding:0;border-radius:13px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center}
+.head .back:active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.codecard{background:#fff;color:#111;border-radius:16px;padding:18px 14px;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.codecard .codenum{color:#111}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.cal-h{text-align:center;font-size:12px;color:var(--muted);padding:2px 0}
+.cal-h.we{color:var(--exp)}
+.cal-d{aspect-ratio:1;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px}
+.cal-d .d{font-size:14px;font-weight:600}
+.cal-d.out{opacity:.38}
+.cal-d.we .d{color:var(--exp)}
+.cal-d.today{border-color:var(--accent);outline:2px solid var(--accent);background:var(--accent-soft)}
+.cal-d .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.cal-d .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}
 
 </style>
 </head>
@@ -2561,7 +2575,7 @@ var qrcode = function() {
 (function(){
 'use strict';
 /* ---------- константы ---------- */
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -2584,8 +2598,8 @@ const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'ию
 const NBSP = ' ';
 
 const THEMES = {
-  light:    { name: 'Светлая',  light: 1, bg: '#f3f4f7', card: '#ffffff', text: '#1c2230', muted: '#6b7385', line: '#e3e6ec', accent: '#3b6cf6', accentText: '#ffffff', accentSoft: '#e6edff', inc: '#12894f', exp: '#cf3a3a', warn: '#b97400', incSoft: '#e3f5ec', expSoft: '#fbe9e9', track: '#eceef3' },
-  dark:     { name: 'Тёмная',   light: 0, bg: '#12151c', card: '#1b1f29', text: '#e8ebf2', muted: '#98a0b3', line: '#2b3140', accent: '#6b90ff', accentText: '#0d1220', accentSoft: '#1f2b4d', inc: '#4fd08e', exp: '#ff7b7b', warn: '#f0b24a', incSoft: '#173426', expSoft: '#3a1f22', track: '#272c39' },
+  light:    { name: 'Светлая',  light: 1, bg: '#f1f3f8', card: '#ffffff', text: '#171c27', muted: '#687083', line: '#e5e8f0', accent: '#3b6cf6', accentText: '#ffffff', accentSoft: '#e6edff', inc: '#12894f', exp: '#cf3a3a', warn: '#b97400', incSoft: '#e3f5ec', expSoft: '#fbe9e9', track: '#eceef5' },
+  dark:     { name: 'Тёмная',   light: 0, bg: '#0f1219', card: '#1a1f2b', text: '#e9ecf4', muted: '#9aa3b7', line: '#2a3140', accent: '#6b90ff', accentText: '#0b1020', accentSoft: '#21305a', inc: '#4fd08e', exp: '#ff7b7b', warn: '#f0b24a', incSoft: '#163626', expSoft: '#3a1f22', track: '#262d3c' },
   amoled:   { name: 'Чёрная',   light: 0, bg: '#000000', card: '#0e0e10', text: '#f2f2f4', muted: '#9a9aa3', line: '#232327', accent: '#8ab4ff', accentText: '#001233', accentSoft: '#14213d', inc: '#5ad897', exp: '#ff8080', warn: '#f0b24a', incSoft: '#10291d', expSoft: '#331618', track: '#1c1c20' },
   ocean:    { name: 'Океан',    light: 0, bg: '#0b1d2a', card: '#12293a', text: '#e3f1f8', muted: '#8fb0c2', line: '#1f3d52', accent: '#35c2d6', accentText: '#04222a', accentSoft: '#12404d', inc: '#5fdc9c', exp: '#ff8f8f', warn: '#f5c063', incSoft: '#143a2c', expSoft: '#42242a', track: '#1a3547' },
   forest:   { name: 'Лес',      light: 1, bg: '#eef4ee', card: '#ffffff', text: '#1c2a1f', muted: '#62746a', line: '#d9e5db', accent: '#2f8f55', accentText: '#ffffff', accentSoft: '#dff2e6', inc: '#1b7f4b', exp: '#c9433a', warn: '#a86e00', incSoft: '#dff2e6', expSoft: '#fae6e4', track: '#e3ece4' },
@@ -2724,7 +2738,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -2741,7 +2755,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
@@ -2754,7 +2768,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -2770,6 +2784,9 @@ function normalize(d) {
     out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
   }
   if (s.decoy) out.settings.decoy = true;
+  if (s.holidays === false) out.settings.holidays = false;
+  if (s.push) out.settings.push = true;
+  if (s.pushDetails) out.settings.pushDetails = true;
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
@@ -2904,6 +2921,14 @@ function normalize(d) {
       fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000) })).filter(f => f.k || f.v), files: FILES(x.files),
       created: D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
   };
+  A(d.events).slice(0, 500).forEach(x => {
+    const title = S(x && x.title, 80).trim(), date = D(x && x.date); if (!title || !date) return;
+    const repeat = ['none', 'day', 'week', 'month', 'year'].indexOf(x.repeat) >= 0 ? x.repeat : 'none';
+    out.events.push({ id: ID(x.id), title, icon: S(x.icon, 8) || '📌', date, repeat, every: Math.min(365, Math.max(1, I(x.every) || 1)),
+      weekdays: A(x.weekdays).map(I).filter(n => n >= 0 && n <= 6).filter((n, i, a) => a.indexOf(n) === i).slice(0, 7),
+      remind: !!x.remind, lead: [0, 1, 3, 7].indexOf(I(x.lead)) >= 0 ? I(x.lead) : 0, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : '09:00',
+      note: S(x.note, 500), upd: Math.max(0, Number(x.upd) || 0) });
+  });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {
@@ -3562,7 +3587,7 @@ const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
-    navStack.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Назад', onclick: back }, '←') : null,
+    navStack.length > 1 ? el('button', { class: 'back', 'aria-label': 'Назад', onclick: back }, '←') : null,
     el('h1', null, title), extra);
 }
 function monthNav() {
@@ -3903,6 +3928,7 @@ const homeBlocks = {
       tile('subs', '🔁', 'Подписки', sm.list.length ? fmt(sm.monthly) + ' в месяц' : 'Что списывается само?'),
       tile('vault', '🔑', 'Пароли', dek ? (state.logins.length ? 'Записей: ' + state.logins.length : 'Логины, 2FA, заметки') : 'Под мастер-паролем'),
       tile('people', '👥', 'Люди', state.people.length ? 'В базе: ' + state.people.length : 'Знакомые, увлечения, подарки'),
+      tile('calendar', '📅', 'Календарь', (function () { const u = upcoming(14)[0]; return u ? u.items[0].title.slice(0, 22) : 'Даты и напоминания'; })()),
       tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
       tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
       tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),
@@ -4276,10 +4302,12 @@ function setBright(on) { try { if (bridge && bridge.setBright) bridge.setBright(
 /** Карта на весь экран: белый фон и полная яркость, чтобы сканер на кассе считал код. */
 function showLoyalty(c) {
   const code = drawCode(c);
+  const card = el('div', { class: 'codecard' },
+    code || el('p', { class: 'exp' }, 'Этот номер не получается показать в выбранном формате. Откройте карту на изменение и выберите другой.'),
+    el('div', { class: 'codenum' }, c.number));
   const v = el('div', { class: 'viewer codeview' },
     el('h2', null, c.name),
-    code || el('p', { class: 'exp' }, 'Этот номер не получается показать в выбранном формате. Откройте карту на изменение и выберите другой.'),
-    el('div', { class: 'codenum' }, c.number),
+    card,
     c.note ? el('div', { class: 'muted' }, c.note) : null,
     el('div', { class: 'bar2' },
       el('button', { onclick: () => copyText(c.number, 'Номер карты') }, '📋 Номер'),
@@ -5701,10 +5729,217 @@ function exportVcards() {
   download('people-' + todayStr() + '.vcf', cards.join('\r\n') + '\r\n', 'text/vcard');
 }
 
+/* ---------- календарь, памятные даты и напоминания ----------
+   Показывает дни рождения (из «Людей»), праздники и ваши памятные даты с гибким повтором.
+   По отмеченным датам шлёт уведомления (на телефоне — системные push). */
+const WEEKD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const WEEKD_FULL = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
+const REPEATS_EV = { none: 'Один раз', year: 'Каждый год', month: 'Каждый месяц этого числа', week: 'По дням недели', day: 'Каждые N дней' };
+const LEADS = { 0: 'В этот день', 1: 'За день', 3: 'За 3 дня', 7: 'За неделю' };
+const HOLIDAYS = [
+  ['01-01', 'Новый год', '🎄'], ['01-07', 'Рождество Христово', '⛪'], ['01-14', 'Старый Новый год', '🎅'],
+  ['02-14', 'День всех влюблённых', '💘'], ['02-23', 'День защитника Отечества', '🎖️'], ['03-08', 'Международный женский день', '🌷'],
+  ['04-01', 'День смеха', '🤡'], ['05-01', 'Праздник Весны и Труда', '🌱'], ['05-09', 'День Победы', '🎆'],
+  ['06-01', 'День защиты детей', '🧒'], ['06-12', 'День России', '🇷🇺'], ['07-08', 'День семьи, любви и верности', '💞'],
+  ['09-01', 'День знаний', '📚'], ['10-05', 'День учителя', '🍎'], ['11-04', 'День народного единства', '🤝'],
+  ['12-31', 'Канун Нового года', '🎇']
+];
+/** Номер дня недели, 0 = понедельник. */
+const weekdayOf = s => (parseDate(s).getDay() + 6) % 7;
+const mondayOf = s => addDays(s, -weekdayOf(s));
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/** Наступает ли событие в день s (с учётом повтора). */
+function eventOn(ev, s) {
+  if (ev.repeat === 'none') return s === ev.date;
+  if (s < ev.date) return false;
+  if (ev.repeat === 'year') return s.slice(5) === ev.date.slice(5) || (ev.date.slice(5) === '02-29' && s.slice(5) === '02-28' && !isLeap(+s.slice(0, 4)));
+  if (ev.repeat === 'month') { const day = +ev.date.slice(8), last = new Date(+s.slice(0, 4), +s.slice(5, 7), 0).getDate(); return +s.slice(8) === Math.min(day, last); }
+  if (ev.repeat === 'week') {
+    const wds = ev.weekdays.length ? ev.weekdays : [weekdayOf(ev.date)];
+    if (wds.indexOf(weekdayOf(s)) < 0) return false;
+    if (ev.every <= 1) return true;
+    return Math.floor(daysBetween(mondayOf(ev.date), mondayOf(s)) / 7) % ev.every === 0;
+  }
+  if (ev.repeat === 'day') { const n = daysBetween(ev.date, s); return n >= 0 && n % Math.max(1, ev.every) === 0; }
+  return false;
+}
+/** Все события дня s: праздники, дни рождения и даты людей, ваши памятные даты. */
+function dayItems(s) {
+  const items = [];
+  if (state.settings.holidays !== false) HOLIDAYS.forEach(h => { if (s.slice(5) === h[0]) items.push({ icon: h[2], title: h[1], kind: 'holiday' }); });
+  state.people.forEach(p => {
+    if (p.bd && (s.slice(5) === p.bd || (p.bd === '02-29' && s.slice(5) === '02-28' && !isLeap(+s.slice(0, 4))))) {
+      const age = p.by ? +s.slice(0, 4) - p.by : 0;
+      items.push({ icon: '🎂', title: 'День рождения: ' + p.name + (age ? ' (' + age + ')' : ''), kind: 'bday', pid: p.id });
+    }
+    p.dates.forEach(x => { if (s.slice(5) === x.d) items.push({ icon: '📅', title: x.t + ' — ' + p.name, kind: 'pdate', pid: p.id }); });
+  });
+  state.events.forEach(ev => { if (eventOn(ev, s)) items.push({ icon: ev.icon, title: ev.title, kind: 'event', ev }); });
+  return items;
+}
+/** Ближайшие события на days вперёд: [{ date, items }]. */
+function upcoming(days) {
+  const t = todayStr(), out = [];
+  for (let i = 0; i <= days; i++) { const s = addDays(t, i), it = dayItems(s); if (it.length) out.push({ date: s, items: it }); }
+  return out;
+}
+
+/* ---------- экран календаря ---------- */
+let calYm = todayStr().slice(0, 7);
+function calEventForm(dateStr, ev) {
+  const f = ev ? clone(ev) : { title: '', icon: '📌', date: dateStr || todayStr(), repeat: 'none', every: 1, weekdays: [], remind: true, lead: 0, time: '09:00', note: '' };
+  openSheet(ev ? 'Изменить дату' : 'Новая памятная дата', (body, close) => {
+    const title = el('input', { maxLength: 80, placeholder: 'Например: годовщина, оплатить налог, зарплата', value: f.title });
+    const date = el('input', { type: 'date', value: f.date });
+    const every = el('input', { type: 'number', min: 1, max: 365, value: f.every, style: 'width:80px' });
+    const time = el('input', { type: 'time', value: f.time });
+    const remind = el('input', { type: 'checkbox', checked: f.remind });
+    const note = el('input', { maxLength: 500, placeholder: 'Необязательно', value: f.note });
+    const extra = el('div');
+    const wdBox = el('div', { class: 'chips' });
+    WEEKD.forEach((w, i) => wdBox.appendChild(el('button', { type: 'button', class: 'chip' + (f.weekdays.indexOf(i) >= 0 ? ' on' : ''), onclick: e => {
+      const k = f.weekdays.indexOf(i); if (k >= 0) f.weekdays.splice(k, 1); else f.weekdays.push(i); e.currentTarget.classList.toggle('on');
+    } }, w)));
+    const drawExtra = () => {
+      extra.textContent = '';
+      if (f.repeat === 'week') extra.appendChild(el('div', null, el('div', { class: 'lbl' }, 'По каким дням (не выбрано — по дню начала: ' + WEEKD[weekdayOf(f.date)] + ')'), wdBox,
+        el('label', { class: 'f', style: 'margin-top:8px' }, el('span', null, 'Каждую N-ю неделю (1 — каждую)'), every)));
+      else if (f.repeat === 'day') extra.appendChild(field('Повторять каждые N дней', every));
+      else if (f.repeat === 'month') extra.appendChild(el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'Будет повторяться ' + (+f.date.slice(8)) + '-го числа каждого месяца.'));
+      else if (f.repeat === 'year') extra.appendChild(el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'Будет повторяться каждый год ' + fmtDate(f.date) + '.'));
+    };
+    drawExtra();
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      if (!title.value.trim()) { toast('Назовите дату'); return; }
+      if (!date.value) { toast('Выберите день'); return; }
+      const r = { title: title.value.trim(), icon: f.icon, date: date.value, repeat: f.repeat, every: Math.min(365, Math.max(1, +every.value || 1)),
+        weekdays: f.repeat === 'week' ? f.weekdays.slice() : [], remind: remind.checked, lead: f.lead, time: time.value || '09:00', note: note.value.trim() };
+      if (ev) touch(Object.assign(ev, r)); else state.events.push(touch(Object.assign({ id: uid() }, r)));
+      close(); commit(); scheduleReminders();
+    } },
+    el('div', { class: 'row' }, iconField(f.icon, v => { f.icon = v; }), el('div', { class: 'grow' }, field('Что за дата', title))),
+    field('День', date),
+    field('Повтор', selectOf(Object.keys(REPEATS_EV).map(k => [k, REPEATS_EV[k]]), f.repeat, v => { f.repeat = v; drawExtra(); })),
+    extra,
+    el('label', { class: 'row', style: 'margin:10px 0' }, remind, '🔔 Напоминать'),
+    el('div', { class: 'two' }, field('Когда', selectOf(Object.keys(LEADS).map(k => [k, LEADS[k]]), String(f.lead), v => { f.lead = +v; })), field('Во сколько', time)),
+    field('Заметка', note),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      ev ? el('button', { type: 'button', class: 'danger', onclick: () => { if (confirm('Удалить дату «' + ev.title + '»?')) { state.events = state.events.filter(x => x.id !== ev.id); close(); commit(); scheduleReminders(); } } }, 'Удалить') : null)));
+    setTimeout(() => title.focus(), 50);
+  });
+}
+function openDay(s) {
+  openSheet(fmtDate(s, true) + ', ' + WEEKD_FULL[weekdayOf(s)].replace(/у$|ницу$/, m => m === 'у' ? 'а' : 'ница'), (body, close) => {
+    const items = dayItems(s);
+    if (!items.length) body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, 'В этот день ничего не отмечено.'));
+    else { const c = el('div', { class: 'card', style: 'margin-top:0' }); items.forEach(it => c.appendChild(dayItemRow(it, close))); body.appendChild(c); }
+    body.appendChild(el('button', { class: 'primary', style: 'width:100%;margin-top:6px', onclick: () => { close(); calEventForm(s); } }, '＋ Добавить памятную дату'));
+  });
+}
+function dayItemRow(it, close) {
+  const open = () => {
+    if (it.kind === 'event') { close && close(); calEventForm(null, it.ev); }
+    else if (it.pid) { const p = personById(it.pid); if (p) { close && close(); curPerson = p.id; go('person'); } }
+  };
+  return el('button', { class: 'item', onclick: open }, el('span', { class: 'ic' }, it.icon),
+    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')),
+    it.kind === 'event' || it.pid ? el('span', { class: 'muted' }, '›') : null);
+}
+screens.calendar = view => {
+  view.appendChild(header('Календарь', el('button', { class: 'ghost', 'aria-label': 'Настройки уведомлений', title: 'Напоминания', onclick: () => go('remind') }, '🔔')));
+  // переключатель месяца
+  const shift = n => { let y = +calYm.slice(0, 4), m = +calYm.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; calYm = y + '-' + pad(m + 1); render(); };
+  view.appendChild(el('div', { class: 'month' },
+    el('button', { 'aria-label': 'Предыдущий месяц', onclick: () => shift(-1) }, '‹'),
+    el('b', null, MONTHS[+calYm.slice(5, 7) - 1] + ' ' + calYm.slice(0, 4)),
+    el('button', { 'aria-label': 'Следующий месяц', onclick: () => shift(1) }, '›')));
+  // сетка
+  const grid = el('div', { class: 'cal' });
+  WEEKD.forEach(w => grid.appendChild(el('div', { class: 'cal-h' + (w === 'Сб' || w === 'Вс' ? ' we' : '') }, w)));
+  const first = calYm + '-01', start = mondayOf(first), today = todayStr();
+  for (let i = 0; i < 42; i++) {
+    const s = addDays(start, i), inMonth = s.slice(0, 7) === calYm, items = dayItems(s);
+    if (i >= 35 && s.slice(0, 7) !== calYm && !items.length) break;
+    const cell = el('button', { class: 'cal-d' + (inMonth ? '' : ' out') + (s === today ? ' today' : '') + (weekdayOf(s) >= 5 ? ' we' : ''), onclick: () => openDay(s) },
+      el('span', { class: 'd' }, +s.slice(8)),
+      el('span', { class: 'dots' }, items.slice(0, 3).map(it => el('i', { class: 'dot ' + it.kind }))));
+    grid.appendChild(cell);
+  }
+  view.appendChild(grid);
+  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => calEventForm(today) }, '＋ Памятная дата'));
+  // ближайшее
+  const up = upcoming(45);
+  view.appendChild(el('h2', { style: 'margin:4px 2px 8px' }, 'Ближайшие события'));
+  if (!up.length) view.appendChild(el('div', { class: 'card empty' }, 'На полтора месяца вперёд пусто. Добавьте памятную дату или укажите дни рождения в «Людях».'));
+  else { const c = el('div', { class: 'card' }); up.slice(0, 40).forEach(d => d.items.forEach(it => {
+    const n = daysBetween(today, d.date);
+    c.appendChild(el('button', { class: 'item', onclick: () => openDay(d.date) }, el('span', { class: 'ic' }, it.icon),
+      el('span', { class: 't' }, el('b', null, it.title), el('small', null, fmtDate(d.date))),
+      el('span', { class: 'a' + (n === 0 ? ' inc' : '') }, n === 0 ? 'сегодня' : n === 1 ? 'завтра' : 'через ' + daysWord(n))));
+  })); view.appendChild(c); }
+};
+
+/* ---------- уведомления ---------- */
+const notifCan = () => !!(bridge && bridge.scheduleNotifications);
+function notifEnabled() { try { return notifCan() && bridge.notifEnabled && bridge.notifEnabled(); } catch (e) { return false; } }
+/** Собирает ближайшие напоминания и, на телефоне, отдаёт их системе. Текст по умолчанию обезличен. */
+function scheduleReminders() {
+  if (!notifCan()) return;
+  try {
+    if (!notifEnabled()) { bridge.scheduleNotifications('[]'); return; }
+    const t = todayStr(), now = Date.now(), details = !!state.settings.pushDetails, list = [], seen = {};
+    for (let i = 0; i <= 60; i++) {
+      const s = addDays(t, i);
+      dayItems(s).forEach(it => {
+        let lead = 0, time = '09:00', remind;
+        if (it.kind === 'event') { remind = it.ev.remind; lead = it.ev.lead; time = it.ev.time; }
+        else remind = !!state.settings.push; // праздники и дни рождения — по общему переключателю
+        if (!remind) return;
+        const notifyDay = addDays(s, -lead), at = parseDate(notifyDay).getTime() + (+time.slice(0, 2)) * 3600000 + (+time.slice(3)) * 60000;
+        if (at <= now) return;
+        const id = (it.kind + '|' + (it.ev ? it.ev.id : it.title) + '|' + s).replace(/[^\w|-]/g, '').slice(0, 60);
+        if (seen[id]) return; seen[id] = 1;
+        const when = lead ? (lead === 1 ? 'завтра' : 'через ' + daysWord(lead)) : 'сегодня';
+        list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «Мой сейф»: есть событие ' + when });
+      });
+    }
+    list.sort((a, b) => a.at - b.at);
+    bridge.scheduleNotifications(JSON.stringify(list.slice(0, 50)));
+  } catch (e) { /* в другой раз */ }
+}
+let remindTimer = 0;
+function scheduleRemindersSoon() { clearTimeout(remindTimer); remindTimer = setTimeout(scheduleReminders, 1500); }
+
+screens.remind = view => {
+  view.appendChild(header('Напоминания'));
+  const st = state.settings, set = (k, v) => { st[k] = v; commit(); scheduleReminders(); };
+  if (!notifCan()) {
+    view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, '🔔 Системные уведомления работают в приложении на телефоне. В браузере приложение напоминает о датах баннером на календаре и главном экране.')));
+  } else {
+    const on = notifEnabled();
+    view.appendChild(el('div', { class: 'card' + (on ? '' : '') }, el('h2', null, '🔔 Push-уведомления'),
+      el('p', { class: 'muted', style: 'margin-top:0' }, on ? 'Включены. Приложение напомнит о днях рождения, праздниках и ваших датах.' : 'Разрешите уведомления, чтобы приходили напоминания о датах.'),
+      el('button', { class: on ? '' : 'primary', onclick: () => { try { bridge.requestNotifications(); } catch (e) { /* старая оболочка */ } setTimeout(() => { render(); scheduleReminders(); }, 400); } }, on ? 'Настройки уведомлений' : 'Разрешить уведомления')));
+  }
+  const row = (k, label, hint) => {
+    const on = k === 'holidays' ? state.settings.holidays !== false : !!state.settings[k];
+    const cb = el('input', { type: 'checkbox', checked: on, onchange: () => set(k, cb.checked) });
+    return el('div', null, el('label', { class: 'row', style: 'margin-bottom:4px' }, cb, label), hint ? el('p', { class: 'muted', style: 'font-size:13px;margin:0 0 12px 28px' }, hint) : null);
+  };
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Что показывать'),
+    row('holidays', '🎉 Праздники в календаре', 'Государственные и популярные праздники.'),
+    notifCan() ? row('push', '🎂 Напоминать о праздниках и днях рождения', 'За день рождения и праздники — утром в день события.') : null,
+    notifCan() ? row('pushDetails', '📝 Показывать подробности в уведомлении', 'Иначе текст уведомления обезличен («есть событие») — чтобы названия не были видны на экране блокировки.') : null));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Памятные даты напоминают каждая по своим настройкам — задаются при создании даты в календаре.'));
+};
+
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
   view.appendChild(header('Ещё'));
-  const all = [['plans', '🗓️', 'Планы', 'Запланированные и повторяющиеся операции'], ['vault', '🔑', 'Пароли', 'Логины, пароли, коды 2FA, заметки'], ['people', '👥', 'Люди', 'Личная база знакомых: контакты, увлечения, подарки, встречи'],
+  const all = [['calendar', '📅', 'Календарь', 'Дни рождения, праздники, памятные даты, напоминания'], ['plans', '🗓️', 'Планы', 'Запланированные и повторяющиеся операции'], ['vault', '🔑', 'Пароли', 'Логины, пароли, коды 2FA, заметки'], ['people', '👥', 'Люди', 'Личная база знакомых: контакты, увлечения, подарки, встречи'],
     ['cloud', '☁️', 'Облако', syncLabel()], ['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
     ['whatif', '🧮', 'Что будет, если…', 'Калькулятор целей, подписок, экономии, кредита'],
     ['subs', '🔁', 'Подписки', 'Что списывается регулярно'], ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
@@ -5717,7 +5952,7 @@ screens.more = view => {
     ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
     ['journal', '📜', 'Журнал входов', 'Когда и с какого устройства открывали базу'],
     ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии'], ['about', 'ℹ️', 'О приложении', 'Мой сейф ' + APP_VERSION + ' · Wandemin Company']];
-  const kidOnly = ['about', 'cloud', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
+  const kidOnly = ['about', 'cloud', 'calendar', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
   const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
   const c = el('div', { class: 'card' });
   items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
@@ -6204,6 +6439,7 @@ async function enterApp() {
   autofillSync(); autofillLinks();
   applySecure();
   syncInit();
+  scheduleRemindersSoon();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
 /** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
@@ -6382,13 +6618,30 @@ async function exportBackup() {
   download('safe-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
   commit();
 }
-function exportCsv() {
-  const q = s => { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+/** Операции как таблица строк-объектов (из неё делаются и JSON, и CSV). */
+function txRows() {
   const types = { income: 'Доход', expense: 'Расход', transfer: 'Перевод' };
   const name = id => { const a = accById(id); return a ? a.name : ''; };
-  const rows = state.tx.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date, types[t.type], q(name(t.acc)), q(name(t.toAcc)),
-    q(t.type === 'transfer' ? '' : catView(t).name), String(t.amount / 100).replace('.', ','), q(t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', ')), q(t.title || ''), q(t.note)].join(';'));
-  download('budget-' + todayStr() + '.csv', '﻿' + ['Дата;Тип;Счёт;На счёт;Категория;Сумма;Метки;Название;Описание'].concat(rows).join('\r\n'), 'text/csv');
+  return state.tx.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(t => ({
+    'Дата': t.date, 'Тип': types[t.type], 'Счёт': name(t.acc), 'На счёт': name(t.toAcc),
+    'Категория': t.type === 'transfer' ? '' : catView(t).name, 'Сумма': t.amount / 100, 'Валюта': accCur(t.acc),
+    'Метки': t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', '), 'Название': t.title || '', 'Описание': t.note
+  }));
+}
+/** Превращает строки-объекты в CSV для Excel: точка с запятой, запятая в дробях, BOM для кириллицы. */
+function toCsv(rows) {
+  if (!rows.length) return '';
+  const headers = Object.keys(rows[0]);
+  const esc = v => { let s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  return '\ufeff' + [headers.map(esc).join(';')].concat(rows.map(r => headers.map(h => esc(r[h])).join(';'))).join('\r\n');
+}
+function exportCsv() {
+  if (!state.tx.length) { toast('Операций пока нет'); return; }
+  download('budget-' + todayStr() + '.csv', toCsv(txRows()), 'text/csv');
+}
+function exportJson() {
+  if (!state.tx.length) { toast('Операций пока нет'); return; }
+  download('budget-' + todayStr() + '.json', JSON.stringify(txRows(), null, 1), 'application/json');
 }
 async function applyBackup(d) {
   let next = null, receipts = {};
@@ -6502,7 +6755,8 @@ screens.settings = view => {
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
-      el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)')), file));
+      el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)'),
+      el('button', { onclick: exportJson }, 'Выгрузить в JSON')), file));
 };
 
 /* ---------- облако ----------
@@ -6571,7 +6825,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -7226,6 +7480,11 @@ screens.about = view => {
     li('🎲', 'Генератор и проверка', 'случайные и запоминаемые пароли; поиск слабых, повторяющихся и попавших в утечки'),
     li('🤝', 'Передача', 'поделиться одной записью: она шифруется одноразовым кодом и живёт ограниченное время'),
     li('📥', 'Перенос', 'импорт из Bitwarden, Chrome, Firefox, LastPass, KeePass и экспорт обратно'));
+  sec('📅 Календарь и напоминания',
+    'Единый календарь с днями рождения, праздниками и памятными датами.',
+    li('🗓️', 'Памятные даты', 'с повтором: раз в год, каждый месяц этого числа, по дням недели, каждые N дней'),
+    li('🎂', 'Дни рождения и праздники', 'подтягиваются из «Людей» и встроенного списка праздников'),
+    li('🔔', 'Напоминания', 'на телефоне — системные push; текст можно обезличить, чтобы названия не были видны на блокировке'));
   sec('👥 Люди',
     'Личная база знакомых — третья программа внутри «Моего сейфа». О каждом человеке можно записать всё, что обычно забывается.',
     li('📇', 'Контакты', 'телефоны, почта, Telegram, WhatsApp, ВКонтакте, адрес — открываются одним нажатием'),
@@ -7892,6 +8151,7 @@ $('navAdd').addEventListener('click', () => {
   const scr = navStack[navStack.length - 1];
   if (['vault', 'pwhealth', 'pwtrash'].indexOf(scr) >= 0) newLogin();
   else if (['people', 'person', 'pdates', 'ptrash'].indexOf(scr) >= 0) openPersonForm();
+  else if (['calendar', 'remind'].indexOf(scr) >= 0) calEventForm(todayStr());
   else openTxForm();
 });
 applyTheme();

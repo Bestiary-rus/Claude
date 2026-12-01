@@ -5,6 +5,7 @@ $('navAdd').addEventListener('click', () => {
   const scr = navStack[navStack.length - 1];
   if (['vault', 'pwhealth', 'pwtrash'].indexOf(scr) >= 0) newLogin();
   else if (['people', 'person', 'pdates', 'ptrash'].indexOf(scr) >= 0) openPersonForm();
+  else if (['calendar', 'remind'].indexOf(scr) >= 0) calEventForm(todayStr());
   else openTxForm();
 });
 applyTheme();

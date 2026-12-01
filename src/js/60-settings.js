@@ -28,6 +28,7 @@ async function enterApp() {
   autofillSync(); autofillLinks();
   applySecure();
   syncInit();
+  scheduleRemindersSoon();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
 /** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
@@ -206,13 +207,30 @@ async function exportBackup() {
   download('safe-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
   commit();
 }
-function exportCsv() {
-  const q = s => { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+/** Операции как таблица строк-объектов (из неё делаются и JSON, и CSV). */
+function txRows() {
   const types = { income: 'Доход', expense: 'Расход', transfer: 'Перевод' };
   const name = id => { const a = accById(id); return a ? a.name : ''; };
-  const rows = state.tx.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date, types[t.type], q(name(t.acc)), q(name(t.toAcc)),
-    q(t.type === 'transfer' ? '' : catView(t).name), String(t.amount / 100).replace('.', ','), q(t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', ')), q(t.title || ''), q(t.note)].join(';'));
-  download('budget-' + todayStr() + '.csv', '﻿' + ['Дата;Тип;Счёт;На счёт;Категория;Сумма;Метки;Название;Описание'].concat(rows).join('\r\n'), 'text/csv');
+  return state.tx.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(t => ({
+    'Дата': t.date, 'Тип': types[t.type], 'Счёт': name(t.acc), 'На счёт': name(t.toAcc),
+    'Категория': t.type === 'transfer' ? '' : catView(t).name, 'Сумма': t.amount / 100, 'Валюта': accCur(t.acc),
+    'Метки': t.tags.map(id => (tagById(id) || {}).name).filter(Boolean).join(', '), 'Название': t.title || '', 'Описание': t.note
+  }));
+}
+/** Превращает строки-объекты в CSV для Excel: точка с запятой, запятая в дробях, BOM для кириллицы. */
+function toCsv(rows) {
+  if (!rows.length) return '';
+  const headers = Object.keys(rows[0]);
+  const esc = v => { let s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  return '\ufeff' + [headers.map(esc).join(';')].concat(rows.map(r => headers.map(h => esc(r[h])).join(';'))).join('\r\n');
+}
+function exportCsv() {
+  if (!state.tx.length) { toast('Операций пока нет'); return; }
+  download('budget-' + todayStr() + '.csv', toCsv(txRows()), 'text/csv');
+}
+function exportJson() {
+  if (!state.tx.length) { toast('Операций пока нет'); return; }
+  download('budget-' + todayStr() + '.json', JSON.stringify(txRows(), null, 1), 'application/json');
 }
 async function applyBackup(d) {
   let next = null, receipts = {};
@@ -326,5 +344,6 @@ screens.settings = view => {
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
       el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
-      el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)')), file));
+      el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)'),
+      el('button', { onclick: exportJson }, 'Выгрузить в JSON')), file));
 };

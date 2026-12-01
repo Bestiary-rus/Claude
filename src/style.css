@@ -161,11 +161,10 @@ td.num,th.num{text-align:right}
 .loyal button b{overflow-wrap:anywhere}
 .loyal button small{opacity:.85;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .loyal button span{margin-top:auto;align-self:flex-end;font-size:18px;opacity:.9}
-.codeview{background:#fff;color:#111;align-items:center;justify-content:center;padding:16px;gap:10px;text-align:center}
-.codeview h2{font-size:22px;color:#111}
-.codeview .muted{color:#555}
-.codeview button{background:#fff;color:#111;border-color:#bbb}
-.codeview button.primary{background:#111;color:#fff;border-color:#111}
+.codeview{background:rgba(6,8,12,.96);color:var(--text);align-items:center;justify-content:center;padding:20px 16px;gap:14px;text-align:center}
+.codeview h2{font-size:22px;color:#fff}
+.codeview>.muted{color:#c7ccd6}
+.codeview .bar2{flex-wrap:wrap}
 .code{width:100%;max-width:520px;height:auto;display:block;background:#fff}
 .code.qr{max-width:300px}
 .codenum{font:600 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;overflow-wrap:anywhere}
@@ -228,3 +227,18 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 :root[data-glow="1"] .acc,:root[data-glow="1"] .paycard,:root[data-glow="1"] .loyal button{box-shadow:0 4px 18px rgba(0,0,0,.4)}
 :root[data-glow="1"] h1{letter-spacing:.3px}
 :root[data-glow="1"] .hero .big{text-shadow:0 0 18px var(--glow-soft)}
+.head .back{flex:none;width:42px;height:42px;padding:0;border-radius:13px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center}
+.head .back:active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.codecard{background:#fff;color:#111;border-radius:16px;padding:18px 14px;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.codecard .codenum{color:#111}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.cal-h{text-align:center;font-size:12px;color:var(--muted);padding:2px 0}
+.cal-h.we{color:var(--exp)}
+.cal-d{aspect-ratio:1;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px}
+.cal-d .d{font-size:14px;font-weight:600}
+.cal-d.out{opacity:.38}
+.cal-d.we .d{color:var(--exp)}
+.cal-d.today{border-color:var(--accent);outline:2px solid var(--accent);background:var(--accent-soft)}
+.cal-d .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.cal-d .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}

@@ -147,7 +147,7 @@ const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
-    navStack.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Назад', onclick: back }, '←') : null,
+    navStack.length > 1 ? el('button', { class: 'back', 'aria-label': 'Назад', onclick: back }, '←') : null,
     el('h1', null, title), extra);
 }
 function monthNav() {

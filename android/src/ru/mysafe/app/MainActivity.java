@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.app.NotificationManager;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -81,6 +83,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        NotifReceiver.ensureChannel(this);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.loadUrl("file:///android_asset/safe.html");
     }
@@ -317,6 +320,49 @@ public class MainActivity extends Activity {
             String s = sp.getString("links", "[]");
             if (!"[]".equals(s)) sp.edit().remove("links").apply();
             return s;
+        }
+
+        /** Включены ли уведомления (и дано ли разрешение на Android 13+). */
+        @JavascriptInterface
+        public boolean notifEnabled() {
+            try {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return false;
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                return nm != null && nm.areNotificationsEnabled();
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        /** Просит разрешение на уведомления, а если оно уже есть — открывает их системные настройки. */
+        @JavascriptInterface
+        public void requestNotifications() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    NotifReceiver.ensureChannel(MainActivity.this);
+                    try {
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+                            return;
+                        }
+                        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        startActivity(i);
+                    } catch (Throwable e) {
+                        toast("Откройте: Настройки телефона -> Приложения -> Мой сейф -> Уведомления");
+                    }
+                }
+            });
+        }
+
+        /** Переставляет напоминания о датах (список приходит из приложения). */
+        @JavascriptInterface
+        public void scheduleNotifications(final String json) {
+            try {
+                NotifReceiver.schedule(getApplicationContext(), json);
+            } catch (Throwable e) {
+                // в другой раз
+            }
         }
 
         /** Запрос в облако. Ответ приходит в window.__http(id, статус, заголовки, тело в base64); статус 0 — нет связи. */

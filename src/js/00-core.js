@@ -1,5 +1,5 @@
 /* ---------- константы ---------- */
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const PROFILES_KEY = 'my-budget-profiles';
 /** Профили — отдельные базы в одном приложении (личный, семейный, детский…). */
 function loadProfiles() {
@@ -22,8 +22,8 @@ const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'ию
 const NBSP = ' ';
 
 const THEMES = {
-  light:    { name: 'Светлая',  light: 1, bg: '#f3f4f7', card: '#ffffff', text: '#1c2230', muted: '#6b7385', line: '#e3e6ec', accent: '#3b6cf6', accentText: '#ffffff', accentSoft: '#e6edff', inc: '#12894f', exp: '#cf3a3a', warn: '#b97400', incSoft: '#e3f5ec', expSoft: '#fbe9e9', track: '#eceef3' },
-  dark:     { name: 'Тёмная',   light: 0, bg: '#12151c', card: '#1b1f29', text: '#e8ebf2', muted: '#98a0b3', line: '#2b3140', accent: '#6b90ff', accentText: '#0d1220', accentSoft: '#1f2b4d', inc: '#4fd08e', exp: '#ff7b7b', warn: '#f0b24a', incSoft: '#173426', expSoft: '#3a1f22', track: '#272c39' },
+  light:    { name: 'Светлая',  light: 1, bg: '#f1f3f8', card: '#ffffff', text: '#171c27', muted: '#687083', line: '#e5e8f0', accent: '#3b6cf6', accentText: '#ffffff', accentSoft: '#e6edff', inc: '#12894f', exp: '#cf3a3a', warn: '#b97400', incSoft: '#e3f5ec', expSoft: '#fbe9e9', track: '#eceef5' },
+  dark:     { name: 'Тёмная',   light: 0, bg: '#0f1219', card: '#1a1f2b', text: '#e9ecf4', muted: '#9aa3b7', line: '#2a3140', accent: '#6b90ff', accentText: '#0b1020', accentSoft: '#21305a', inc: '#4fd08e', exp: '#ff7b7b', warn: '#f0b24a', incSoft: '#163626', expSoft: '#3a1f22', track: '#262d3c' },
   amoled:   { name: 'Чёрная',   light: 0, bg: '#000000', card: '#0e0e10', text: '#f2f2f4', muted: '#9a9aa3', line: '#232327', accent: '#8ab4ff', accentText: '#001233', accentSoft: '#14213d', inc: '#5ad897', exp: '#ff8080', warn: '#f0b24a', incSoft: '#10291d', expSoft: '#331618', track: '#1c1c20' },
   ocean:    { name: 'Океан',    light: 0, bg: '#0b1d2a', card: '#12293a', text: '#e3f1f8', muted: '#8fb0c2', line: '#1f3d52', accent: '#35c2d6', accentText: '#04222a', accentSoft: '#12404d', inc: '#5fdc9c', exp: '#ff8f8f', warn: '#f5c063', incSoft: '#143a2c', expSoft: '#42242a', track: '#1a3547' },
   forest:   { name: 'Лес',      light: 1, bg: '#eef4ee', card: '#ffffff', text: '#1c2a1f', muted: '#62746a', line: '#d9e5db', accent: '#2f8f55', accentText: '#ffffff', accentSoft: '#dff2e6', inc: '#1b7f4b', exp: '#c9433a', warn: '#a86e00', incSoft: '#dff2e6', expSoft: '#fae6e4', track: '#e3ece4' },
@@ -162,7 +162,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, push: false, pushDetails: false, lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -179,7 +179,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
   };
 }
@@ -192,7 +192,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -208,6 +208,9 @@ function normalize(d) {
     out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
   }
   if (s.decoy) out.settings.decoy = true;
+  if (s.holidays === false) out.settings.holidays = false;
+  if (s.push) out.settings.push = true;
+  if (s.pushDetails) out.settings.pushDetails = true;
   const l = s.lock || {};
   if (l.enabled && l.enc === true) out.settings.lock = { enabled: true, enc: true, bio: !!l.bio, salt: '', hash: '' };
   else if (l.enabled && /^[0-9a-f]{16,64}$/.test(l.salt) && /^[0-9a-f]{64}$/.test(l.hash)) // замок старой версии, без шифрования
@@ -342,6 +345,14 @@ function normalize(d) {
       fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000) })).filter(f => f.k || f.v), files: FILES(x.files),
       created: D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
   };
+  A(d.events).slice(0, 500).forEach(x => {
+    const title = S(x && x.title, 80).trim(), date = D(x && x.date); if (!title || !date) return;
+    const repeat = ['none', 'day', 'week', 'month', 'year'].indexOf(x.repeat) >= 0 ? x.repeat : 'none';
+    out.events.push({ id: ID(x.id), title, icon: S(x.icon, 8) || '📌', date, repeat, every: Math.min(365, Math.max(1, I(x.every) || 1)),
+      weekdays: A(x.weekdays).map(I).filter(n => n >= 0 && n <= 6).filter((n, i, a) => a.indexOf(n) === i).slice(0, 7),
+      remind: !!x.remind, lead: [0, 1, 3, 7].indexOf(I(x.lead)) >= 0 ? I(x.lead) : 0, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : '09:00',
+      note: S(x.note, 500), upd: Math.max(0, Number(x.upd) || 0) });
+  });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {

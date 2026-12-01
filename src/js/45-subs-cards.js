@@ -158,10 +158,12 @@ function setBright(on) { try { if (bridge && bridge.setBright) bridge.setBright(
 /** Карта на весь экран: белый фон и полная яркость, чтобы сканер на кассе считал код. */
 function showLoyalty(c) {
   const code = drawCode(c);
+  const card = el('div', { class: 'codecard' },
+    code || el('p', { class: 'exp' }, 'Этот номер не получается показать в выбранном формате. Откройте карту на изменение и выберите другой.'),
+    el('div', { class: 'codenum' }, c.number));
   const v = el('div', { class: 'viewer codeview' },
     el('h2', null, c.name),
-    code || el('p', { class: 'exp' }, 'Этот номер не получается показать в выбранном формате. Откройте карту на изменение и выберите другой.'),
-    el('div', { class: 'codenum' }, c.number),
+    card,
     c.note ? el('div', { class: 'muted' }, c.note) : null,
     el('div', { class: 'bar2' },
       el('button', { onclick: () => copyText(c.number, 'Номер карты') }, '📋 Номер'),
