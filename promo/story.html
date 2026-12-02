@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Warden — сторис</title>
 <style>
 /* Сторис ВКонтакте: 1080×1920, 15 секунд. Каждый кадр строится функцией render(t) — время задаёт рендерер (story.js).
+   Монтаж выровнен по сетке музыки: 128 BPM, доля 0,46875 с (moments — promo/music/wk.py, EV).
    Безопасная зона: сверху ~230 px и снизу ~280 px занимает интерфейс ВК — текст только между 230 и 1640;
    на вытянутых экранах ВК может срезать по ~100 px слева и справа — важное держим в полосе x 100–980. */
 :root{--lime:#a6ff3d;--ink:#061400;--text:#eef3f0;--muted:#9fb0c2;--g:166,255,61}
@@ -208,12 +209,12 @@ const TNAME = { home: 'Арена', neon: 'Неон', turnir: 'Турнир', pr
 const TDOT = { home: '#a6ff3d', neon: '#22d3ee', turnir: '#b57bff', predator: '#ff5a1f', gold: '#d9b545', light: '#3b6cf6', moon: '#7a4fb5' };
 const SCR = [
   { at: 0, id: 'home' },
-  { at: 3.20, id: 'vault', d: .2, k: 'slide' }, { at: 3.75, id: 'person', d: .2, k: 'slide' },
-  { at: 4.30, id: 'cal', d: .2, k: 'slide' }, { at: 4.85, id: 'cards', d: .2, k: 'slide' },
-  { at: 5.40, id: 'lock', d: .28, k: 'fade' },
-  { at: 7.62, id: 'home', d: .36, k: 'unlock' },
-  { at: 8.85, id: 'neon', d: .11 }, { at: 9.16, id: 'turnir', d: .11 }, { at: 9.47, id: 'predator', d: .11 },
-  { at: 9.78, id: 'gold', d: .11 }, { at: 10.09, id: 'light', d: .11 }, { at: 10.40, id: 'moon', d: .11 }, { at: 10.71, id: 'home', d: .11 },
+  { at: 3.28125, id: 'vault', d: .2, k: 'slide' }, { at: 3.75, id: 'person', d: .2, k: 'slide' },
+  { at: 4.21875, id: 'cal', d: .2, k: 'slide' }, { at: 4.6875, id: 'cards', d: .2, k: 'slide' },
+  { at: 5.625, id: 'lock', d: .28, k: 'fade' },
+  { at: 7.5, id: 'home', d: .36, k: 'unlock' },
+  { at: 8.90625, id: 'neon', d: .11 }, { at: 9.375, id: 'light', d: .11 }, { at: 9.84375, id: 'turnir', d: .11 },
+  { at: 10.3125, id: 'predator', d: .11 }, { at: 10.78125, id: 'gold', d: .11 },
 ];
 const SECT = ['home', 'vault', 'person', 'cal', 'cards'];
 const layers = {};
@@ -241,42 +242,42 @@ function render(t) {
   /* --- экран и цвет свечения --- */
   const S = screen(t);
   const cg = GLOW[S.cur.id] || LIME, pg = S.prev ? (GLOW[S.prev.id] || LIME) : cg;
-  const g = mix(pg, cg, S.p);
+  const g = mix(mix(pg, cg, S.p), LIME, P(t, 11.0, 11.45));
   document.documentElement.style.setProperty('--g', rgb(g));
 
   /* --- свечение: где и насколько ярко --- */
-  const gy = lerp(lerp(780, 1180, P(t, 1.82, 2.5, E.io3)), 900, P(t, 10.8, 11.5, E.io3));
-  const gi = P(t, 0, .9) * (1 + .28 * (P(t, 5.6, 6.2) - P(t, 7.6, 8.3))) * (1 + .07 * P(t, 12.6, 13.2) * Math.sin((t - 12.6) * 2.4));
+  const gy = lerp(lerp(780, 1180, P(t, 1.5, 2.2, E.io3)), 900, P(t, 11.0, 11.6, E.io3));
+  const gi = P(t, 0, .9) * (1 + .28 * (P(t, 5.68, 6.3) - P(t, 7.5, 8.2))) * (1 + .07 * P(t, 12.9, 13.5) * Math.sin((t - 12.9) * 2.4));
   const glow = $('glow');
   glow.style.transform = 'translate3d(' + (540 - 750) + 'px,' + (gy - 750).toFixed(1) + 'px,0)';
   glow.style.opacity = clamp(gi, 0, 1.3).toFixed(3);
 
   /* --- сцена 1: знак, имя, подпись --- */
-  [['r1', .12], ['r2', .5], ['r3', .9]].forEach(([id, d], i) => {
+  [['r1', 0], ['r2', .46875], ['r3', .9375]].forEach(([id, d], i) => {
     const k = P(t, d, d + 1.45, E.out3), c = $(id);
     c.setAttribute('r', lerp(126, i === 2 ? 470 : 560, k).toFixed(1));
     c.setAttribute('stroke-opacity', ((i === 2 ? .35 : .6) * (1 - P(t, d, d + 1.45, E.lin)) * P(t, d, d + .12)).toFixed(3));
   });
-  const fl = P(t, 1.82, 2.36, E.io3), s0 = lerp(.7, 1, P(t, .05, .75, E.back));
+  const fl = P(t, 1.50, 1.98, E.io3), s0 = lerp(.7, 1, P(t, 0, .62, E.back));
   const icon = $('icon');
-  icon.style.opacity = P(t, .05, .35).toFixed(3);
+  icon.style.opacity = P(t, 0, .22).toFixed(3);
   icon.style.transform = 'translate3d(' + (-408 * fl).toFixed(2) + 'px,' + (-508 * fl).toFixed(2) + 'px,0) scale(' + (s0 * lerp(1, .2667, fl)).toFixed(4) + ')';
-  put($('s1kick'), io(t, .62, 1.78, { dy: 22, din: .45 }));
-  put($('s1name'), io(t, .32, 1.80, { dy: 64, din: .6 }));
-  put($('s1tag'), io(t, .88, 1.84, { dy: 30, din: .5 }));
-  const hp = P(t, 2.02, 2.46);
+  put($('s1kick'), io(t, .50, 1.50, { dy: 22, din: .45 }));
+  put($('s1name'), io(t, .22, 1.52, { dy: 64, din: .6 }));
+  put($('s1tag'), io(t, .70, 1.56, { dy: 30, din: .5 }));
+  const hp = P(t, 1.82, 2.22);
   $('hdrName').style.opacity = hp.toFixed(3); $('hdrName').style.transform = 'translate3d(' + ((1 - hp) * 24).toFixed(1) + 'px,0,0)';
-  $('hdrNote').style.opacity = P(t, 2.16, 2.6).toFixed(3);
+  $('hdrNote').style.opacity = P(t, 1.95, 2.35).toFixed(3);
 
   /* --- сцена 2: одно вместо пяти --- */
-  put($('h2a'), io(t, 2.22, 5.24, { dy: 56, din: .55 }));
-  put($('h2b'), io(t, 2.33, 5.30, { dy: 56, din: .55 }));
+  put($('h2a'), io(t, 1.98, 5.36, { dy: 56, din: .55 }));
+  put($('h2b'), io(t, 2.09, 5.42, { dy: 56, din: .55 }));
   const sIdx = SECT.indexOf(S.cur.id), pIdx = S.prev ? SECT.indexOf(S.prev.id) : -1;
   [...$('c2').children].forEach((ch, i) => {
-    put(ch, io(t, 2.52 + i * .06, 5.12 + i * .03, { dy: 26, din: .45 }));
+    put(ch, io(t, 2.28 + i * .06, 5.30 + i * .03, { dy: 26, din: .45 }));
     let on = 0;
-    if (t < 5.4) {
-      if (i === sIdx) on = S.k === 0 ? P(t, 2.95, 3.12) : P(t, S.cur.at, S.cur.at + .16);
+    if (t < 5.625) {
+      if (i === sIdx) on = S.k === 0 ? P(t, 2.8125, 2.97) : P(t, S.cur.at, S.cur.at + .16);
       else if (i === pIdx && sIdx >= 0) on = 1 - P(t, S.cur.at, S.cur.at + .16);
     }
     ch.firstChild.style.opacity = on.toFixed(3);
@@ -284,31 +285,31 @@ function render(t) {
   });
 
   /* --- сцена 3: безопасность --- */
-  put($('h3a'), io(t, 5.50, 8.24, { dy: 56, din: .55 }));
-  put($('h3b'), io(t, 5.60, 8.30, { dy: 56, din: .55 }));
-  [...$('c3').children].forEach((ch, i) => put(ch, io(t, 5.86 + i * .09, 8.12 + i * .03, { dy: 26, din: .45 })));
-  const ro = P(t, 5.55, 6.25) * (1 - P(t, 7.85, 8.45, E.lin));
+  put($('h3a'), io(t, 5.68, 8.24, { dy: 56, din: .55 }));
+  put($('h3b'), io(t, 5.79, 8.30, { dy: 56, din: .55 }));
+  [...$('c3').children].forEach((ch, i) => put(ch, io(t, 6.02 + i * .09, 8.12 + i * .03, { dy: 26, din: .45 })));
+  const ro = P(t, 5.68, 6.35) * (1 - P(t, 7.95, 8.45, E.lin));
   const rings = $('rings');
   rings.style.opacity = ro.toFixed(3); rings.style.visibility = ro > .002 ? 'visible' : 'hidden';
-  rings.style.transform = 'scale(' + lerp(.9, 1, P(t, 5.55, 6.35)).toFixed(4) + ')';
+  rings.style.transform = 'scale(' + lerp(.9, 1, P(t, 5.68, 6.45)).toFixed(4) + ')';
   $('ringsA').setAttribute('transform', 'rotate(' + ((t - 5.5) * 9).toFixed(2) + ')');
   $('ringsB').setAttribute('transform', 'rotate(' + (-150 + (t - 5.5) * 52).toFixed(2) + ')');
-  $('phCover').style.opacity = P(t, 6.22, 6.30, E.lin).toFixed(3);
+  $('phCover').style.opacity = P(t, 6.26, 6.33, E.lin).toFixed(3);
   [...$('dots').children].forEach((d, i) => {
-    const a = 6.30 + i * .09;
+    const a = 6.328125 + i * 0.1171875;   // шестнадцатые от доли 13,5
     d.style.opacity = P(t, a, a + .05, E.lin).toFixed(3);
     d.style.transform = 'scale(' + lerp(.3, 1, P(t, a, a + .14, E.back)).toFixed(3) + ')';
   });
-  $('flash').style.opacity = (.55 * (P(t, 7.34, 7.40, E.lin) - P(t, 7.40, 7.68, E.out3))).toFixed(3);
-  const rp = P(t, 7.40, 7.90, E.out3), rip = $('rip').firstChild;
-  rip.style.opacity = (.85 * P(t, 7.40, 7.45, E.lin) * (1 - P(t, 7.50, 7.90, E.lin))).toFixed(3);
+  $('flash').style.opacity = (.55 * (P(t, 7.44, 7.50, E.lin) - P(t, 7.50, 7.78, E.out3))).toFixed(3);
+  const rp = P(t, 7.50, 8.00, E.out3), rip = $('rip').firstChild;
+  rip.style.opacity = (.85 * P(t, 7.50, 7.55, E.lin) * (1 - P(t, 7.60, 8.00, E.lin))).toFixed(3);
   rip.style.transform = 'scale(' + lerp(.04, 1, rp).toFixed(4) + ')';
 
   /* --- сцена 4: темы --- */
-  put($('h4a'), io(t, 8.45, 10.70, { dy: 56, din: .55 }));
-  put($('h4b'), io(t, 8.56, 10.76, { dy: 56, din: .55 }));
-  put($('s4sub'), io(t, 8.72, 10.64, { dy: 24, din: .45 }));
-  put($('ttag'), io(t, 8.80, 10.66, { dy: 16, din: .4 }));
+  put($('h4a'), io(t, 8.48, 10.98, { dy: 56, din: .55 }));
+  put($('h4b'), io(t, 8.59, 11.04, { dy: 56, din: .55 }));
+  put($('s4sub'), io(t, 8.75, 10.92, { dy: 24, din: .45 }));
+  put($('ttag'), io(t, 8.80, 10.95, { dy: 16, din: .4 }));
   const tid = TNAME[S.cur.id] ? S.cur.id : 'home';
   if ($('ttxt').textContent !== TNAME[tid]) $('ttxt').textContent = TNAME[tid];
   $('ttag').querySelector('i').style.background = TDOT[tid];
@@ -316,29 +317,29 @@ function render(t) {
 
   /* --- телефон: въезд, лёгкое покачивание, «щелчок» при смене темы, уход --- */
   let pop = 0;
-  if (t >= 8.85 && t < 10.95) { const last = SCR.filter(s => s.at <= t).pop(); pop = .014 * Math.exp(-(t - last.at) * 16); }
-  const py = (1 - P(t, 2.16, 2.86, E.out5)) * 640 + Math.sin((t - 2.3) * 1.7) * 6 * P(t, 2.6, 3.2) + P(t, 10.80, 11.42, E.in3) * 1050;
+  if (t >= 8.9 && t < 11.3) { const last = SCR.filter(s => s.at <= t).pop(); pop = .014 * Math.exp(-(t - last.at) * 16); }
+  const py = (1 - P(t, 1.875, 2.55, E.out5)) * 640 + Math.sin((t - 2.3) * 1.7) * 6 * P(t, 2.6, 3.2) + P(t, 11.05, 11.62, E.in3) * 1050;
   const ph = $('phone');
-  const po = P(t, 2.16, 2.38) * (1 - P(t, 11.08, 11.42, E.lin));
+  const po = P(t, 1.875, 2.06) * (1 - P(t, 11.30, 11.62, E.lin));
   ph.style.opacity = po.toFixed(3); ph.style.visibility = po > .002 ? 'visible' : 'hidden';
   ph.style.transform = 'translate3d(0,' + py.toFixed(2) + 'px,0) scale(' + (1 + pop).toFixed(4) + ')';
 
   /* --- сцена 5: не для магазинов --- */
-  put($('ru'), io(t, 11.05, null, { dy: 40, din: .45 }));
-  put($('gp'), io(t, 11.28, null, { dy: 40, din: .45 }));
-  $('ru').querySelector('i').style.transform = 'scaleX(' + P(t, 11.40, 11.66, E.io3).toFixed(4) + ')';
-  $('gp').querySelector('i').style.transform = 'scaleX(' + P(t, 11.64, 11.90, E.io3).toFixed(4) + ')';
-  const bloom = .42 * P(t, 12.0, 12.7);
+  put($('ru'), io(t, 11.25, null, { dy: 40, din: .40 }));
+  put($('gp'), io(t, 11.484, null, { dy: 40, din: .40 }));
+  $('ru').querySelector('i').style.transform = 'scaleX(' + P(t, 11.46, 11.66, E.io3).toFixed(4) + ')';
+  $('gp').querySelector('i').style.transform = 'scaleX(' + P(t, 11.70, 11.90, E.io3).toFixed(4) + ')';
+  const bloom = .42 * P(t, 12.2, 12.9) + .3 * (P(t, 14.50, 14.56, E.lin) - P(t, 14.56, 14.95));   // вспышка на последнем ударе
   ['o1', 'o2'].forEach((id, i) => {
-    put($(id), io(t, 11.86 + i * .12, null, { dy: 72, din: .6 }));
+    put($(id), io(t, 12.17 + i * .10, null, { dy: 60, din: .45 }), 'scale(' + lerp(1.08, 1, P(t, 12.17 + i * .10, 12.62 + i * .10)).toFixed(4) + ')');
     $(id).style.filter = 'drop-shadow(0 0 34px rgba(166,255,61,' + bloom.toFixed(3) + '))';
-    $(id).querySelector('.shine').style.backgroundPosition = lerp(120, -20, P(t, 13.30 + i * .08, 14.05 + i * .08, E.io3)).toFixed(2) + '% 0';
+    $(id).querySelector('.shine').style.backgroundPosition = lerp(120, -20, P(t, 13.60 + i * .08, 14.35 + i * .08, E.io3)).toFixed(2) + '% 0';
   });
-  const so = P(t, 12.55, 12.75, E.lin), ss = lerp(.72, 1, P(t, 12.55, 13.05, E.back));
+  const so = P(t, 12.656, 12.80, E.lin), ss = lerp(.72, 1, P(t, 12.656, 13.10, E.back));
   $('soonW').style.opacity = so.toFixed(3); $('soonW').style.visibility = so > .002 ? 'visible' : 'hidden';
   $('soonW').style.transform = 'scale(' + ss.toFixed(4) + ')';
-  put($('plat'), io(t, 12.80, null, { dy: 18, din: .45 }));
-  put($('upd'), io(t, 12.96, null, { dy: 18, din: .45 }));
+  put($('plat'), io(t, 12.90, null, { dy: 18, din: .45 }));
+  put($('upd'), io(t, 13.05, null, { dy: 18, din: .45 }));
 }
 window.__seek = t => render(t);
 window.__ready = Promise.all([...document.images].map(i => i.decode().catch(() => null))).then(() => document.fonts.ready).then(() => { render(0); return true; });
