@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
+  <!-- значок Warden: те же слои и цвета, что в android/res/drawable/ic_launcher_*.xml -->
+  <defs>
+    <linearGradient id="bg" x1="18" y1="18" x2="90" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b2a4a"/><stop offset="1" stop-color="#0a0e1a"/></linearGradient>
+    <linearGradient id="sh" x1="32" y1="30" x2="76" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6b97ff"/><stop offset="1" stop-color="#2f5bd6"/></linearGradient>
+    <clipPath id="r"><rect x="18" y="18" width="72" height="72" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect x="18" y="18" width="72" height="72" fill="url(#bg)"/>
+    <g transform="translate(54 54) scale(1.05) translate(-54 -59)">
+      <path d="M54,30L76,38V56C76,71 67,83 54,88C41,83 32,71 32,56V38Z" fill="url(#sh)"/>
+      <circle cx="54" cy="52" r="8" fill="#eaf1ff"/><circle cx="54" cy="52" r="3.5" fill="#17233e"/>
+      <path d="M50.5,54.5h7l-1.8,14h-3.4z" fill="#eaf1ff"/>
+    </g>
+    <rect x="18.5" y="18.5" width="71" height="71" rx="16.5" fill="none" stroke="#ffffff" stroke-opacity=".12"/>
+  </g>
+</svg>

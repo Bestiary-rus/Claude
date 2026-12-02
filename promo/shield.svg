@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 28 48 62">
+  <!-- только щит со скважиной, без подложки — для обложки и крупных заголовков -->
+  <defs><linearGradient id="sh" x1="32" y1="30" x2="76" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6b97ff"/><stop offset="1" stop-color="#2f5bd6"/></linearGradient></defs>
+  <path d="M54,30L76,38V56C76,71 67,83 54,88C41,83 32,71 32,56V38Z" fill="url(#sh)"/>
+  <circle cx="54" cy="52" r="8" fill="#eaf1ff"/><circle cx="54" cy="52" r="3.5" fill="#17233e"/>
+  <path d="M50.5,54.5h7l-1.8,14h-3.4z" fill="#eaf1ff"/>
+</svg>

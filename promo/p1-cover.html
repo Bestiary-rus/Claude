@@ -1,0 +1,37 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Warden — обложка</title>
+<link rel="stylesheet" href="kit.css"><style>
+/* Обложка серии: композиция прежняя — слева название и суть, справа три телефона */
+.left{position:absolute;left:84px;top:118px;width:580px}
+.logo{display:flex;align-items:center;gap:22px;margin:26px 0 10px}
+.logo img{width:74px;height:auto;filter:drop-shadow(0 10px 28px rgba(47,91,214,.5))}
+.logo h1{font-family:'Inter',sans-serif;font-size:92px;font-weight:800;letter-spacing:-1px;line-height:1}
+.tag{font-size:31px;color:var(--muted);margin-top:14px;font-weight:500;line-height:1.3}
+.feats{margin-top:32px;display:flex;flex-direction:column;gap:13px}
+.feat{display:flex;align-items:center;gap:14px;font-size:26px;white-space:nowrap}
+.feat .i{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.chip{margin-top:38px}
+.phones{position:absolute;right:-22px;top:62px;display:flex;gap:24px;align-items:flex-start}
+.phones .phone{--w:302px}
+.phones .mid{transform:translateY(58px) scale(1.06);z-index:2;--pglow:rgba(166,255,61,.16)}
+.phones .back{transform:translateY(128px) rotate(-3deg);opacity:.94}
+</style></head><body>
+<div class="grid"></div>
+<div class="left">
+  <span class="badge">● ЗАКРЫТЫЙ РЕЛИЗ · СКОРО</span>
+  <div class="logo"><img src="shield.svg" alt=""><h1>Warden</h1></div>
+  <div class="tag">Сейф для денег, паролей и людей.<br>Всё в одном, на твоём устройстве.</div>
+  <div class="feats">
+    <div class="feat"><span class="i">💰</span> Бюджет и аналитика с графиками</div>
+    <div class="feat"><span class="i">🔑</span> Менеджер паролей и 2FA</div>
+    <div class="feat"><span class="i">👥</span> База людей, дни рождения, календарь</div>
+    <div class="feat"><span class="i">🛡️</span> AES-256, скрытый сейф, своё облако</div>
+  </div>
+  <div class="chip">Не для сторов. Только для своих.</div>
+</div>
+<div class="phones">
+  <div class="phone back"><div class="scr"><img src="build/assets/vault-all.png" alt=""></div></div>
+  <div class="phone mid"><div class="scr"><img src="build/assets/home-arena.png" alt=""></div></div>
+  <div class="phone"><div class="scr"><img src="build/assets/analytics-treemap.png" alt=""></div></div>
+</div>
+<div class="noise"></div>
+</body></html>
