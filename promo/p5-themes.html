@@ -8,13 +8,16 @@
 
 /* ряд телефонов: у каждого свой центр (--x), верх (--y), ширина (--w) и цвет темы (--c: r,g,b) */
 .ph{position:absolute;left:calc(var(--x) - var(--w)/2);top:var(--y);width:var(--w)}
-.ph .phone{--w:inherit;--pglow:rgba(var(--c),.30)}
+.ph .phone{--w:inherit;--pglow:rgba(var(--c),.30);
+  /* тени как в kit + плотная тень вокруг корпуса: соседние телефоны отделяются друг от друга */
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 0 0 calc(var(--w)*.008) #05070b,0 0 70px var(--pglow),0 0 44px 2px rgba(0,0,0,.6),0 34px 80px rgba(0,0,0,.62)}
 .cap{position:absolute;bottom:calc(100% + 11px);white-space:nowrap;
   font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15.5px;letter-spacing:.03em;color:#b9c5d4}
 .ph.l .cap{left:calc(var(--w)*.05)}
 .ph.r .cap{right:calc(var(--w)*.05)}
 .ph.c .cap{left:50%;transform:translateX(-50%);color:var(--lime);font-weight:600}
-.ph.c .phone{--pglow:rgba(var(--c),.36)}
+.ph.c .phone{--pglow:rgba(var(--c),.36);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 0 0 calc(var(--w)*.008) #05070b,0 0 0 1.5px rgba(166,255,61,.6),0 0 70px var(--pglow),0 0 44px 2px rgba(0,0,0,.6),0 34px 80px rgba(0,0,0,.62)}
 .floor{position:absolute;left:0;right:0;bottom:0;height:270px;z-index:20;pointer-events:none;
   background:linear-gradient(180deg,rgba(5,7,13,0),rgba(5,7,13,.5) 50%,rgba(5,7,13,.93))}
 </style></head><body>
@@ -29,7 +32,7 @@
 
 <div class="head">
   <div class="kicker">Оформление</div>
-  <h1 class="h1">29 тем. <span class="hl">Одна — твоя.</span></h1>
+  <h1 class="h1">29 тем. <span class="hl-grad">Одна — твоя.</span></h1>
   <p class="lead">От строгой деловой до неонового киберспорта.<br>Светлая, тёмная, чёрная и «как в системе» — тоже есть.</p>
 </div>
 
