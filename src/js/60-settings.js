@@ -335,7 +335,7 @@ screens.settings = view => {
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
-    if (bridge && !decoyMode) {
+    if (bridge && bridge.bioEnroll && !decoyMode) {
       const can = bioAvailable();
       const cb = el('input', { type: 'checkbox', checked: st.lock.bio && can, disabled: !can, onchange: () => {
         if (cb.checked) { cb.checked = false; try { bridge.bioEnroll(b64(dekRaw)); } catch (e) { toast('Не удалось включить отпечаток'); } }

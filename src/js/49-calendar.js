@@ -197,7 +197,7 @@ screens.remind = view => {
   view.appendChild(header('Напоминания'));
   const st = state.settings, set = (k, v) => { st[k] = v; commit(); scheduleReminders(); };
   if (!notifCan()) {
-    view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, '🔔 Системные уведомления работают в приложении на телефоне. В браузере приложение напоминает о датах баннером на календаре и главном экране.')));
+    view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, '🔔 Системные уведомления работают в приложении на телефоне. ' + (onDesktop ? 'На компьютере' : 'В браузере') + ' приложение напоминает о датах баннером на календаре и главном экране.')));
   } else {
     const on = notifEnabled();
     view.appendChild(el('div', { class: 'card' + (on ? '' : '') }, el('h2', null, '🔔 Push-уведомления'),

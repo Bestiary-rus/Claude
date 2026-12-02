@@ -1,0 +1,11 @@
+{
+  "name": "warden-desktop-build",
+  "private": true,
+  "description": "Сборка Warden для Windows из Linux: Electron + NSIS (см. build.sh)",
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/packager": "18.3.6",
+    "electron": "31.7.7",
+    "resedit": "3.1.0"
+  }
+}

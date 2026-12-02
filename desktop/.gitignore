@@ -1,0 +1,4 @@
+node_modules/
+dist/
+app/safe.html
+build/uninstall-files.nsh

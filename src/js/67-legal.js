@@ -105,7 +105,7 @@ screens.feedback = view => {
   const f = { kind: 'idea' };
   const text = el('textarea', { rows: 6, maxLength: 4000, placeholder: curLang() === 'ru' ? 'Опишите идею или проблему как можно подробнее' : 'Describe your idea or the problem in detail' });
   const subj = () => '[' + APP_NAME + ' ' + APP_VERSION + '] ' + ({ idea: 'Идея', bug: 'Ошибка', other: 'Сообщение' }[f.kind]);
-  const body = () => text.value + '\n\n—\n' + APP_NAME + ' ' + APP_VERSION + ', ' + (bridge ? 'приложение' : 'браузер') + ', ' + (navigator.language || '');
+  const body = () => text.value + '\n\n—\n' + APP_NAME + ' ' + APP_VERSION + ', ' + (onDesktop ? 'приложение для ПК' : bridge ? 'приложение' : 'браузер') + ', ' + (navigator.language || '');
   const card = el('div', { class: 'card' },
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, tr('Тип')), seg([{ value: 'idea', label: '💡 ' + tr('Идея') }, { value: 'bug', label: '🐞 ' + tr('Ошибка') }, { value: 'other', label: '✉️ ' + tr('Другое') }], f.kind, v => { f.kind = v; })),
     field(tr('Сообщение'), text));

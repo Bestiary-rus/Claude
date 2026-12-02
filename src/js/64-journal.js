@@ -6,7 +6,7 @@ function guessDevice() {
   const m = /Android [\d.]+; ([^;)]+?)(?: Build|\)|;)/.exec(ua);
   if (m && m[1] && !/^(wv|K)$/i.test(m[1].trim())) return 'Телефон ' + m[1].trim().slice(0, 24);
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Устройство';
-  const br = bridge ? 'приложение' : /Edg\//.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Яндекс Браузер' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
+  const br = onDesktop ? 'приложение для ПК' : bridge ? 'приложение' : /Edg\//.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Яндекс Браузер' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
   return os + ' · ' + br;
 }
 function thisDevice() {
@@ -219,5 +219,5 @@ screens.about = view => {
     el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›'))));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (bridge ? ' · приложение для Android' : ' · версия для браузера')));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (onDesktop ? ' · приложение для Windows' : bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };
