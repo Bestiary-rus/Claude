@@ -9,7 +9,7 @@ SRC, DST = os.path.join(ROOT, 'build', 'out'), os.path.join(ROOT, 'build', 'fina
 os.makedirs(DST, exist_ok=True)
 for old in glob.glob(os.path.join(DST, '*.png')):
     os.remove(old)
-files = sorted(f for f in glob.glob(os.path.join(SRC, 'p[0-9]*.png')) if not re.search(r'-(preview|zoom)\.png$', f))
+files = sorted(f for f in glob.glob(os.path.join(SRC, 'p[0-9]*.png')) if not re.search(r'-(preview|zoom|thumb)\.png$', f))
 thumbs = []
 for f in files:
     name = os.path.basename(f)[:-4]                       # p3-security

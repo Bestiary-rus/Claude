@@ -1,0 +1,133 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Warden — закрытый релиз</title>
+<link rel="stylesheet" href="kit.css"><style>
+/* Постер 7 · закрытый релиз, «не для сторов».
+   Слева — заголовок-манифест: две вычеркнутые витрины и ответ.
+   Справа — «пропуск»: тёмная металлическая карточка доступа в 3D-наклоне, кольца и лаймовое свечение. */
+
+/* ---------- текст ---------- */
+.left{position:absolute;left:72px;top:168px;width:900px}
+.h1{font-size:104px;line-height:1.01;letter-spacing:-.04em;margin-top:26px}
+.h1 .ln{display:block;white-space:nowrap}
+.lead{margin-top:34px;width:640px}
+.meta{margin-top:44px}
+.plat{font-size:20px;font-weight:500;letter-spacing:.04em;color:#dfe7ee}
+.plat i{font-style:normal;color:var(--lime);margin:0 .12em}
+.caps{margin-top:14px;font-size:16px;font-weight:400;letter-spacing:.01em;color:#74829a;white-space:nowrap}
+
+/* ---------- сцена справа ---------- */
+.scene{position:absolute;left:1262px;top:488px;width:0;height:0}
+.rings{position:absolute;left:-620px;top:-620px;width:1240px;height:1240px;
+  -webkit-mask-image:radial-gradient(circle,#000 40%,transparent 70%);mask-image:radial-gradient(circle,#000 40%,transparent 70%)}
+.halo{position:absolute;left:-380px;top:-380px;width:760px;height:760px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(166,255,61,.30),rgba(166,255,61,.11) 46%,transparent 74%)}
+
+.stage{position:absolute;left:-190px;top:-295px;width:380px;height:590px;perspective:1700px}
+.pass{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(9deg) rotateY(-25deg) rotateZ(4deg)}
+.pass>*{position:absolute;inset:0;border-radius:30px}
+.pass .shadow{inset:10px;background:rgba(0,0,0,.72);filter:blur(42px);transform:translate3d(-46px,64px,-90px)}
+.pass .slab{background:#161b26}
+.pass .s1{transform:translateZ(-1.2px);background:#566175}
+.pass .s2{transform:translateZ(-2.4px)}
+.pass .s3{transform:translateZ(-3.6px)}
+.pass .s4{transform:translateZ(-4.8px)}
+.pass .s5{transform:translateZ(-6px)}
+.pass .s6{transform:translateZ(-7.2px);background:#39445a}
+
+.face{
+  background:
+    radial-gradient(110% 60% at 100% 104%,rgba(166,255,61,.13),transparent 62%),
+    radial-gradient(90% 55% at 0% 0%,rgba(150,180,255,.12),transparent 60%),
+    linear-gradient(152deg,#283040 0%,#161b26 28%,#0b0e15 64%,#171d29 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.face::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.10) 28%,rgba(255,255,255,.04) 62%,rgba(166,255,61,.6));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(113deg,transparent 20%,rgba(255,255,255,.09) 34%,rgba(255,255,255,.02) 43%,transparent 52%),
+             linear-gradient(113deg,transparent 64%,rgba(255,255,255,.035) 71%,transparent 77%)}
+
+.slot{position:absolute;left:50%;top:22px;width:66px;height:13px;margin-left:-33px;border-radius:7px;background:#04060a;
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.16)}
+.p-top{position:absolute;left:32px;right:32px;top:58px;display:flex;align-items:center;justify-content:space-between;
+  font-family:'JetBrains Mono',monospace;font-size:15.5px;font-weight:500;letter-spacing:.1em;color:var(--lime)}
+.p-top svg{width:22px;height:22px;opacity:.7}
+.rosette{position:absolute;left:50%;top:232px;width:300px;height:300px;margin:-150px 0 0 -150px}
+.p-icon{position:absolute;left:50%;top:232px;width:168px;height:168px;margin:-84px 0 0 -84px;
+  filter:drop-shadow(0 16px 30px rgba(47,91,214,.55)) drop-shadow(0 3px 8px rgba(0,0,0,.55))}
+.p-name{position:absolute;left:0;right:0;top:388px;text-align:center;font-family:'Inter Display','Inter',sans-serif;font-weight:800;font-size:52px;letter-spacing:-.025em;line-height:1}
+.p-rows{position:absolute;left:32px;right:32px;top:466px;font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;
+  border-top:1px solid rgba(255,255,255,.10);padding-top:16px;display:flex;flex-direction:column;gap:11px}
+.p-rows .row{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.p-rows .k{color:#8493a8}
+.p-rows .dots{flex:1;border-bottom:1px dotted rgba(255,255,255,.22);transform:translateY(-4px)}
+.p-rows .v{color:var(--text)}
+.p-rows .v.on{color:var(--lime)}
+.p-bar{position:absolute;left:32px;right:32px;bottom:26px;height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#d4ff8a,#a6ff3d 45%,#3ddc97);box-shadow:0 0 16px rgba(166,255,61,.55)}
+</style></head><body>
+<div class="grid"></div>
+<div class="topbar">
+  <div class="brand"><img class="appicon" src="icon.svg" alt="">Warden</div>
+  <div class="note">закрытый релиз · <b>только для своих</b></div>
+</div>
+
+<div class="scene">
+  <div class="halo"></div>
+  <svg class="rings" viewBox="-620 -620 1240 1240" fill="none">
+    <circle r="236" stroke="rgba(255,255,255,.10)"/>
+    <circle r="304" stroke="rgba(166,255,61,.34)" stroke-dasharray="1.5 9.11"/>
+    <circle r="372" stroke="rgba(255,255,255,.09)"/>
+    <circle r="388" stroke="rgba(255,255,255,.16)" stroke-width="9" stroke-dasharray="1 19.316"/>
+    <circle r="392" stroke="rgba(255,255,255,.26)" stroke-width="17" stroke-dasharray="1.4 203.85"/>
+    <circle r="452" stroke="rgba(166,255,61,.15)"/>
+    <circle r="540" stroke="rgba(255,255,255,.06)"/>
+    <circle r="372" stroke="rgba(166,255,61,.8)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="210 2400" transform="rotate(-158)"/>
+    <circle cx="372" r="4.5" fill="#a6ff3d" transform="rotate(-158)"/>
+    <circle cx="452" r="3.5" fill="#a6ff3d" opacity=".8" transform="rotate(28)"/>
+    <circle cx="236" r="3" fill="#eef3f0" opacity=".6" transform="rotate(168)"/>
+  </svg>
+  <div class="stage">
+    <div class="pass">
+      <div class="shadow"></div>
+      <div class="slab s6"></div><div class="slab s5"></div><div class="slab s4"></div><div class="slab s3"></div><div class="slab s2"></div><div class="slab s1"></div>
+      <div class="face">
+        <div class="slot"></div>
+        <div class="p-top"><span>закрытый релиз</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#a6ff3d" stroke-width="1.7" stroke-linecap="round"><path d="M7 8.5a6 6 0 0 1 0 7M11 6a10 10 0 0 1 0 12M15 3.5a14 14 0 0 1 0 17"/></svg>
+        </div>
+        <svg class="rosette" viewBox="-150 -150 300 300" fill="none" stroke="rgba(166,255,61,.26)" stroke-width=".7">
+          <defs>
+            <g id="ro-a"><ellipse rx="140" ry="64"/><ellipse rx="140" ry="64" transform="rotate(7.5)"/></g>
+            <g id="ro-b"><use href="#ro-a"/><use href="#ro-a" transform="rotate(15)"/><use href="#ro-a" transform="rotate(30)"/><use href="#ro-a" transform="rotate(45)"/></g>
+          </defs>
+          <use href="#ro-b"/><use href="#ro-b" transform="rotate(60)"/><use href="#ro-b" transform="rotate(120)"/>
+        </svg>
+        <img class="p-icon" src="icon.svg" alt="">
+        <div class="p-name">Warden</div>
+        <div class="p-rows">
+          <div class="row"><span class="k">доступ:</span><i class="dots"></i><span class="v on">только свои</span></div>
+          <div class="row"><span class="k">магазины:</span><i class="dots"></i><span class="v">нет</span></div>
+        </div>
+        <div class="p-bar"></div>
+        <div class="sheen"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="left">
+  <div class="kicker">ЗАКРЫТЫЙ РЕЛИЗ</div>
+  <h1 class="h1">
+    <span class="ln"><span class="strike">RuStore</span></span>
+    <span class="ln"><span class="strike">Google Play</span></span>
+    <span class="ln"><span class="hl-grad">Только для своих.</span></span>
+  </h1>
+  <p class="lead">Таких продвинутых и&nbsp;таких широких аналогов нет. Поэтому Warden не&nbsp;пойдёт в&nbsp;магазины&nbsp;— <b>он остаётся у&nbsp;своих.</b></p>
+  <div class="meta">
+    <div class="plat mono">Android<i> · </i>Windows<i> · </i>браузер</div>
+    <div class="caps mono">бюджет · пароли · 2FA · документы · люди · календарь · карты · своё облако · скрытый сейф</div>
+  </div>
+</div>
+
+<div class="noise"></div>
+</body></html>
