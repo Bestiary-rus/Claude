@@ -1,0 +1,346 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Warden — сторис</title>
+<style>
+/* Сторис ВКонтакте: 1080×1920, 15 секунд. Каждый кадр строится функцией render(t) — время задаёт рендерер (story.js).
+   Безопасная зона: сверху ~230 px и снизу ~280 px занимает интерфейс ВК — текст только между 230 и 1640;
+   на вытянутых экранах ВК может срезать по ~100 px слева и справа — важное держим в полосе x 100–980. */
+:root{--lime:#a6ff3d;--ink:#061400;--text:#eef3f0;--muted:#9fb0c2;--g:166,255,61}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{position:relative;background:#05070d;color:var(--text);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+img{display:block}
+.L{position:absolute;left:0;right:0;text-align:center;will-change:transform,opacity}
+.hid{opacity:0}
+
+/* ---------- фон ---------- */
+#bg{position:absolute;inset:0;background:radial-gradient(90% 40% at 86% -4%,rgba(166,255,61,.12),transparent 60%),linear-gradient(165deg,#0b1120 0%,#070a12 48%,#05070d 100%)}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:54px 54px;background-position:0 12px}
+#glow{position:absolute;left:0;top:0;width:1500px;height:1500px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(var(--g),.30),rgba(var(--g),.11) 48%,rgba(var(--g),.035) 74%,transparent)}
+#fadeB{position:absolute;left:0;right:0;bottom:0;height:430px;z-index:30;background:linear-gradient(180deg,rgba(5,7,13,0),rgba(5,7,13,.8) 56%,rgba(5,7,13,.95))}
+#vig{position:absolute;inset:0;z-index:31;background:radial-gradient(130% 92% at 50% 46%,transparent 58%,rgba(0,0,0,.42))}
+#noise{position:absolute;inset:0;z-index:40;opacity:.04;mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+/* ---------- шапка: значок прилетает сюда из первой сцены ---------- */
+#icon{position:absolute;left:420px;top:660px;width:240px;height:240px;z-index:20;transform-origin:50% 50%;filter:drop-shadow(0 18px 40px rgba(47,91,214,.5))}
+#hdrName{position:absolute;left:182px;top:242px;z-index:20;font:700 46px/60px 'Inter Display','Inter',sans-serif;letter-spacing:-.01em}
+#hdrNote{position:absolute;right:100px;top:258px;z-index:20;display:flex;align-items:center;gap:12px;font:600 21px/28px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--lime)}
+#hdrNote i,.kick i{width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 14px rgba(166,255,61,.9)}
+
+/* ---------- сцена 1: знак ---------- */
+#pulse{position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:2}
+.kick{display:flex;align-items:center;justify-content:center;gap:14px;font:600 25px/1 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--lime)}
+#s1kick{top:566px}
+#s1name{top:942px;font:800 176px/1 'Inter Display','Inter',sans-serif;letter-spacing:-.04em}
+#s1tag{top:1150px;font:500 46px/1.25 'Inter',sans-serif;color:var(--muted)}
+
+/* ---------- заголовки сцен 2–4 ---------- */
+.hd{top:368px}
+.hd .ln{font:800 100px/1.04 'Inter Display','Inter',sans-serif;letter-spacing:-.035em;white-space:nowrap}
+.hlg{display:inline-block;padding-bottom:.08em;margin-bottom:-.08em;
+  background:linear-gradient(100deg,#d4ff8a,#a6ff3d 45%,#3ddc97);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* плашки разделов (сцена 2) */
+.row{top:604px;display:flex;justify-content:center;gap:10px}
+.chip{position:relative;display:inline-flex;align-items:center;height:64px;padding:0 22px;border-radius:999px;font:600 32px/1 'Inter',sans-serif;
+  color:#cfd8e3;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.11)}
+.chip b{position:absolute;inset:0;border-radius:inherit;background:var(--lime);opacity:0;box-shadow:0 0 34px rgba(166,255,61,.5)}
+.chip em{position:relative;font-style:normal}
+/* технические плашки (сцена 3) */
+.spec{display:inline-flex;align-items:center;height:62px;padding:0 21px;border-radius:14px;font:500 28px/1 'JetBrains Mono',monospace;
+  color:#dfe7ee;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.11)}
+.spec b{color:var(--lime);font-weight:600}
+/* подзаголовок и ярлык темы (сцена 4) */
+#s4sub{top:612px;font:500 34px/1.2 'Inter',sans-serif;color:var(--muted)}
+#ttag{position:absolute;left:0;right:0;top:680px;z-index:12;display:flex;justify-content:center}
+#ttag span{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 24px;border-radius:999px;font:500 26px/1 'JetBrains Mono',monospace;letter-spacing:.02em;
+  color:#eef3f0;background:rgba(9,12,19,.92);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.5)}
+#ttag i{width:14px;height:14px;border-radius:50%}
+
+/* ---------- телефон ---------- */
+#rings{position:absolute;left:40px;top:740px;width:1000px;height:1000px;z-index:5;overflow:visible}
+#phone{position:absolute;left:260px;top:712px;width:560px;padding:16.8px;border-radius:84px;z-index:10;
+  background:linear-gradient(150deg,#2b3342 0%,#10151f 22%,#0b0f17 60%,#232a38 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 0 0 4.5px #05070b,0 40px 90px rgba(0,0,0,.65),0 0 120px rgba(var(--g),.22)}
+#phone::before{content:"";position:absolute;z-index:3;left:50%;top:28.8px;width:17px;height:17px;margin-left:-8.5px;border-radius:50%;background:#020304;box-shadow:0 0 0 1px rgba(255,255,255,.07)}
+#phone::after{content:"";position:absolute;right:-4.5px;top:26%;width:6.7px;height:11%;border-radius:0 3px 3px 0;background:#1b2130}
+.scr{position:relative;overflow:hidden;border-radius:68.3px;background:#000;width:526.4px;height:1131.76px}
+.lay{position:absolute;inset:0;opacity:0;transform-origin:50% 45%}
+.lay img{width:100%;height:auto}
+/* поверх экрана блокировки: ввод пароля и нажатие «Войти» (координаты сняты с lock-screen.png) */
+#phCover{position:absolute;left:131.6px;top:558px;width:263.2px;height:48.6px;background:#06070a;opacity:0}
+#dots{position:absolute;left:0;right:0;top:574px;height:16px;display:flex;justify-content:center;gap:12px}
+#dots i{width:15px;height:15px;border-radius:50%;background:#eef3f0;opacity:0}
+#flash{position:absolute;left:52.6px;top:652.7px;width:420px;height:52.3px;border-radius:13px;background:#fff;opacity:0}
+#rip{position:absolute;left:263px;top:679px;width:0;height:0;z-index:6}
+#rip i{position:absolute;left:-700px;top:-700px;width:1400px;height:1400px;border-radius:50%;border:4px solid rgba(166,255,61,.75);box-shadow:0 0 40px rgba(166,255,61,.35),inset 0 0 40px rgba(166,255,61,.2);opacity:0}
+
+/* ---------- сцена 5: финал ---------- */
+.st{position:relative;display:inline-block;font:800 108px/1 'Inter Display','Inter',sans-serif;letter-spacing:-.035em;color:#687588}
+.st i{position:absolute;left:-2%;width:104%;top:55%;height:.055em;border-radius:3px;background:#b9c3d0;transform-origin:0 50%;transform:scaleX(0)}
+#ru{top:492px} #gp{top:612px}
+.bigw{position:relative;display:inline-block}
+.big{display:inline-block;font:800 158px/1 'Inter Display','Inter',sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.shine{position:absolute;left:0;top:0;padding-bottom:.08em;-webkit-background-clip:text;background-clip:text;color:transparent;
+  background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.85) 50%,transparent 58%);background-size:300% 100%;background-repeat:no-repeat}
+#o1{top:752px} #o2{top:910px}
+#soonW{top:1136px}
+#soon{display:inline-block;font:800 46px/1 'Inter',sans-serif;color:var(--ink);background:var(--lime);padding:22px 38px;border-radius:18px;box-shadow:0 0 60px rgba(166,255,61,.42)}
+#plat{top:1290px;font:500 30px/1 'JetBrains Mono',monospace;letter-spacing:.04em;color:#dfe7ee}
+#plat b{color:var(--lime);font-weight:500}
+#upd{top:1344px;font:500 30px/1.3 'Inter',sans-serif;color:var(--muted)}
+</style></head><body>
+<div id="bg"></div>
+<div id="glow"></div>
+<div id="grid"></div>
+
+<!-- сцена 1 -->
+<svg id="pulse" viewBox="0 0 1080 1920" fill="none">
+  <circle id="r1" cx="540" cy="780" r="130" stroke="#a6ff3d" stroke-width="2"/>
+  <circle id="r2" cx="540" cy="780" r="130" stroke="#a6ff3d" stroke-width="2"/>
+  <circle id="r3" cx="540" cy="780" r="130" stroke="#ffffff" stroke-width="1.2"/>
+</svg>
+<div class="L kick hid" id="s1kick"><i></i>закрытый релиз</div>
+<div class="L hid" id="s1name">Warden</div>
+<div class="L hid" id="s1tag">Сейф для денег, паролей и людей</div>
+
+<!-- шапка -->
+<img id="icon" src="icon.svg" alt="">
+<div id="hdrName" class="hid">Warden</div>
+<div id="hdrNote" class="hid"><i></i>закрытый релиз</div>
+
+<!-- сцена 2 -->
+<div class="L hd hid" id="h2a"><div class="ln">Одно приложение</div></div>
+<div class="L hd hid" id="h2b" style="top:472px"><div class="ln"><span class="hlg">вместо пяти.</span></div></div>
+<div class="L row" id="c2">
+  <span class="chip hid"><b></b><em>Бюджет</em></span><span class="chip hid"><b></b><em>Пароли</em></span><span class="chip hid"><b></b><em>Люди</em></span><span class="chip hid"><b></b><em>Календарь</em></span><span class="chip hid"><b></b><em>Карты</em></span>
+</div>
+
+<!-- сцена 3 -->
+<div class="L hd hid" id="h3a"><div class="ln">Ключ —</div></div>
+<div class="L hd hid" id="h3b" style="top:472px"><div class="ln"><span class="hlg">только у тебя.</span></div></div>
+<div class="L row" id="c3">
+  <span class="spec hid"><b>AES‑256‑GCM</b></span><span class="spec hid">PBKDF2&nbsp;<b>×250&nbsp;000</b></span><span class="spec hid">скрытый сейф</span>
+</div>
+
+<!-- сцена 4 -->
+<div class="L hd hid" id="h4a"><div class="ln">29 тем.</div></div>
+<div class="L hd hid" id="h4b" style="top:472px"><div class="ln"><span class="hlg">Одна — твоя.</span></div></div>
+<div class="L hid" id="s4sub">от строгой деловой до неонового киберспорта</div>
+<div id="ttag" class="hid"><span><i></i><em id="ttxt" style="font-style:normal">Арена</em></span></div>
+
+<!-- кольца «сейфового замка» за телефоном (сцена 3) -->
+<svg id="rings" viewBox="-500 -500 1000 1000" fill="none" class="hid">
+  <g id="ringsA">
+    <circle r="300" fill="rgba(166,255,61,.035)"/>
+    <circle r="330" stroke="rgba(255,255,255,.14)"/>
+    <circle r="362" stroke="rgba(166,255,61,.72)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray=".01 9.48"/>
+    <circle r="400" stroke="rgba(255,255,255,.16)"/>
+    <circle r="405" stroke="rgba(255,255,255,.30)" stroke-width="10" stroke-dasharray="1.2 12.0"/>
+    <circle r="407" stroke="rgba(255,255,255,.52)" stroke-width="15" stroke-dasharray="1.6 158.2"/>
+    <circle r="472" stroke="rgba(255,255,255,.10)"/>
+  </g>
+  <g id="ringsB"><circle r="400" stroke="#a6ff3d" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="230 2600"/><circle cx="400" r="6" fill="#a6ff3d"/></g>
+</svg>
+
+<!-- телефон -->
+<div id="phone" class="hid"><div class="scr">
+  <div class="lay" id="L_home"><img src="build/assets/home-arena.png" alt=""></div>
+  <div class="lay" id="L_vault"><img src="build/assets/vault-item-2fa.png" alt=""></div>
+  <div class="lay" id="L_person"><img src="build/assets/person-top.png" alt=""></div>
+  <div class="lay" id="L_cal"><img src="build/assets/calendar.png" alt=""></div>
+  <div class="lay" id="L_cards"><img src="build/assets/cards.png" alt=""></div>
+  <div class="lay" id="L_lock"><img src="build/assets/lock-screen.png" alt=""><div id="phCover"></div>
+    <div id="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="flash"></div></div>
+  <div class="lay" id="L_neon"><img src="build/assets/home-neon.png" alt=""></div>
+  <div class="lay" id="L_turnir"><img src="build/assets/home-turnir.png" alt=""></div>
+  <div class="lay" id="L_predator"><img src="build/assets/home-predator.png" alt=""></div>
+  <div class="lay" id="L_gold"><img src="build/assets/home-gold.png" alt=""></div>
+  <div class="lay" id="L_light"><img src="build/assets/home-light.png" alt=""></div>
+  <div class="lay" id="L_moon"><img src="build/assets/home-moon.png" alt=""></div>
+  <div id="rip"><i></i></div>
+</div></div>
+
+<!-- сцена 5 -->
+<div class="L hid" id="ru"><span class="st">RuStore<i></i></span></div>
+<div class="L hid" id="gp"><span class="st">Google Play<i></i></span></div>
+<div class="L hid" id="o1"><span class="bigw"><span class="big hlg">Только</span><span class="big shine">Только</span></span></div>
+<div class="L hid" id="o2"><span class="bigw"><span class="big hlg">для своих.</span><span class="big shine">для своих.</span></span></div>
+<div class="L hid" id="soonW"><span id="soon">Релиз скоро</span></div>
+<div class="L hid" id="plat">Android <b>·</b> Windows <b>·</b> браузер</div>
+<div class="L hid" id="upd">дальше — обновления по мере идей и найденных багов</div>
+
+<div id="fadeB"></div>
+<div id="vig"></div>
+<div id="noise"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const E = {
+  lin: k => k,
+  out3: k => 1 - Math.pow(1 - k, 3),
+  out5: k => 1 - Math.pow(1 - k, 5),
+  in3: k => k * k * k,
+  io3: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2,
+  back: k => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); },
+};
+const P = (t, a, b, e = E.out3) => e(clamp((t - a) / (b - a)));
+/** Появление и уход элемента: снизу вверх с проявлением, уход — вверх с затуханием. */
+function io(t, tin, tout, o = {}) {
+  const din = o.din ?? .5, dout = o.dout ?? .32, dy = o.dy ?? 50, dyo = o.dyo ?? -36;
+  const a = P(t, tin, tin + din, o.ein || E.out3), b = tout == null ? 0 : P(t, tout, tout + dout, E.in3);
+  return { o: a * (1 - b), y: (1 - a) * dy + b * dyo };
+}
+function put(el, s, extra = '') {
+  el.style.opacity = s.o.toFixed(4);
+  el.style.visibility = s.o > .002 ? 'visible' : 'hidden';
+  el.style.transform = 'translate3d(0,' + s.y.toFixed(2) + 'px,0) ' + extra;
+}
+const rgb = c => c.join(',');
+const mix = (c1, c2, k) => c1.map((v, i) => Math.round(lerp(v, c2[i], k)));
+
+/* ---------- экран телефона: что и когда показывается ---------- */
+const LIME = [166, 255, 61];
+const GLOW = { neon: [34, 211, 238], turnir: [181, 123, 255], predator: [255, 90, 31], gold: [217, 181, 69], light: [70, 118, 255], moon: [122, 79, 181] };
+const TNAME = { home: 'Арена', neon: 'Неон', turnir: 'Турнир', predator: 'Хищник', gold: 'Чёрное золото', light: 'Светлая', moon: 'Лунная ночь' };
+const TDOT = { home: '#a6ff3d', neon: '#22d3ee', turnir: '#b57bff', predator: '#ff5a1f', gold: '#d9b545', light: '#3b6cf6', moon: '#7a4fb5' };
+const SCR = [
+  { at: 0, id: 'home' },
+  { at: 3.20, id: 'vault', d: .2, k: 'slide' }, { at: 3.75, id: 'person', d: .2, k: 'slide' },
+  { at: 4.30, id: 'cal', d: .2, k: 'slide' }, { at: 4.85, id: 'cards', d: .2, k: 'slide' },
+  { at: 5.40, id: 'lock', d: .28, k: 'fade' },
+  { at: 7.62, id: 'home', d: .36, k: 'unlock' },
+  { at: 8.85, id: 'neon', d: .11 }, { at: 9.16, id: 'turnir', d: .11 }, { at: 9.47, id: 'predator', d: .11 },
+  { at: 9.78, id: 'gold', d: .11 }, { at: 10.09, id: 'light', d: .11 }, { at: 10.40, id: 'moon', d: .11 }, { at: 10.71, id: 'home', d: .11 },
+];
+const SECT = ['home', 'vault', 'person', 'cal', 'cards'];
+const layers = {};
+document.querySelectorAll('.lay').forEach(l => { layers[l.id.slice(2)] = l; });
+
+function screen(t) {
+  let k = 0; for (let i = 0; i < SCR.length; i++) if (SCR[i].at <= t) k = i;
+  const cur = SCR[k], prev = k ? SCR[k - 1] : null;
+  const p = k ? P(t, cur.at, cur.at + cur.d, cur.k === 'slide' ? E.out3 : E.io3) : 1;
+  Object.values(layers).forEach(l => { l.style.opacity = 0; l.style.zIndex = 0; l.style.transform = 'none'; });
+  if (prev) {
+    const L = layers[prev.id];
+    L.style.zIndex = 1;
+    if (cur.k === 'unlock') { L.style.opacity = (1 - P(t, cur.at, cur.at + cur.d * .55, E.out3)).toFixed(4); L.style.transform = 'scale(' + lerp(1, 1.07, p).toFixed(4) + ')'; }
+    else L.style.opacity = 1;
+  }
+  const C = layers[cur.id];
+  C.style.zIndex = 2; C.style.opacity = p.toFixed(4);
+  if (cur.k === 'slide') C.style.transform = 'translate3d(0,' + ((1 - p) * 46).toFixed(2) + 'px,0)';
+  if (cur.k === 'unlock') C.style.transform = 'scale(' + lerp(.955, 1, p).toFixed(4) + ')';
+  return { cur, prev, p, k };
+}
+
+function render(t) {
+  /* --- экран и цвет свечения --- */
+  const S = screen(t);
+  const cg = GLOW[S.cur.id] || LIME, pg = S.prev ? (GLOW[S.prev.id] || LIME) : cg;
+  const g = mix(pg, cg, S.p);
+  document.documentElement.style.setProperty('--g', rgb(g));
+
+  /* --- свечение: где и насколько ярко --- */
+  const gy = lerp(lerp(780, 1180, P(t, 1.82, 2.5, E.io3)), 900, P(t, 10.8, 11.5, E.io3));
+  const gi = P(t, 0, .9) * (1 + .28 * (P(t, 5.6, 6.2) - P(t, 7.6, 8.3))) * (1 + .07 * P(t, 12.6, 13.2) * Math.sin((t - 12.6) * 2.4));
+  const glow = $('glow');
+  glow.style.transform = 'translate3d(' + (540 - 750) + 'px,' + (gy - 750).toFixed(1) + 'px,0)';
+  glow.style.opacity = clamp(gi, 0, 1.3).toFixed(3);
+
+  /* --- сцена 1: знак, имя, подпись --- */
+  [['r1', .12], ['r2', .5], ['r3', .9]].forEach(([id, d], i) => {
+    const k = P(t, d, d + 1.45, E.out3), c = $(id);
+    c.setAttribute('r', lerp(126, i === 2 ? 470 : 560, k).toFixed(1));
+    c.setAttribute('stroke-opacity', ((i === 2 ? .35 : .6) * (1 - P(t, d, d + 1.45, E.lin)) * P(t, d, d + .12)).toFixed(3));
+  });
+  const fl = P(t, 1.82, 2.36, E.io3), s0 = lerp(.7, 1, P(t, .05, .75, E.back));
+  const icon = $('icon');
+  icon.style.opacity = P(t, .05, .35).toFixed(3);
+  icon.style.transform = 'translate3d(' + (-408 * fl).toFixed(2) + 'px,' + (-508 * fl).toFixed(2) + 'px,0) scale(' + (s0 * lerp(1, .2667, fl)).toFixed(4) + ')';
+  put($('s1kick'), io(t, .62, 1.78, { dy: 22, din: .45 }));
+  put($('s1name'), io(t, .32, 1.80, { dy: 64, din: .6 }));
+  put($('s1tag'), io(t, .88, 1.84, { dy: 30, din: .5 }));
+  const hp = P(t, 2.02, 2.46);
+  $('hdrName').style.opacity = hp.toFixed(3); $('hdrName').style.transform = 'translate3d(' + ((1 - hp) * 24).toFixed(1) + 'px,0,0)';
+  $('hdrNote').style.opacity = P(t, 2.16, 2.6).toFixed(3);
+
+  /* --- сцена 2: одно вместо пяти --- */
+  put($('h2a'), io(t, 2.22, 5.24, { dy: 56, din: .55 }));
+  put($('h2b'), io(t, 2.33, 5.30, { dy: 56, din: .55 }));
+  const sIdx = SECT.indexOf(S.cur.id), pIdx = S.prev ? SECT.indexOf(S.prev.id) : -1;
+  [...$('c2').children].forEach((ch, i) => {
+    put(ch, io(t, 2.52 + i * .06, 5.12 + i * .03, { dy: 26, din: .45 }));
+    let on = 0;
+    if (t < 5.4) {
+      if (i === sIdx) on = S.k === 0 ? P(t, 2.95, 3.12) : P(t, S.cur.at, S.cur.at + .16);
+      else if (i === pIdx && sIdx >= 0) on = 1 - P(t, S.cur.at, S.cur.at + .16);
+    }
+    ch.firstChild.style.opacity = on.toFixed(3);
+    ch.lastChild.style.color = 'rgb(' + rgb(mix([207, 216, 227], [6, 20, 0], clamp(on * 1.6 - .3))) + ')';
+  });
+
+  /* --- сцена 3: безопасность --- */
+  put($('h3a'), io(t, 5.50, 8.24, { dy: 56, din: .55 }));
+  put($('h3b'), io(t, 5.60, 8.30, { dy: 56, din: .55 }));
+  [...$('c3').children].forEach((ch, i) => put(ch, io(t, 5.86 + i * .09, 8.12 + i * .03, { dy: 26, din: .45 })));
+  const ro = P(t, 5.55, 6.25) * (1 - P(t, 7.85, 8.45, E.lin));
+  const rings = $('rings');
+  rings.style.opacity = ro.toFixed(3); rings.style.visibility = ro > .002 ? 'visible' : 'hidden';
+  rings.style.transform = 'scale(' + lerp(.9, 1, P(t, 5.55, 6.35)).toFixed(4) + ')';
+  $('ringsA').setAttribute('transform', 'rotate(' + ((t - 5.5) * 9).toFixed(2) + ')');
+  $('ringsB').setAttribute('transform', 'rotate(' + (-150 + (t - 5.5) * 52).toFixed(2) + ')');
+  $('phCover').style.opacity = P(t, 6.22, 6.30, E.lin).toFixed(3);
+  [...$('dots').children].forEach((d, i) => {
+    const a = 6.30 + i * .09;
+    d.style.opacity = P(t, a, a + .05, E.lin).toFixed(3);
+    d.style.transform = 'scale(' + lerp(.3, 1, P(t, a, a + .14, E.back)).toFixed(3) + ')';
+  });
+  $('flash').style.opacity = (.55 * (P(t, 7.34, 7.40, E.lin) - P(t, 7.40, 7.68, E.out3))).toFixed(3);
+  const rp = P(t, 7.40, 7.90, E.out3), rip = $('rip').firstChild;
+  rip.style.opacity = (.85 * P(t, 7.40, 7.45, E.lin) * (1 - P(t, 7.50, 7.90, E.lin))).toFixed(3);
+  rip.style.transform = 'scale(' + lerp(.04, 1, rp).toFixed(4) + ')';
+
+  /* --- сцена 4: темы --- */
+  put($('h4a'), io(t, 8.45, 10.70, { dy: 56, din: .55 }));
+  put($('h4b'), io(t, 8.56, 10.76, { dy: 56, din: .55 }));
+  put($('s4sub'), io(t, 8.72, 10.64, { dy: 24, din: .45 }));
+  put($('ttag'), io(t, 8.80, 10.66, { dy: 16, din: .4 }));
+  const tid = TNAME[S.cur.id] ? S.cur.id : 'home';
+  if ($('ttxt').textContent !== TNAME[tid]) $('ttxt').textContent = TNAME[tid];
+  $('ttag').querySelector('i').style.background = TDOT[tid];
+  $('ttag').querySelector('i').style.boxShadow = '0 0 14px ' + TDOT[tid];
+
+  /* --- телефон: въезд, лёгкое покачивание, «щелчок» при смене темы, уход --- */
+  let pop = 0;
+  if (t >= 8.85 && t < 10.95) { const last = SCR.filter(s => s.at <= t).pop(); pop = .014 * Math.exp(-(t - last.at) * 16); }
+  const py = (1 - P(t, 2.16, 2.86, E.out5)) * 640 + Math.sin((t - 2.3) * 1.7) * 6 * P(t, 2.6, 3.2) + P(t, 10.80, 11.42, E.in3) * 1050;
+  const ph = $('phone');
+  const po = P(t, 2.16, 2.38) * (1 - P(t, 11.08, 11.42, E.lin));
+  ph.style.opacity = po.toFixed(3); ph.style.visibility = po > .002 ? 'visible' : 'hidden';
+  ph.style.transform = 'translate3d(0,' + py.toFixed(2) + 'px,0) scale(' + (1 + pop).toFixed(4) + ')';
+
+  /* --- сцена 5: не для магазинов --- */
+  put($('ru'), io(t, 11.05, null, { dy: 40, din: .45 }));
+  put($('gp'), io(t, 11.28, null, { dy: 40, din: .45 }));
+  $('ru').querySelector('i').style.transform = 'scaleX(' + P(t, 11.40, 11.66, E.io3).toFixed(4) + ')';
+  $('gp').querySelector('i').style.transform = 'scaleX(' + P(t, 11.64, 11.90, E.io3).toFixed(4) + ')';
+  const bloom = .42 * P(t, 12.0, 12.7);
+  ['o1', 'o2'].forEach((id, i) => {
+    put($(id), io(t, 11.86 + i * .12, null, { dy: 72, din: .6 }));
+    $(id).style.filter = 'drop-shadow(0 0 34px rgba(166,255,61,' + bloom.toFixed(3) + '))';
+    $(id).querySelector('.shine').style.backgroundPosition = lerp(120, -20, P(t, 13.30 + i * .08, 14.05 + i * .08, E.io3)).toFixed(2) + '% 0';
+  });
+  const so = P(t, 12.55, 12.75, E.lin), ss = lerp(.72, 1, P(t, 12.55, 13.05, E.back));
+  $('soonW').style.opacity = so.toFixed(3); $('soonW').style.visibility = so > .002 ? 'visible' : 'hidden';
+  $('soonW').style.transform = 'scale(' + ss.toFixed(4) + ')';
+  put($('plat'), io(t, 12.80, null, { dy: 18, din: .45 }));
+  put($('upd'), io(t, 12.96, null, { dy: 18, din: .45 }));
+}
+window.__seek = t => render(t);
+window.__ready = Promise.all([...document.images].map(i => i.decode().catch(() => null))).then(() => document.fonts.ready).then(() => { render(0); return true; });
+</script>
+</body></html>
