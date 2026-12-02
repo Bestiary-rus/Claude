@@ -1,19 +1,20 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Warden — оформление, темы</title>
 <link rel="stylesheet" href="kit.css"><style>
 /* Постер 5 · темы. Заголовок сверху, под ним «лесенка» из девяти телефонов: в центре — «Арена», по краям цвета идут по кругу спектра. */
-.head{position:absolute;left:0;right:0;top:122px;text-align:center}
-.head .h1{font-size:92px;margin-top:16px}
-.head .lead{margin-top:22px}
+.head{position:absolute;left:0;right:0;top:118px;text-align:center}
+.head .h1{font-size:92px;margin-top:14px}
+.head .lead{margin-top:20px}
 
 /* ряд телефонов: у каждого свой центр (--x), верх (--y), ширина (--w) и цвет темы (--c: r,g,b) */
 .ph{position:absolute;left:calc(var(--x) - var(--w)/2);top:var(--y);width:var(--w)}
-.ph .phone{--pglow:rgba(var(--c),.30)}
-.cap{position:absolute;bottom:calc(100% + 11px);white-space:nowrap;display:flex;align-items:center;gap:8px;
-  font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15.5px;letter-spacing:.03em;color:#c3cddb}
-.cap::before{content:"";width:7px;height:7px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 10px rgba(var(--c),.8)}
-.ph.l .cap{left:calc(var(--w)*.07)}
-.ph.r .cap{right:calc(var(--w)*.07)}
+.ph .phone{--w:inherit;--pglow:rgba(var(--c),.30)}
+.cap{position:absolute;bottom:calc(100% + 11px);white-space:nowrap;
+  font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15.5px;letter-spacing:.03em;color:#b9c5d4}
+.ph.l .cap{left:calc(var(--w)*.06)}
+.ph.r .cap{right:calc(var(--w)*.06)}
 .ph.c .cap{left:50%;transform:translateX(-50%);color:var(--lime);font-weight:600}
+.floor{position:absolute;left:0;right:0;bottom:0;height:200px;z-index:20;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,7,13,0),rgba(5,7,13,.55) 55%,rgba(5,7,13,.9))}
 </style></head><body>
 <div class="grid"></div>
 <div class="blob" style="--glow:214,74,180;left:-60px;top:560px;width:420px;height:420px;opacity:.14"></div>
@@ -31,19 +32,20 @@
 </div>
 
 <!-- лесенка: от краёв к центру -->
-<div class="ph l" style="--x:220px;--y:584px;--w:214px;--c:222,84,182;z-index:1"><div class="cap">Неон‑город</div><div class="phone"><div class="scr"><img src="build/assets/home-neotokyo.png" alt=""></div></div></div>
-<div class="ph r" style="--x:1380px;--y:584px;--w:214px;--c:226,104,214;z-index:1"><div class="cap">Турнир</div><div class="phone"><div class="scr"><img src="build/assets/home-turnir.png" alt=""></div></div></div>
+<div class="ph l" style="--x:179px;--y:584px;--w:214px;--c:222,84,182;z-index:1"><div class="cap">Неон‑город</div><div class="phone"><div class="scr"><img src="build/assets/home-neotokyo.png" alt=""></div></div></div>
+<div class="ph r" style="--x:1421px;--y:584px;--w:214px;--c:226,104,214;z-index:1"><div class="cap">Турнир</div><div class="phone"><div class="scr"><img src="build/assets/home-turnir.png" alt=""></div></div></div>
 
-<div class="ph l" style="--x:344px;--y:534px;--w:240px;--c:255,86,48;z-index:2"><div class="cap">Хищник</div><div class="phone"><div class="scr"><img src="build/assets/home-predator.png" alt=""></div></div></div>
-<div class="ph r" style="--x:1256px;--y:534px;--w:240px;--c:124,108,236;z-index:2"><div class="cap">Лунная ночь</div><div class="phone"><div class="scr"><img src="build/assets/home-moon.png" alt=""></div></div></div>
+<div class="ph l" style="--x:313px;--y:534px;--w:240px;--c:255,86,48;z-index:2"><div class="cap">Хищник</div><div class="phone"><div class="scr"><img src="build/assets/home-predator.png" alt=""></div></div></div>
+<div class="ph r" style="--x:1287px;--y:534px;--w:240px;--c:124,108,236;z-index:2"><div class="cap">Лунная ночь</div><div class="phone"><div class="scr"><img src="build/assets/home-moon.png" alt=""></div></div></div>
 
-<div class="ph l" style="--x:482px;--y:488px;--w:270px;--c:255,190,44;z-index:3"><div class="cap">Киберпанк</div><div class="phone"><div class="scr"><img src="build/assets/home-cyber.png" alt=""></div></div></div>
-<div class="ph r" style="--x:1118px;--y:488px;--w:270px;--c:78,122,255;z-index:3"><div class="cap">Светлая</div><div class="phone"><div class="scr"><img src="build/assets/home-light.png" alt=""></div></div></div>
+<div class="ph l" style="--x:461px;--y:488px;--w:270px;--c:255,190,44;z-index:3"><div class="cap">Киберпанк</div><div class="phone"><div class="scr"><img src="build/assets/home-cyber.png" alt=""></div></div></div>
+<div class="ph r" style="--x:1139px;--y:488px;--w:270px;--c:78,122,255;z-index:3"><div class="cap">Светлая</div><div class="phone"><div class="scr"><img src="build/assets/home-light.png" alt=""></div></div></div>
 
-<div class="ph l" style="--x:634px;--y:446px;--w:306px;--c:226,188,84;z-index:4"><div class="cap">Чёрное золото</div><div class="phone"><div class="scr"><img src="build/assets/home-gold.png" alt=""></div></div></div>
-<div class="ph r" style="--x:966px;--y:446px;--w:306px;--c:44,170,255;z-index:4"><div class="cap">Неон</div><div class="phone"><div class="scr"><img src="build/assets/home-neon.png" alt=""></div></div></div>
+<div class="ph l" style="--x:623px;--y:446px;--w:306px;--c:226,188,84;z-index:4"><div class="cap">Чёрное золото</div><div class="phone"><div class="scr"><img src="build/assets/home-gold.png" alt=""></div></div></div>
+<div class="ph r" style="--x:977px;--y:446px;--w:306px;--c:44,170,255;z-index:4"><div class="cap">Неон</div><div class="phone"><div class="scr"><img src="build/assets/home-neon.png" alt=""></div></div></div>
 
 <div class="ph c" style="--x:800px;--y:408px;--w:350px;--c:166,255,61;z-index:5"><div class="cap">Арена</div><div class="phone"><div class="scr"><img src="build/assets/home-arena.png" alt=""></div></div></div>
 
+<div class="floor"></div>
 <div class="noise"></div>
 </body></html>
