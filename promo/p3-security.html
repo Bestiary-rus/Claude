@@ -8,8 +8,8 @@
 .hero{position:absolute;inset:0;pointer-events:none;
   -webkit-mask-image:linear-gradient(#000 0,#000 752px,rgba(0,0,0,.1) 900px);mask-image:linear-gradient(#000 0,#000 752px,rgba(0,0,0,.1) 900px)}
 .hero .rings{position:absolute;left:0;top:0;width:1600px;height:900px}
-.hero .blob{left:940px;top:190px;width:640px;height:640px;opacity:.2}
-.hero .phone{position:absolute;left:1035px;top:122px;--w:450px;--pglow:rgba(166,255,61,.22)}
+.hero .blob{left:912px;top:190px;width:640px;height:640px;opacity:.2}
+.hero .phone{position:absolute;left:1012px;top:122px;--w:440px;--pglow:rgba(166,255,61,.22)}
 
 /* ---------- сообщение ---------- */
 .copy{position:absolute;left:72px;top:136px;width:780px}
@@ -18,14 +18,17 @@
 .specs{display:flex;flex-direction:column;gap:10px;margin-top:32px}
 .specs .row{display:flex;gap:10px}
 .spec{white-space:nowrap}
+.spec .num{word-spacing:-.36em}   /* «250 000»: узкий пробел между разрядами, как принято в наборе */
 
 /* ---------- два блока ---------- */
 .blocks{position:absolute;left:72px;bottom:52px;display:flex;gap:16px;align-items:stretch}
-.blocks .tile{display:flex;align-items:center;gap:18px;padding:22px 24px;height:178px}
-.blocks .tx{flex:none}
-.blocks .b1 .tx{width:240px}
-.blocks .b2 .tx{width:218px}
-.blocks svg{flex:none;display:block}
+.blocks .tile{display:flex;align-items:center;padding:22px 24px 22px 26px;height:178px}
+.blocks .tx{flex:none;align-self:flex-start;white-space:nowrap}
+.blocks .b1 .tx{margin-right:26px}
+.blocks .b2 .tx{margin-right:22px}
+.blocks svg{flex:none;display:block;overflow:visible}
+.safe-real{color:var(--lime);filter:drop-shadow(0 0 5px rgba(166,255,61,.55))}
+.safe-fake{color:rgba(255,255,255,.4)}
 </style></head><body>
 <div class="grid"></div>
 <div class="topbar">
@@ -37,7 +40,7 @@
 <div class="hero">
   <svg class="rings" viewBox="0 0 1600 900" aria-hidden="true">
     <defs>
-      <radialGradient id="rfade" gradientUnits="userSpaceOnUse" cx="1260" cy="470" r="700">
+      <radialGradient id="rfade" gradientUnits="userSpaceOnUse" cx="1232" cy="466" r="700">
         <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
       </radialGradient>
       <linearGradient id="tfade" gradientUnits="userSpaceOnUse" x1="0" y1="104" x2="0" y2="210">
@@ -47,20 +50,21 @@
       <mask id="mt" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect width="1600" height="900" fill="url(#tfade)"/></mask>
     </defs>
     <g mask="url(#mt)"><g mask="url(#mr)">
-      <g transform="translate(1260 470)" fill="none">
-        <circle r="300" stroke="rgba(255,255,255,.10)"/>
-        <circle r="326" stroke="rgba(255,255,255,.08)"/>
-        <circle r="338" stroke="rgba(255,255,255,.24)" stroke-width="8" pathLength="360" stroke-dasharray=".18 1.82"/>
-        <circle r="340" stroke="rgba(255,255,255,.5)" stroke-width="14" pathLength="360" stroke-dasharray=".28 9.72"/>
-        <circle r="352" stroke="rgba(255,255,255,.14)"/>
+      <g transform="translate(1232 466)" fill="none">
+        <circle r="280" stroke="rgba(255,255,255,.09)"/>
+        <circle r="300" stroke="rgba(255,255,255,.08)"/>
+        <!-- шкала: мелкие деления через 2°, крупные через 10° -->
+        <circle r="311" stroke="rgba(255,255,255,.24)" stroke-width="8" pathLength="360" stroke-dasharray=".18 1.82"/>
+        <circle r="313" stroke="rgba(255,255,255,.5)" stroke-width="14" pathLength="360" stroke-dasharray=".28 9.72"/>
+        <circle r="326" stroke="rgba(255,255,255,.14)"/>
         <circle r="420" stroke="rgba(166,255,61,.30)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray=".1 9"/>
         <circle r="500" stroke="rgba(255,255,255,.07)"/>
         <circle r="590" stroke="rgba(255,255,255,.05)"/>
         <circle r="690" stroke="rgba(255,255,255,.04)"/>
-        <!-- лаймовые дуги на шкале: две напротив друг друга -->
+        <!-- лаймовые дуги на шкале: две напротив друг друга (200°–238° и 20°–58°) -->
         <g stroke="#a6ff3d" stroke-width="2" stroke-linecap="round" style="filter:drop-shadow(0 0 8px rgba(166,255,61,.7))">
-          <path d="M-330.77 -120.39A352 352 0 0 1 -196.84 -291.82"/>
-          <path d="M330.77 120.39A352 352 0 0 1 196.84 291.82"/>
+          <path d="M-306.34 -111.5A326 326 0 0 1 -172.75 -276.46"/>
+          <path d="M306.34 111.5A326 326 0 0 1 172.75 276.46"/>
         </g>
       </g>
     </g></g>
@@ -76,7 +80,7 @@
   <div class="specs">
     <div class="row">
       <span class="spec"><span><b>AES‑256‑GCM</b></span></span>
-      <span class="spec"><span>PBKDF2 · <b>250 000</b> итераций</span></span>
+      <span class="spec"><span>PBKDF2 · <b class="num">250 000</b> итераций</span></span>
     </div>
     <div class="row">
       <span class="spec">вход по отпечатку</span>
@@ -90,41 +94,44 @@
   <div class="tile b1">
     <div class="tx">
       <div class="t">Скрытый сейф</div>
-      <div class="d">Два пароля — два сейфа. Второй открывает обманку, настоящая база остаётся невидимой.</div>
+      <div class="d">Два пароля — два сейфа.<br>Второй открывает обманку,<br>настоящая база остаётся<br>невидимой.</div>
     </div>
     <!-- схема: два пароля → два сейфа (настоящий — лаймовый, обманка — серый) -->
     <svg viewBox="0 0 148 112" width="148" height="112" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <defs>
+        <symbol id="safe" viewBox="0 0 40 41" overflow="visible">
+          <rect x=".75" y=".75" width="38.5" height="34.5" rx="8" stroke="currentColor" stroke-width="1.5" fill="currentColor" fill-opacity=".09"/>
+          <path d="M9.5 35.5v4M30.5 35.5v4" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="16" cy="18" r="6.5" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="16" cy="18" r="1.5" fill="currentColor"/>
+          <path d="M29.5 12.5v11" stroke="currentColor" stroke-width="1.5"/>
+        </symbol>
+      </defs>
       <!-- первый пароль → настоящий сейф -->
-      <rect x="1" y="16" width="60" height="28" rx="14" stroke="rgba(255,255,255,.32)" stroke-width="1.25"/>
-      <g fill="#a6ff3d"><circle cx="16" cy="30" r="2.5"/><circle cx="26" cy="30" r="2.5"/><circle cx="36" cy="30" r="2.5"/><circle cx="46" cy="30" r="2.5"/></g>
-      <path d="M69 30H98M93 25l5 5-5 5" stroke="#a6ff3d" stroke-width="1.25"/>
-      <g stroke="#a6ff3d" stroke-width="1.5" style="filter:drop-shadow(0 0 5px rgba(166,255,61,.55))">
-        <rect x="106" y="10" width="40" height="40" rx="9" fill="rgba(166,255,61,.10)"/>
-        <circle cx="126" cy="30" r="8.5"/><path d="M126 30l5-5"/>
-      </g>
+      <rect x="1" y="14" width="60" height="28" rx="14" stroke="rgba(255,255,255,.32)" stroke-width="1.25"/>
+      <g fill="#a6ff3d"><circle cx="16" cy="28" r="2.5"/><circle cx="26" cy="28" r="2.5"/><circle cx="36" cy="28" r="2.5"/><circle cx="46" cy="28" r="2.5"/></g>
+      <path d="M70 28H98M93 23l5 5-5 5" stroke="#a6ff3d" stroke-width="1.25"/>
+      <use href="#safe" class="safe-real" x="107" y="10" width="40" height="41"/>
       <!-- второй пароль → обманка -->
       <rect x="1" y="68" width="60" height="28" rx="14" stroke="rgba(255,255,255,.32)" stroke-width="1.25"/>
       <g fill="#8794a6"><circle cx="16" cy="82" r="2.5"/><circle cx="26" cy="82" r="2.5"/><circle cx="36" cy="82" r="2.5"/><circle cx="46" cy="82" r="2.5"/></g>
-      <path d="M69 82H98M93 77l5 5-5 5" stroke="rgba(255,255,255,.36)" stroke-width="1.25"/>
-      <g stroke="rgba(255,255,255,.38)" stroke-width="1.5">
-        <rect x="106" y="62" width="40" height="40" rx="9" fill="rgba(255,255,255,.03)"/>
-        <circle cx="126" cy="82" r="8.5"/><path d="M126 82l5-5"/>
-      </g>
+      <path d="M70 82H98M93 77l5 5-5 5" stroke="rgba(255,255,255,.38)" stroke-width="1.25"/>
+      <use href="#safe" class="safe-fake" x="107" y="64" width="40" height="41"/>
     </svg>
   </div>
   <div class="tile b2">
     <div class="tx">
       <div class="t">Своё облако</div>
-      <div class="d">Яндекс Диск, WebDAV или GitHub. Туда уходит только шифр.</div>
+      <div class="d">Яндекс Диск,<br>WebDAV или GitHub.<br>Туда уходит<br>только шифр.</div>
     </div>
     <!-- схема: шифр уходит в облако -->
-    <svg viewBox="0 0 76 112" width="76" height="112" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M24 44A10.5 10.5 0 0 1 22.2 23.1A14.5 14.5 0 0 1 49.5 21.2A11.5 11.5 0 0 1 51 44Z" stroke="#a6ff3d" stroke-width="1.5" fill="rgba(166,255,61,.08)" style="filter:drop-shadow(0 0 5px rgba(166,255,61,.45))"/>
-      <path d="M38 72V54M33 59l5-5 5 5" stroke="#a6ff3d" stroke-width="1.25"/>
+    <svg viewBox="0 0 60 112" width="60" height="112" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M16.5 42A10.5 10.5 0 0 1 14.7 21.1A14.5 14.5 0 0 1 42 19.2A11.5 11.5 0 0 1 43.5 42Z" stroke="#a6ff3d" stroke-width="1.5" fill="rgba(166,255,61,.09)" style="filter:drop-shadow(0 0 5px rgba(166,255,61,.45))"/>
+      <path d="M30 72V54M25 59l5-5 5 5" stroke="#a6ff3d" stroke-width="1.25"/>
       <g fill="#a6ff3d">
-        <rect x="23.5" y="80" width="7" height="7" rx="1.5" opacity=".9"/><rect x="34.5" y="80" width="7" height="7" rx="1.5" opacity=".28"/><rect x="45.5" y="80" width="7" height="7" rx="1.5" opacity=".6"/>
-        <rect x="23.5" y="91" width="7" height="7" rx="1.5" opacity=".35"/><rect x="34.5" y="91" width="7" height="7" rx="1.5" opacity=".85"/><rect x="45.5" y="91" width="7" height="7" rx="1.5" opacity=".22"/>
-        <rect x="23.5" y="102" width="7" height="7" rx="1.5" opacity=".7"/><rect x="34.5" y="102" width="7" height="7" rx="1.5" opacity=".4"/><rect x="45.5" y="102" width="7" height="7" rx="1.5" opacity=".9"/>
+        <rect x="15.5" y="80" width="7" height="7" rx="1.5" opacity=".9"/><rect x="26.5" y="80" width="7" height="7" rx="1.5" opacity=".28"/><rect x="37.5" y="80" width="7" height="7" rx="1.5" opacity=".6"/>
+        <rect x="15.5" y="91" width="7" height="7" rx="1.5" opacity=".35"/><rect x="26.5" y="91" width="7" height="7" rx="1.5" opacity=".85"/><rect x="37.5" y="91" width="7" height="7" rx="1.5" opacity=".22"/>
+        <rect x="15.5" y="102" width="7" height="7" rx="1.5" opacity=".7"/><rect x="26.5" y="102" width="7" height="7" rx="1.5" opacity=".4"/><rect x="37.5" y="102" width="7" height="7" rx="1.5" opacity=".9"/>
       </g>
     </svg>
   </div>

@@ -6,33 +6,49 @@
    развёрнутая в перспективе и уходящая вправо; четвёртый столбец гаснет у края холста. */
 
 /* ---------- сообщение ---------- */
-.copy{position:absolute;left:72px;top:222px;width:580px}
-.copy .h1{font-size:104px;margin-top:24px}
-.copy .lead{margin-top:32px;width:548px}
+.copy{position:absolute;left:72px;top:250px;width:580px}
+.copy .h1{font-size:100px;margin-top:22px}
+.copy .lead{margin-top:30px;width:548px}
+.nb{white-space:nowrap}
 
 /* ---------- стена графиков ---------- */
-.stage{position:absolute;inset:0;pointer-events:none;perspective:2400px;perspective-origin:700px 620px;
-  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 1420px,rgba(0,0,0,.35) 1530px,transparent 1600px);
-          mask-image:linear-gradient(90deg,#000 0,#000 1420px,rgba(0,0,0,.35) 1530px,transparent 1600px)}
-.stage .blob{left:800px;top:330px;width:560px;height:440px;opacity:.13}
-.wall{--tw:320px;--th:240px;position:absolute;left:700px;top:112px;display:grid;grid-template-columns:repeat(4,var(--tw));grid-auto-rows:var(--th);gap:18px 20px;
+.stage{position:absolute;inset:0;pointer-events:none;perspective:2400px;perspective-origin:704px 620px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 1450px,rgba(0,0,0,.5) 1530px,transparent 1600px);
+          mask-image:linear-gradient(90deg,#000 0,#000 1450px,rgba(0,0,0,.5) 1530px,transparent 1600px)}
+.stage .blob{left:760px;top:250px;width:620px;height:520px;opacity:.16}
+.wall{--tw:320px;--th:240px;--gx:20px;--gy:18px;position:absolute;left:704px;top:112px;
+  display:grid;grid-template-columns:repeat(4,var(--tw));grid-auto-rows:var(--th);gap:var(--gy) var(--gx);
   transform-origin:0 50%;transform:rotateY(22deg);transform-style:preserve-3d}
 
-.t{position:relative;border-radius:26px;border:1px solid rgba(255,255,255,.09);
-  background:linear-gradient(158deg,rgba(255,255,255,.085),rgba(255,255,255,.028) 46%,rgba(255,255,255,.04)),rgba(11,15,24,.86);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 26px 60px rgba(0,0,0,.5)}
+/* плитка: тёмное стекло цвета карточек приложения, светлая кромка сверху-слева */
+.t{--c:0;--r:0;position:relative;border-radius:26px;border:1px solid transparent;
+  background:
+    linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 42%,rgba(255,255,255,.02)) padding-box,
+    linear-gradient(#0f131b,#0c0f16) padding-box,
+    linear-gradient(155deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 38%,rgba(255,255,255,.09)) border-box;
+  box-shadow:0 26px 60px rgba(0,0,0,.55);
+  filter:brightness(calc(1 - var(--c)*.03))}
+/* общий блик: одна полоса света на всю стену, а не на каждую плитку отдельно */
+.t::before{content:"";position:absolute;inset:0;border-radius:25px;pointer-events:none;
+  background:linear-gradient(118deg,transparent 22%,rgba(255,255,255,.055) 36%,transparent 50%) no-repeat;
+  background-size:1340px 756px;
+  background-position:calc(var(--c)*-340px) calc(var(--r)*-258px)}
 .t .lbl{position:absolute;left:22px;top:18px;display:flex;align-items:center;gap:9px;font-family:'JetBrains Mono',monospace;font-weight:500;font-size:19px;line-height:1;letter-spacing:.02em;color:#c3cedb}
 .t .lbl::before{content:"";width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34)}
-.t .ch{position:absolute;left:20px;right:20px;top:52px;bottom:18px;display:flex;align-items:center;justify-content:center}
+.t .ch{position:absolute;left:20px;right:20px;top:50px;bottom:18px;display:flex;align-items:center;justify-content:center}
 .t .crop{position:relative;overflow:hidden;flex:none}
 .t img{position:absolute;max-width:none;height:auto}
 
 /* выбранная плитка */
-.t.on{border-color:rgba(166,255,61,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 0 1px rgba(166,255,61,.25),0 0 64px rgba(166,255,61,.16),0 26px 60px rgba(0,0,0,.5)}
+.t.on{background:
+    linear-gradient(160deg,rgba(166,255,61,.10),rgba(166,255,61,.02) 46%,rgba(166,255,61,.035)) padding-box,
+    linear-gradient(#0f131b,#0c0f16) padding-box,
+    linear-gradient(155deg,rgba(190,255,110,.95),rgba(166,255,61,.55) 40%,rgba(166,255,61,.7)) border-box;
+  box-shadow:0 0 0 1px rgba(166,255,61,.22),0 0 70px rgba(166,255,61,.20),0 26px 60px rgba(0,0,0,.55)}
 .t.on .lbl{color:var(--lime)}
 .t.on .lbl::before{background:var(--lime);box-shadow:0 0 12px rgba(166,255,61,.9)}
 
-/* окна графиков: показываем ассет без искажений, лишнее срезает .crop */
+/* окна графиков: ассет показан без искажений, лишнее срезает .crop */
 /* широкие (1026×516): без подписей оси Y слева — окно 114…1008 × 22…510 */
 .wide .crop{width:280px;height:152.8px}
 .wide img{width:321.3px;left:-35.7px;top:-6.9px}
@@ -52,10 +68,8 @@
 .hbars .crop{width:280px;height:165px}
 .hbars img{width:280px;left:0;top:0}
 
-/* глубина: дальние столбцы чуть темнее */
-.c2{filter:brightness(.97)}
-.c3{filter:brightness(.93)}
-.c4{filter:brightness(.82) blur(1.2px)}
+/* дальний столбец — вне фокуса */
+.t.far{filter:brightness(.86) blur(1px)}
 </style></head><body>
 <div class="grid"></div>
 <div class="topbar">
@@ -68,27 +82,27 @@
   <div class="blob"></div>
   <div class="wall">
     <!-- ряд 1 -->
-    <div class="t c1 on donut"><span class="lbl">Кольцо</span><div class="ch"><div class="crop"><img src="build/assets/ch-donut.png" alt=""></div></div></div>
-    <div class="t c2 wide"><span class="lbl">Столбцы</span><div class="ch"><div class="crop"><img src="build/assets/ch-bars.png" alt=""></div></div></div>
-    <div class="t c3 wide"><span class="lbl">Области</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-area.png" alt=""></div></div></div>
-    <div class="t c4 wide"><div class="ch"><div class="crop"><img src="build/assets/ch-pace.png" alt=""></div></div></div>
+    <div class="t on donut" style="--c:0;--r:0"><span class="lbl">Кольцо</span><div class="ch"><div class="crop"><img src="build/assets/ch-donut.png" alt=""></div></div></div>
+    <div class="t tree" style="--c:1;--r:0"><span class="lbl">Плитки</span><div class="ch"><div class="crop"><img src="build/assets/ch-treemap.png" alt=""></div></div></div>
+    <div class="t wide" style="--c:2;--r:0"><span class="lbl">Линии</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-lines.png" alt=""></div></div></div>
+    <div class="t far wide" style="--c:3;--r:0"><div class="ch"><div class="crop"><img src="build/assets/ch-pace.png" alt=""></div></div></div>
     <!-- ряд 2 -->
-    <div class="t c1 wide"><span class="lbl">Линии</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-lines.png" alt=""></div></div></div>
-    <div class="t c2 radar"><span class="lbl">Радар</span><div class="ch"><div class="crop"><img src="build/assets/ch-radar.png" alt=""></div></div></div>
-    <div class="t c3 tree"><span class="lbl">Плитки</span><div class="ch"><div class="crop"><img src="build/assets/ch-treemap.png" alt=""></div></div></div>
-    <div class="t c4 wide"><div class="ch"><div class="crop"><img src="build/assets/ch-m-bars.png" alt=""></div></div></div>
+    <div class="t wide" style="--c:0;--r:1"><span class="lbl">Области</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-area.png" alt=""></div></div></div>
+    <div class="t radar" style="--c:1;--r:1"><span class="lbl">Радар</span><div class="ch"><div class="crop"><img src="build/assets/ch-radar.png" alt=""></div></div></div>
+    <div class="t wide" style="--c:2;--r:1"><span class="lbl">Столбцы</span><div class="ch"><div class="crop"><img src="build/assets/ch-bars.png" alt=""></div></div></div>
+    <div class="t far wide" style="--c:3;--r:1"><div class="ch"><div class="crop"><img src="build/assets/ch-m-bars.png" alt=""></div></div></div>
     <!-- ряд 3 -->
-    <div class="t c1 hbars"><span class="lbl">Полосы</span><div class="ch"><div class="crop"><img src="build/assets/ch-hbars.png" alt=""></div></div></div>
-    <div class="t c2 wide"><span class="lbl">Разница</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-net.png" alt=""></div></div></div>
-    <div class="t c3 pie"><span class="lbl">Круг</span><div class="ch"><div class="crop"><img src="build/assets/ch-pie.png" alt=""></div></div></div>
-    <div class="t c4 wide"><div class="ch"><div class="crop"><img src="build/assets/ch-worth.png" alt=""></div></div></div>
+    <div class="t hbars" style="--c:0;--r:2"><span class="lbl">Полосы</span><div class="ch"><div class="crop"><img src="build/assets/ch-hbars.png" alt=""></div></div></div>
+    <div class="t wide" style="--c:1;--r:2"><span class="lbl">Разница</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-net.png" alt=""></div></div></div>
+    <div class="t pie" style="--c:2;--r:2"><span class="lbl">Круг</span><div class="ch"><div class="crop"><img src="build/assets/ch-pie.png" alt=""></div></div></div>
+    <div class="t far wide" style="--c:3;--r:2"><div class="ch"><div class="crop"><img src="build/assets/ch-worth.png" alt=""></div></div></div>
   </div>
 </div>
 
 <div class="copy">
   <div class="kicker">АНАЛИТИКА</div>
   <h1 class="h1">Видно,<br>куда уходят<br><span class="hl">деньги.</span></h1>
-  <p class="lead">10 видов графиков — переключаются одним касанием. Темп трат, капитал по месяцам, прогноз на полгода вперёд.</p>
+  <p class="lead">10 видов графиков — переключаются одним касанием. Темп трат, капитал <span class="nb">по месяцам,</span> прогноз на полгода вперёд.</p>
 </div>
 
 <div class="noise"></div>
