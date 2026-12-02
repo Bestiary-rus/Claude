@@ -94,7 +94,10 @@ function lineChart(o) {
 /** Кольцевая диаграмма. parts: [{name, value, color}] */
 function donut(parts, total, say) {
   const R = 62, r = 40, C = 75, svg = sv('svg', { viewBox: '0 0 150 150', class: 'donut', role: 'img', 'aria-label': 'Структура по категориям' });
-  const big = sv('text', { x: C, y: C - 2, 'text-anchor': 'middle', class: 'dn-big' }, shortNum(total));
+  const big = sv('text', { x: C, y: C - 2, 'text-anchor': 'middle', class: 'dn-big' });
+  // длинная сумма («123,4 тыс») не должна вылезать на кольцо — уменьшаем шрифт под длину
+  const fit = t => { big.textContent = t; big.style.fontSize = (t.length > 8 ? 13 : t.length > 6 ? 15 : 17) + 'px'; };
+  fit(shortNum(total));
   const small = sv('text', { x: C, y: C + 14, 'text-anchor': 'middle', class: 'ax' }, 'всего');
   let ang = -Math.PI / 2;
   const pt = (rad, a) => (C + rad * Math.cos(a)) + ' ' + (C + rad * Math.sin(a));
@@ -103,7 +106,7 @@ function donut(parts, total, say) {
     ang += da;
     const seg = sv('path', { fill: p.color, stroke: 'var(--card)', 'stroke-width': 2, class: 'hit',
       d: 'M' + pt(R, a0) + 'A' + R + ' ' + R + ' 0 ' + lg + ' 1 ' + pt(R, a1) + 'L' + pt(r, a1) + 'A' + r + ' ' + r + ' 0 ' + lg + ' 0 ' + pt(r, a0) + 'z' });
-    const on = () => { big.textContent = Math.round(p.value / total * 100) + '%'; small.textContent = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name; say(p); };
+    const on = () => { fit(Math.round(p.value / total * 100) + '%'); small.textContent = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name; say(p); };
     seg.addEventListener('click', on); seg.addEventListener('mouseenter', on);
     p.pick = on;
     svg.appendChild(seg);
