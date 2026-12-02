@@ -1,0 +1,68 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Warden — одно приложение вместо пяти</title>
+<link rel="stylesheet" href="kit.css"><style>
+/* Постер №2 «Одно приложение вместо пяти» — бенто из пяти плиток.
+   Сетка: 4 колонки по 349 px, зазор 20 px, поля 72 px; верх сетки 128, низ 848.
+   Заголовок занимает левую верхнюю ячейку (2 колонки), «Бюджет» — правую верхнюю (2 колонки). */
+.head{position:absolute;left:72px;top:124px;width:718px}
+.head .h1{font-size:82px;margin-top:20px}
+.head .lead{margin-top:24px}
+
+.bento .tile{position:absolute}
+.t-budget{left:810px;top:128px;width:718px;height:392px}
+.t-pass  {left:72px;  top:476px;width:349px;height:372px}
+.t-cards {left:441px; top:476px;width:349px;height:372px}
+.t-people{left:810px; top:540px;width:349px;height:308px}
+.t-cal   {left:1179px;top:540px;width:349px;height:308px}
+
+/* подпись плитки */
+.tile .tx{position:absolute;left:26px;right:26px;top:24px;z-index:3}
+.t-budget .tx{left:28px;top:24px}
+.t-budget .t{font-size:34px}
+.t-budget .d{font-size:19px}
+
+/* окно с куском интерфейса: от нижней границы подписи до нижнего края плитки, внизу мягко гаснет */
+.tile .ui{position:absolute;left:0;right:0;top:124px;bottom:0;padding:0 26px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - var(--fade,64px)),transparent);mask-image:linear-gradient(#000 calc(100% - var(--fade,64px)),transparent)}
+.tile .ui img{width:100%;height:auto}
+</style></head><body>
+<div class="grid"></div>
+<div class="topbar">
+  <div class="brand"><img class="appicon" src="icon.svg" alt="">Warden</div>
+  <div class="note">закрытый релиз · <b>только для своих</b></div>
+</div>
+
+<div class="head">
+  <div class="kicker">ВСЁ В ОДНОМ</div>
+  <h1 class="h1">Одно приложение<br><span class="hl-grad">вместо пяти.</span></h1>
+  <p class="lead">Деньги, пароли, документы, люди и&nbsp;даты&nbsp;—<br>в&nbsp;одной зашифрованной базе.</p>
+</div>
+
+<div class="bento">
+  <div class="tile t-budget">
+    <div class="tx"><div class="t">Бюджет</div><div class="d">Счета, цели, долги, подписки, прогноз</div></div>
+    <div class="ui" style="left:0;right:auto;width:377px;top:116px;padding:0 0 0 28px"><img class="shot" src="build/assets/el-hero-arena.png" alt="" style="width:321px"><img class="shot" src="build/assets/el-kpis.png" alt="" style="width:321px;margin-top:12px"></div>
+    <div class="ui" style="left:auto;right:0;width:377px;top:116px;padding:0 28px 0 0"><img class="shot" src="build/assets/el-months-bars.png" alt="" style="width:321px;margin-left:28px"></div>
+  </div>
+
+  <div class="tile t-pass">
+    <div class="tx"><div class="t">Пароли</div><div class="d">Логины, 2FA, документы, автозаполнение</div></div>
+    <div class="ui"><img class="shot" src="build/assets/el-vault-item.png" alt=""></div>
+  </div>
+
+  <div class="tile t-cards">
+    <div class="tx"><div class="t">Карты</div><div class="d">Банковские и скидочные со&nbsp;штрихкодом</div></div>
+    <div class="ui"><img class="shot" src="build/assets/el-paycard.png" alt=""></div>
+  </div>
+
+  <div class="tile t-people">
+    <div class="tx"><div class="t">Люди</div><div class="d">Дни рождения, привычки, идеи&nbsp;подарков</div></div>
+    <div class="ui"><img class="shot" src="build/assets/el-person-head.png" alt=""></div>
+  </div>
+
+  <div class="tile t-cal">
+    <div class="tx"><div class="t">Календарь</div><div class="d">Праздники, памятные даты, напоминания</div></div>
+    <div class="ui"><img class="shot" src="build/assets/el-calendar-grid.png" alt=""></div>
+  </div>
+</div>
+<div class="noise"></div>
+</body></html>

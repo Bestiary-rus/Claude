@@ -6,8 +6,8 @@
    развёрнутая в перспективе и уходящая вправо; четвёртый столбец гаснет у края холста. */
 
 /* ---------- сообщение ---------- */
-.copy{position:absolute;left:72px;top:250px;width:580px}
-.copy .h1{font-size:100px;margin-top:22px}
+.copy{position:absolute;left:72px;top:258px;width:580px}
+.copy .h1{font-size:96px;margin-top:22px}
 .copy .lead{margin-top:30px;width:548px}
 .nb{white-space:nowrap}
 
@@ -20,7 +20,7 @@
    Все размеры ниже — в «своих» пикселях стены: плитка 310×240, шаг 330×258. Левый верхний угол стены на холсте — 700×112. */
 .wall{zoom:2;position:absolute;left:350px;top:56px;
   display:grid;grid-template-columns:repeat(4,310px);grid-auto-rows:240px;gap:18px 20px;
-  transform-origin:0 0;transform:rotateY(24deg) scale(.5)}
+  transform-origin:0 0;transform:rotateY(24deg) scale3d(.5,.5,.5);transform-style:preserve-3d}
 
 /* плитка: тёмное стекло цвета карточек приложения, светлая кромка сверху-слева */
 .t{--c:0;--r:0;position:relative;border-radius:26px;border:1px solid transparent;
@@ -28,8 +28,12 @@
     linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 42%,rgba(255,255,255,.02)) padding-box,
     linear-gradient(#0f131b,#0c0f16) padding-box,
     linear-gradient(155deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 38%,rgba(255,255,255,.09)) border-box;
-  box-shadow:0 26px 60px rgba(0,0,0,.55);
-  filter:brightness(calc(1 - var(--c)*.03))}
+  box-shadow:0 26px 60px rgba(0,0,0,.55);transform-style:preserve-3d}
+/* толщина: задняя пластина плитки, из-за поворота стены видна её левая грань */
+.t::before{content:"";position:absolute;inset:-1px;border-radius:27px;transform:translateZ(-14px);
+  background:linear-gradient(180deg,#2b3343,#171c27);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+/* глубина: дальние столбцы чуть темнее */
+.t::after{content:"";position:absolute;inset:-1px;border-radius:27px;pointer-events:none;background:rgba(5,7,13,calc(var(--c)*.045))}
 .t .lbl{position:absolute;left:22px;top:18px;display:flex;align-items:center;gap:9px;font-family:'JetBrains Mono',monospace;font-weight:500;font-size:19px;line-height:1;letter-spacing:.02em;color:#c3cedb}
 .t .lbl::before{content:"";width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34)}
 .t .ch{position:absolute;left:20px;right:20px;top:50px;bottom:18px;display:flex;align-items:center;justify-content:center}
@@ -42,6 +46,7 @@
     linear-gradient(#0f131b,#0c0f16) padding-box,
     linear-gradient(155deg,rgba(190,255,110,.95),rgba(166,255,61,.55) 40%,rgba(166,255,61,.7)) border-box;
   box-shadow:0 0 0 1px rgba(166,255,61,.22),0 0 70px rgba(166,255,61,.20),0 26px 60px rgba(0,0,0,.55)}
+.t.on::before{background:linear-gradient(180deg,#93e038,#4f7d1c);box-shadow:none}
 .t.on .lbl{color:var(--lime)}
 .t.on .lbl::before{background:var(--lime);box-shadow:0 0 12px rgba(166,255,61,.9)}
 
@@ -65,8 +70,9 @@
 .hbars .crop{width:270px;height:159.2px}
 .hbars img{width:270px;left:0;top:0}
 
-/* дальний столбец — вне фокуса */
+/* дальний столбец — вне фокуса (filter делает плитку плоской, поэтому пластину-толщину убираем) */
 .t.far{filter:brightness(.86) blur(1px)}
+.t.far::before{display:none}
 </style></head><body>
 <div class="grid"></div>
 <div class="topbar">

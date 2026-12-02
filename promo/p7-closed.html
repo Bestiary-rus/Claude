@@ -5,7 +5,7 @@
    Справа — «пропуск»: тёмная металлическая карточка доступа в 3D-наклоне, кольца и лаймовое свечение. */
 
 /* ---------- текст ---------- */
-.left{position:absolute;left:72px;top:172px;width:900px}
+.left{position:absolute;left:72px;top:182px;width:900px}
 .h1{font-size:104px;line-height:1.01;margin-top:28px}
 .h1 .ln{display:block;white-space:nowrap}
 /* зачёркивание: буквы целые и приглушённые, линия тоньше и светлее их — слово читается, вычёркивание видно */
@@ -22,23 +22,24 @@
 /* кольца и свет сходятся на значке пропуска (его центр после наклона — на 6 px правее и 62 px выше центра сцены) */
 .aura{position:absolute;left:6px;top:-62px;width:0;height:0}
 .halo{position:absolute;left:-440px;top:-440px;width:880px;height:880px;border-radius:50%;
-  background:radial-gradient(closest-side,rgba(166,255,61,.13),rgba(166,255,61,.21) 56%,rgba(166,255,61,.07) 76%,transparent)}
-.rings{position:absolute;left:-560px;top:-560px;width:1120px;height:1120px;
-  -webkit-mask-image:radial-gradient(circle,#000 53%,transparent 76%);mask-image:radial-gradient(circle,#000 53%,transparent 76%)}
+  background:radial-gradient(closest-side,rgba(166,255,61,.10),rgba(166,255,61,.22) 57%,rgba(166,255,61,.11) 66%,rgba(166,255,61,.035) 82%,transparent)}
+.rings{position:absolute;left:-380px;top:-380px;width:760px;height:760px;
+  -webkit-mask-image:linear-gradient(transparent 70px,#000 150px);mask-image:linear-gradient(transparent 70px,#000 150px)}
 
 .stage{position:absolute;left:-190px;top:-295px;width:380px;height:590px;perspective:2200px}
 .pass{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(10deg) rotateY(-26deg) rotateZ(5deg)}
 .pass>*{position:absolute;inset:0;border-radius:30px}
-.pass .shadow{inset:8px;background:rgba(0,0,0,.8);filter:blur(40px);transform:translate3d(-46px,62px,-100px)}
-.pass .glow{inset:6px;background:rgba(166,255,61,.24);filter:blur(54px);transform:translate3d(16px,26px,-40px)}
-/* торец: стопка слоёв по оси Z — светлая фаска, тёмное тело, фаска с тыльной стороны */
-.pass .slab{background:#141923}
-.pass .s1{transform:translateZ(-1.5px);background:#6a768b}
-.pass .s2{transform:translateZ(-3px)}
-.pass .s3{transform:translateZ(-4.5px)}
+.pass .glow{inset:10px;background:rgba(166,255,61,.20);filter:blur(56px);transform:translate3d(22px,10px,-80px)}
+.pass .shadow{inset:14px;background:rgba(0,0,0,.82);filter:blur(34px);transform:translate3d(-26px,62px,-50px)}
+/* торец: стопка слоёв по оси Z — светлая фаска, тёмное тело, с тыла фаска ловит лаймовый свет */
+.pass .slab{background:#161b26}
+.pass .s1{transform:translateZ(-1.4px);background:#c3ccd9}
+.pass .s2{transform:translateZ(-2.8px);background:#6f7b90}
+.pass .s3{transform:translateZ(-4.4px);background:#2a3140}
 .pass .s4{transform:translateZ(-6px)}
-.pass .s5{transform:translateZ(-7.5px)}
-.pass .s6{transform:translateZ(-9px);background:#3b465c}
+.pass .s5{transform:translateZ(-7.6px)}
+.pass .s6{transform:translateZ(-9.2px);background:#26301f}
+.pass .s7{transform:translateZ(-10.8px);background:#7fae3a}
 
 .face{
   background:
@@ -51,8 +52,8 @@
   background:linear-gradient(150deg,rgba(255,255,255,.66),rgba(255,255,255,.10) 28%,rgba(255,255,255,.04) 62%,rgba(166,255,61,.66));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;
-  background:linear-gradient(113deg,transparent 18%,rgba(255,255,255,.10) 33%,rgba(255,255,255,.02) 43%,transparent 52%),
-             linear-gradient(113deg,transparent 64%,rgba(255,255,255,.04) 71%,transparent 77%)}
+  background:linear-gradient(113deg,transparent 14%,rgba(255,255,255,.035) 22%,rgba(255,255,255,.13) 33%,rgba(255,255,255,.03) 42%,transparent 51%),
+             linear-gradient(113deg,transparent 62%,rgba(255,255,255,.045) 70%,transparent 77%)}
 
 .slot{position:absolute;left:50%;top:22px;width:66px;height:13px;margin-left:-33px;border-radius:7px;background:#04060a;
   box-shadow:inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.16)}
@@ -70,8 +71,10 @@
 .p-rows .dots{flex:1;border-bottom:1px dotted rgba(255,255,255,.22);transform:translateY(-4px)}
 .p-rows .v{color:var(--text)}
 .p-rows .v.on{color:var(--lime)}
-.p-bar{position:absolute;left:32px;right:32px;bottom:26px;height:4px;border-radius:2px;
-  background:linear-gradient(90deg,#d4ff8a,#a6ff3d 45%,#3ddc97);box-shadow:0 0 16px rgba(166,255,61,.55)}
+/* нижняя полоса пропуска: риски, как на шкале колец */
+.p-bar{position:absolute;left:32px;right:32px;bottom:25px;height:12px;opacity:.85;
+  background:repeating-linear-gradient(90deg,rgba(166,255,61,.8) 0 1.5px,transparent 1.5px 6px);
+  -webkit-mask-image:linear-gradient(90deg,#000 55%,transparent);mask-image:linear-gradient(90deg,#000 55%,transparent)}
 </style></head><body>
 <div class="grid"></div>
 <div class="topbar">
@@ -82,23 +85,23 @@
 <div class="scene">
   <div class="aura">
     <div class="halo"></div>
-    <svg class="rings" viewBox="-560 -560 1120 1120" fill="none">
+    <svg class="rings" viewBox="-380 -380 760 760" fill="none">
+      <circle r="280" fill="rgba(166,255,61,.035)"/>
       <circle r="226" stroke="rgba(255,255,255,.10)"/>
       <circle r="252" stroke="rgba(166,255,61,.55)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray=".01 8.7865"/>
       <circle r="280" stroke="rgba(255,255,255,.17)"/>
       <circle r="284" stroke="rgba(255,255,255,.22)" stroke-width="8" stroke-dasharray="1 13.87"/>
       <circle r="286" stroke="rgba(255,255,255,.38)" stroke-width="12" stroke-dasharray="1.4 148.349"/>
-      <circle r="340" stroke="rgba(255,255,255,.07)"/>
-      <circle r="412" stroke="rgba(166,255,61,.09)"/>
+      <circle r="340" stroke="rgba(255,255,255,.08)"/>
       <circle r="280" stroke="#a6ff3d" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="160 2400" transform="rotate(-162)"/>
       <circle cx="280" r="4.5" fill="#a6ff3d" transform="rotate(-162)"/>
     </svg>
   </div>
   <div class="stage">
     <div class="pass">
-      <div class="shadow"></div>
       <div class="glow"></div>
-      <div class="slab s6"></div><div class="slab s5"></div><div class="slab s4"></div><div class="slab s3"></div><div class="slab s2"></div><div class="slab s1"></div>
+      <div class="shadow"></div>
+      <div class="slab s7"></div><div class="slab s6"></div><div class="slab s5"></div><div class="slab s4"></div><div class="slab s3"></div><div class="slab s2"></div><div class="slab s1"></div>
       <div class="face">
         <div class="slot"></div>
         <div class="p-top"><span>закрытый релиз</span>
