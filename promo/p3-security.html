@@ -9,7 +9,7 @@
   -webkit-mask-image:linear-gradient(#000 0,#000 752px,rgba(0,0,0,.1) 900px);mask-image:linear-gradient(#000 0,#000 752px,rgba(0,0,0,.1) 900px)}
 .hero .rings{position:absolute;left:0;top:0;width:1600px;height:900px}
 .hero .blob{left:912px;top:190px;width:640px;height:640px;opacity:.2}
-.hero .phone{position:absolute;left:1012px;top:122px;--w:440px;--pglow:rgba(166,255,61,.22)}
+.hero .phone{position:absolute;left:1012px;top:122px;--w:440px;--pglow:rgba(166,255,61,.22);filter:drop-shadow(0 0 34px rgba(166,255,61,.22))}
 
 /* ---------- сообщение ---------- */
 .copy{position:absolute;left:72px;top:136px;width:780px}
@@ -18,6 +18,7 @@
 .specs{display:flex;flex-direction:column;gap:10px;margin-top:32px}
 .specs .row{display:flex;gap:10px}
 .spec{white-space:nowrap}
+.spec.key{background:rgba(166,255,61,.08);border-color:rgba(166,255,61,.38)}
 .spec .num{word-spacing:-.36em}   /* «250 000»: узкий пробел между разрядами, как принято в наборе */
 
 /* ---------- два блока ---------- */
@@ -57,10 +58,7 @@
         <circle r="311" stroke="rgba(255,255,255,.24)" stroke-width="8" pathLength="360" stroke-dasharray=".18 1.82"/>
         <circle r="313" stroke="rgba(255,255,255,.5)" stroke-width="14" pathLength="360" stroke-dasharray=".28 9.72"/>
         <circle r="326" stroke="rgba(255,255,255,.14)"/>
-        <circle r="420" stroke="rgba(166,255,61,.30)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray=".1 9"/>
-        <circle r="500" stroke="rgba(255,255,255,.07)"/>
-        <circle r="590" stroke="rgba(255,255,255,.05)"/>
-        <circle r="690" stroke="rgba(255,255,255,.04)"/>
+        <circle r="380" stroke="rgba(166,255,61,.30)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray=".1 9"/>
         <!-- лаймовые дуги на шкале: две напротив друг друга (200°–238° и 20°–58°) -->
         <g stroke="#a6ff3d" stroke-width="2" stroke-linecap="round" style="filter:drop-shadow(0 0 8px rgba(166,255,61,.7))">
           <path d="M-306.34 -111.5A326 326 0 0 1 -172.75 -276.46"/>
@@ -79,7 +77,7 @@
   <p class="lead">База шифруется на устройстве. <b>Мастер‑пароль нигде не хранится</b> — без него внутри просто шум.</p>
   <div class="specs">
     <div class="row">
-      <span class="spec"><span><b>AES‑256‑GCM</b></span></span>
+      <span class="spec key"><span><b>AES‑256‑GCM</b></span></span>
       <span class="spec"><span>PBKDF2 · <b class="num">250 000</b> итераций</span></span>
     </div>
     <div class="row">
