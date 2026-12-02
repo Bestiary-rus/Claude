@@ -54,7 +54,9 @@ if np.max(np.abs(mono[-int(0.02 * sr):])) > 0.01: notes.append('конец об�
 
 # атаки: спектральный поток, попадание в моменты монтажа
 hop = 256
-fr, tm, Z = signal.stft(mono, sr, nperseg=1024, noverlap=1024 - hop)
+PAD = int(0.2 * sr)        # тишина спереди: иначе у удара на 0,000 с нет «до» и он выглядит слабым
+fr, tm, Z = signal.stft(np.concatenate([np.zeros(PAD), mono]), sr, nperseg=1024, noverlap=1024 - hop)
+tm = tm - PAD / sr
 mag = np.log1p(np.abs(Z) * 50)
 flux = np.maximum(0, np.diff(mag, axis=1)).sum(axis=0)
 flux = np.concatenate([[0], flux])
@@ -86,10 +88,18 @@ for nm, t0 in checks:
     print(f'   {t0:6.3f} с  {nm:22s} {s:5.1f}×  {dt * 1000:+5.0f} мс{flag}')
 if weak:
     notes.append('слабые атаки: ' + ', '.join(weak))
-# щелчки: резкие перепады в ВЧ-составляющей вне моментов монтажа
+# щелчки: резкие выбросы ВЧ-составляющей против окружения (20 мс) — вне сетки шестнадцатых и моментов монтажа
+from scipy.ndimage import median_filter
 hpm = signal.sosfilt(signal.butter(4, 9000, 'high', fs=sr, output='sos'), mono)
 d = np.abs(np.diff(hpm))
-thr = np.percentile(d, 99.995) * 1.0
+loc = median_filter(d, int(0.02 * sr))
+cand = np.where((d / (loc + 1e-7) > 12) & (d > 10 ** (-40 / 20)))[0] / sr      # тише −40 дБ — неслышимо
+# музыкальные удары: шестнадцатые, тридцать вторые (дроби хэтов), триоли и моменты монтажа
+grid = np.concatenate([np.arange(0, dur + B, B / 8), np.arange(0, dur + B, B / 6), [t for _, t in checks], EV['dots'], EV['rings']])
+clicks = sorted({round(t, 2) for t in cand if np.min(np.abs(grid - t)) > 0.006})
+print('щелчки вне ритмической сетки: ' + (', '.join(f'{t:.2f} с' for t in clicks[:12]) + (' …' if len(clicks) > 12 else '') if clicks else 'нет'))
+if clicks:
+    notes.append(f'возможные щелчки: {len(clicks)}')
 print('ЗАМЕЧАНИЯ: ' + ('; '.join(notes) if notes else 'нет'))
 
 # картинка: спектрограмма + огибающая громкости + отметки монтажа

@@ -8,7 +8,7 @@
               дробь тайко и подъём в дроп
   такты 2–3   дроп на въезде телефона: БРААМ Fm, тайко в полутемпе, остинато в две октавы (в такте 3 — и третья),
               медь marcato на акцентах 3-3-2; смены экранов — удары томов, щелчки нотами аккорда и короткие аккорды
-  такт 4      «Ключ — только у тебя»: удар и щелчок замка, музыка сжимается: тиканье часов, сердцебиение в сабе,
+  такт 4      «Ключ — только у тебя»: удар и щелчок замка, музыка сжимается: тиканье часов, сердцебиение (саб + стук),
               пароль набирается колокольчиками (C–F–A♭ | F–A♭–D♭ | E♭–G–B♭), тремоло струнных растёт к «Войти»
   такты 5–6   «Войти»: удар, сияющие колокола в ля-бемоль мажоре, всё раскрывается; «29 тем» и смены тем —
               короткие акценты (тайко + аккорд + щелчок) и восходящая мелодия колоколов B♭–E♭–C–F–A♭–D♭
@@ -216,7 +216,8 @@ def big_snare():
 
 
 def heart(note='F1', g2=0.62):
-    """Сердцебиение: два глухих толчка «тук-тук» в сабе (с обертонами — слышно и на телефоне), строй — нота аккорда."""
+    """Сердцебиение: два глухих толчка «тук-тук» в сабе, строй — нота аккорда. Чтобы его было слышно и на телефоне
+    (динамик срезает всё ниже ~300 Гц), у толчка есть 3-я и 4-я гармоники, «стук» 150–1000 Гц и плотный перегруз."""
     n = ns(0.75)
     t = tt(n)
     x = np.zeros(n)
@@ -225,9 +226,11 @@ def heart(note='F1', g2=0.62):
         s = t[m] - o
         ff = hz(note) * (1 + 0.75 * np.exp(-s / 0.028))
         ph = 2 * np.pi * np.cumsum(ff) / SR
-        x[m] += (np.sin(ph) + 0.3 * np.sin(2 * ph + 0.4)) * np.exp(-s / 0.09) * (1 - np.exp(-s / 0.004)) * g
+        x[m] += ((np.sin(ph) + 0.3 * np.sin(2 * ph + 0.4) + 0.6 * np.sin(3 * ph + 0.9) + 0.5 * np.sin(4 * ph))
+                 * np.exp(-s / 0.09) * (1 - np.exp(-s / 0.004)) * g)
         x[m] += lp(RG.standard_normal(int(m.sum())), 320, 2) * np.exp(-s / 0.02) * 0.25 * g
-    return fade(np.tanh(1.8 * x) / np.tanh(1.8), 0.0, 0.05)
+        x[m] += bp(RG.standard_normal(int(m.sum())), 150, 1000, 2) * np.exp(-s / 0.03) * 1.5 * g      # стук
+    return fade(np.tanh(3.0 * x) / np.tanh(3.0), 0.0, 0.05)
 
 
 def clock_tick(f=3300.0, rng=RG):
@@ -325,9 +328,11 @@ def lead_in(t_hit, dur=0.9, g=0.25, gap=0.05):
 # ===================== партии =====================
 # громкость шин на сведении (паузные шины p_hit/p_fx собираются уже с этими множителями)
 TR0 = dict(ost=2.4, taiko=0.42, snare=1.6, boom=0.38, braam=0.7, sub=0.74, pad=0.95, choir=1.5, stab=1.5,
-            bell=1.5, ui=1.4, fx=1.2, tick=1.4, heart=0.8, hum=0.5, shaker=1.0, snap=1.0, brass=1.5)
+            bell=1.5, ui=1.4, fx=1.2, tick=1.4, heart=0.6, hum=0.5, shaker=1.0, snap=1.0, brass=1.5)
 M = Mix()
 lows = []          # большие низкие удары — по ним «приседают» саб и подложка
+XF = 0.12          # смена аккорда в подложке/хоре: старый гаснет за 0.12 с от границы (с 0.3 с первые ~100 мс он звучал
+                   # громче нового и тёрся с ним полутоном: C4–D♭4 на Fm→D♭, G4–A♭4 на E♭→Fm); хвост даёт зал
 
 LO_PAT = [0, 0, 0, 0, 0, 0, 0, 0]          # виолончели: тоника шестнадцатыми
 HI_PAT = [0, 1, 2, 0, 1, 2, 3, 1]          # альты: R-5-8 R-5-8 3-5 — группировка 3-3-2
@@ -411,7 +416,9 @@ M.add('fx', crash(2.6, 1.3), 0.0, 0.1)
 accent(0.0, 0.5)
 lows.append(0.0)
 for i, (t0, nt) in enumerate(zip(EV['rings'], ('F5', 'C6', 'F6'))):                # волны от значка — колокола
-    x = fm_bell(nt, 2.2, ratio=3.5, index=2.4, itau=0.12, decay=0.85, pan=(-0.2, 0.2, 0.0)[i])
+    # ratio 2 → обертоны f, 3f, 5f (5f ≈ −14 дБ и гаснет за 60 мс); при ratio 3.5 и index 2.4 главными были 2.5f/4.5f —
+    # для F5/C6/F6 это A6, E7, D8: верх звучал как до мажор поверх A♭3 подложки
+    x = fm_bell(nt, 2.2, ratio=2.0, index=1.3, itau=0.06, decay=0.85, pan=(-0.2, 0.2, 0.0)[i])
     M.add('bell', x, t0, 0.30 - 0.04 * i)
     M.add('echo', x, t0, 0.2)
 p = ens(['F2', 'C3', 'F3', 'Ab3', 'C4'], b(4) + 0.5, a=1.0, r=0.45, lpf=7000, seed=11)   # подложка раскрывается
@@ -446,7 +453,7 @@ shakers(4, 12)
 groove(4, 12, skip=(4,))
 for a, e, c in PROG:
     if 4 <= a < 12:
-        M.add('pad', ens(CH[c]['pad'], b(e - a) + 0.3, a=0.15, r=0.3, lpf=2600, seed=a), b(a), 0.24)
+        M.add('pad', ens(CH[c]['pad'], b(e - a) + XF, a=0.1, r=XF, lpf=2600, seed=a), b(a), 0.24)
         M.add('sub', bsub(CH[c]['sub'], b(e - a) + 0.03, r=0.04), b(a), 0.42)
 for i, (t0, kind, nt) in enumerate(zip(EV['sections'], ('H', 'L', 'M', 'L'), ('C7', 'Db7', 'F7', 'Eb7'))):
     c = chord_at(t0 / B)                                                             # смены экранов
@@ -471,12 +478,12 @@ for a, e, c in PROG:
         put(tr, trem(ens(CH[c]['pad'], b(e - a) + 0.12, a=0.06, r=0.1, lpf=2000, det=8.0, seed=30 + a), depth=0.7), b(a - 12))
 tr *= 0.25 + 0.75 * np.clip(tt(tr.shape[1]) / b(4), 0, 1) ** 1.6
 tr = sweep(tr, lambda s: 600 * (4000 / 600) ** (min(1.0, s / b(4)) ** 1.3), 'lp24', res=0.15)
-M.add('pad', tr, EV['lock'], 0.38)
+M.add('pad', tr, EV['lock'], 0.95)                    # единственная гармония такта — должна быть слышна над щелчками
 ostinato(15, 16, 'lo', g=0.7, pan=0.25, cresc=lambda k: 0.3 + 0.7 * (k - 15))       # пульс возвращается
 DOTS = ('C5', 'F5', 'Ab5', 'F5', 'Ab5', 'Db6', 'Eb6', 'G6', 'Bb6')                      # Fm | D♭ | E♭ — по звукам аккорда
 for i, (t0, nt) in enumerate(zip(EV['dots'], DOTS)):
     M.add('bell', fm_bell(nt, 1.0, ratio=2.0, index=1.8, itau=0.05, decay=0.3, pan=-0.35 + 0.08 * i), t0, 0.22 + 0.015 * i)
-    M.add('ui', key_click(nt, 0.1), t0, 0.6 if i else 1.0)
+    M.add('ui', key_click(nt, 0.1), t0, 0.35 if i else 0.6)
     accent(t0, 0.3 if i else 0.5, body=0.3)
 M.add('fx', riser(b(2) - 0.06, 400, 7000, ('C4', 'C6'), 0.0), b(14), 0.18)
 lead_in(EV['unlock'], 0.9, 0.25)
@@ -484,9 +491,11 @@ lead_in(EV['unlock'], 0.9, 0.25)
 # ---------- такты 5–6: «Войти» и темы ----------
 big_hit(EV['unlock'], 'Ab', 1.0, bright=1.2, seed=16)
 for i, nt in enumerate(('Ab5', 'C6', 'Eb6', 'Ab6', 'C7', 'Eb7')):                     # сияющие колокола
-    M.add('bell', fm_bell(nt, 2.4, ratio=2.0, index=2.4, itau=0.12, decay=1.0, pan=(-0.6, -0.35, -0.1, 0.1, 0.35, 0.6)[i]),
+    M.add('bell', fm_bell(nt, 2.4, ratio=2.0, index=2.4, itau=0.12, decay=0.6, pan=(-0.6, -0.35, -0.1, 0.1, 0.35, 0.6)[i]),
           EV['unlock'] + i * 0.03, 0.34 - 0.03 * i)
-M.add('bell', fm_bell('Eb4', 2.8, ratio=3.5, index=3.0, itau=0.2, decay=1.4), EV['unlock'], 0.3)   # E♭ — общий звук A♭ и E♭: не трётся со следующим аккордом
+# E♭ — общий звук A♭ и E♭: не трётся со следующим аккордом. index 1.4: металлический призвук остаётся (2.5f = G5, 4.5f = F6),
+# а боковые 9.5f/11.5f (G♭7, A7 — вне лада) уходят ниже −20 дБ (при index 3.0 были −6 дБ на атаке)
+M.add('bell', fm_bell('Eb4', 2.8, ratio=3.5, index=1.4, itau=0.15, decay=1.4), EV['unlock'], 0.3)
 M.add('bell', sparkle2(('Eb7', 'Ab7', 'C7', 'Eb7', 'Ab6', 'C7')), EV['unlock'] + 0.12, 0.25)
 M.add('fx', whoosh(0.45, 500, 7000, True, -0.4, 0.4), EV['unlock'] - 0.47, 0.12)
 ostinato(16, 24, 'lo', g=0.6, pan=0.25)
@@ -495,7 +504,7 @@ shakers(16, 24, g=0.9)
 groove(16, 24, skip=(16,), scale=0.85)
 for a, e, c in PROG:
     if 16 <= a < 24:
-        x = ens(CH[c]['pad'], b(e - a) + 0.3, a=0.12 if a > 16 else 0.4, r=0.3, lpf=3000, seed=a)
+        x = ens(CH[c]['pad'], b(e - a) + XF, a=0.1 if a > 16 else 0.4, r=XF, lpf=3000, seed=a)
         if a == 16:
             x = sweep(x, lambda s: 900 * (4500 / 900) ** min(1.0, s / b(2)), 'lp24', res=0.1)   # раскрытие
         M.add('pad', x, b(a), 0.3)
@@ -506,7 +515,7 @@ for i, (t0, kind, nt) in enumerate(FLIP):                                       
     if kind != 'L':
         drum(kind, t0, 0.8)
     M.add('stab', stab(CH[c]['pad'], 0.32, tau=0.1, seed=40 + i), t0, 0.3)
-    M.add('bell', fm_bell(nt, 1.4, ratio=2.0, index=2.0, itau=0.07, decay=0.55, pan=(-0.3, 0.3)[i % 2]), t0, 0.3)
+    M.add('bell', fm_bell(nt, 1.4, ratio=2.0, index=2.0, itau=0.07, decay=0.35, pan=(-0.3, 0.3)[i % 2]), t0, 0.18)
     M.add('ui', whoosh(0.22, 1500, 8000, True, -0.5 if i % 2 else 0.5, 0.5 if i % 2 else -0.5, 0.25), t0 - 0.23, 0.08)
     accent(t0, 0.5)
 M.add('fx', crash(2.0, 0.8), EV['themes'], 0.14)
@@ -516,19 +525,20 @@ lead_in(EV['brk'], 0.9, 0.25)
 
 # ---------- такт 7: пауза ----------
 # удар (шина p_hit), затем всё остальное на сведении проваливается почти в тишину — остаются гул и звуки паузы (p_fx)
-M.add('p_hit', boom(1.4, f0=90, f1=28, tau=0.4, drive=1.6) * 0.55 * TR0['boom'], EV['brk'])
-M.add('p_hit', taiko_ens(hz('Db2'), 3, dur=1.2, decay=0.35) * 0.85 * TR0['taiko'], EV['brk'])
+# хвосты удара короткие (бум 0.18 с, тайко 0.2 с, тарелка 0.2 с): иначе они сами заполняют паузу и провала не слышно
+M.add('p_hit', boom(1.4, f0=90, f1=28, tau=0.18, drive=1.6) * 0.55 * TR0['boom'], EV['brk'])
+M.add('p_hit', taiko_ens(hz('Db2'), 3, dur=1.2, decay=0.2) * 0.85 * TR0['taiko'], EV['brk'])
 lows.append(EV['brk'])
-M.add('p_hit', crash(1.4, 0.4) * 0.25 * TR0['fx'], EV['brk'])
+M.add('p_hit', crash(1.0, 0.2) * 0.25 * TR0['fx'], EV['brk'])
 M.add('p_hit', snap() * 0.8 * TR0['snap'], EV['brk'])
 M.add('p_hit', stab(CH['Db']['pad'], 0.35, tau=0.08, seed=24) * 0.35 * TR0['stab'], EV['brk'])
 M.add('p_hit', whoosh(0.6, 5000, 250, False, 0, 0) * 0.12 * TR0['fx'], EV['brk'] + 0.02)     # телефон уходит вниз
 M.add('hum', hum(['Db2', 'Ab2'], b(2) + 0.1, lpf=240.0), EV['brk'], 0.2)                       # провал: низкий гул
 for i, t0 in enumerate(EV['strikes']):                                                 # два зачёркивания
-    M.add('p_fx', slash() * 0.9 * TR0['fx'], t0 - 0.004)
+    M.add('p_fx', slash() * 0.45 * TR0['fx'], t0 - 0.004)
     M.add('p_fx', tick(hz('Ab6'), 0.05, click=1.0) * 0.3 * TR0['ui'], t0)
-    M.add('p_fx', taiko(hz('Ab2'), 0.5, 0.15, slap=1.3) * 0.22 * TR0['taiko'], t0, pan=(-0.3, 0.3)[i])
-    M.add('p_fx', snap() * 0.45 * TR0['snap'], t0)
+    M.add('p_fx', taiko(hz('Ab2'), 0.5, 0.15, slap=1.3) * 0.12 * TR0['taiko'], t0, pan=(-0.3, 0.3)[i])
+    M.add('p_fx', snap() * 0.45 * TR0['snap'], t0)                                 # щелчок — короткий, паузу не заполняет
 sp = shepard(b(1.5) - 0.04, rate=1.6)                                                  # шепардовский подъём
 sp *= np.linspace(0, 1, sp.shape[1]) ** 2.2
 M.add('p_fx', fade(sp, 0.05, 0.004) * 0.35 * TR0['fx'], EV['strikes'][0])
@@ -541,21 +551,28 @@ for k, kind, v in ((25.5, 'M', 0.45), (25.75, 'H', 0.6), (25.875, 'H', 0.7)):
 big_hit(EV['final'], 'Fm', 1.25, bright=1.2, seed=26)
 M.add('taiko', taiko_ens(hz('F2'), 3, dur=1.2, decay=0.35), EV['final'], 0.45)
 M.add('fx', crash(3.0, 1.4), EV['final'], 0.18)
-M.add('braam', braam(CH['Fm']['br'] + ['C4'], b(2) + 0.1, att=0.05, t_open=0.6, hold=0.55, tail=0.35, drive=3.6, seed=26), EV['final'], 0.9)
-M.add('braam', braam(CH['Db']['br'], b(2) + 0.1, att=0.06, t_open=0.6, hold=0.6, tail=0.35, seed=28), b(28), 0.72)
-M.add('braam', braam(CH['Eb']['br'], b(1) + 0.05, att=0.04, t_open=0.35, hold=0.3, tail=0.2, seed=30), b(30), 0.68)
-ostinato(26, 31, 'lo', g=0.68, pan=0.25)
-ostinato(26, 31, 'hi', g=0.8, pan=-0.3)
-ostinato(26, 31, 'hi', g=0.32, oct_=1, pan=0.4, bright=0.8)                           # скрипки октавой выше
+# в финале середину (300–3000 Гц) держит остинато: браамы на 2.4 дБ тише прежнего, остинато на 1.6 дБ громче —
+# иначе браамы и хор закрывали шестнадцатые и кульминация теряла ритмический драйв
+M.add('braam', braam(CH['Fm']['br'] + ['C4'], b(2) + 0.1, att=0.05, t_open=0.6, hold=0.55, tail=0.35, drive=3.6, seed=26), EV['final'], 0.68)
+M.add('braam', braam(CH['Db']['br'], b(2) + 0.1, att=0.06, t_open=0.6, hold=0.6, tail=0.35, seed=28), b(28), 0.54)
+M.add('braam', braam(CH['Eb']['br'], b(1) + 0.05, att=0.04, t_open=0.35, hold=0.3, tail=0.2, seed=30), b(30), 0.51)
+ostinato(26, 31, 'lo', g=0.82, pan=0.25)
+ostinato(26, 31, 'hi', g=0.96, pan=-0.3)
+ostinato(26, 31, 'hi', g=0.38, oct_=1, pan=0.4, bright=0.8)                           # скрипки октавой выше
 brass(26.75, 31, 0.6)
 shakers(26, 31, g=1.1)
 groove(26, 31, skip=(26,))
 for a, e, c in PROG:
-    if 26 <= a < 31:
-        e = min(e, 31)
-        M.add('pad', width(ens(CH[c]['pad'] + [sh(CH[c]['pad'][1], 1)], b(e - a) + 0.3, a=0.08, r=0.3, lpf=3200, seed=a), 1.4), b(a), 0.34)
-        M.add('choir', choir(CH[c]['choir'], b(e - a) + 0.3, a=0.2, r=0.3, seed=a), b(a), 0.3)
-        M.add('sub', bsub(CH[c]['sub'], b(e - a) + 0.03, r=0.04), b(a), 0.45)
+    # подложка и хор доходят до последнего Fm (он звенит до конца трека). E♭ гаснет за 60 мс ДО последнего удара —
+    # короткая «пустота», как у перевёрнутой тарелки: иначе его G4 ещё ~150 мс тёрся полутоном с A♭4 удара
+    if 26 <= a < 32:
+        tl, rl = (0.0, 0.06) if e == 31 else ((0.3, 0.3) if a == 31 else (XF, XF))
+        M.add('pad', width(ens(CH[c]['pad'] + [sh(CH[c]['pad'][1], 1)], b(e - a) + tl, a=0.02 if a == 31 else 0.08, r=rl,
+                               lpf=3200, seed=a), 1.4), b(a), 0.34)
+        M.add('choir', choir(CH[c]['choir'], b(e - a) + tl, a=0.02 if a == 31 else (0.2 if a == 26 else 0.12), r=rl, seed=a),
+              b(a), 0.21)
+        if a < 31:                                                                     # у последнего удара свой саб
+            M.add('sub', bsub(CH[c]['sub'], b(e - a) + 0.03, r=0.04), b(a), 0.45)
 M.add('ui', pop(), EV['chip'], 0.5)                                                    # «Релиз скоро»
 M.add('bell', fm_bell('C7', 1.2, ratio=2.0, index=1.4, decay=0.4), EV['chip'] + 0.01, 0.22)
 drum('H', EV['chip'], 0.9)
@@ -564,8 +581,8 @@ M.add('bell', sparkle2(('F6', 'Ab6', 'Db7', 'F7', 'Ab7', 'Db7', 'F7')), EV['shin
 lead_in(EV['end'], 0.6, 0.22)
 big_hit(EV['end'], 'Fm', 1.1, seed=31)                                                  # последний удар
 M.add('braam', braam(['F1', 'F2', 'C3', 'F3', 'Ab3'], 0.6, att=0.01, t_open=0.15, f0=400, f1=2400, hold=0.1, tail=0.25, seed=31), EV['end'], 0.7)
-for i, nt in enumerate(('F5', 'C6', 'F6')):
-    M.add('bell', fm_bell(nt, 1.2, ratio=3.5, index=2.4, decay=0.6), EV['end'] + 0.01 * i, 0.2)
+for i, nt in enumerate(('F5', 'C6', 'F6')):                                              # без мажорной терции A сверху
+    M.add('bell', fm_bell(nt, 1.2, ratio=2.0, index=1.3, itau=0.06, decay=0.6), EV['end'] + 0.01 * i, 0.2)
 M.add('sub', bsub('F1', 0.5, r=0.3), EV['end'], 0.5)
 
 # ===================== сведение =====================
