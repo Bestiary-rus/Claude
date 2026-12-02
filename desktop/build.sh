@@ -2,7 +2,7 @@
 # Сборка Warden для Windows (запускается в Linux, Wine не нужен):
 #   dist/Warden-<версия>-Setup.exe    — установщик: ставится без прав администратора, ярлыки на рабочем столе и в «Пуске»
 #   dist/Warden-<версия>-portable.zip — переносная версия: данные рядом с программой, в папке Warden-data
-# Нужны: node и npm, makensis (пакет nsis), zip. Значки уже лежат в build/ и app/ (пересобрать: node make-icon.js).
+# Нужны: node и npm, python3, makensis (пакет nsis). Значки уже лежат в build/ и app/ (пересобрать: node make-icon.js).
 set -e
 cd "$(dirname "$0")"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8   # без UTF-8 makensis падает на русском тексте
@@ -24,7 +24,7 @@ node patch-exe.mjs "$APPDIR/Warden.exe" build/icon.ico "$VER"
 # переносная версия
 cp -r "$APPDIR" dist/Warden
 cp portable.txt "Как запустить.txt" dist/Warden/
-(cd dist && zip -qr9 "Warden-$VER-portable.zip" Warden)
+python3 zipdir.py dist/Warden "dist/Warden-$VER-portable.zip"
 
 # установщик
 node nsis-files.js "$APPDIR" > build/uninstall-files.nsh
