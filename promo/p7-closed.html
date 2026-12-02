@@ -6,11 +6,11 @@
 
 /* ---------- текст ---------- */
 .left{position:absolute;left:72px;top:182px;width:900px}
-.h1{font-size:104px;line-height:1.01;margin-top:28px}
+.h1{font-size:104px;line-height:1.01;margin-top:28px;margin-left:-3px}
 .h1 .ln{display:block;white-space:nowrap}
 /* зачёркивание: буквы целые и приглушённые, линия тоньше и светлее их — слово читается, вычёркивание видно */
 .h1 .strike{color:#687588}
-.h1 .strike::after{top:55%;height:.05em;background:#b9c3d0}
+.h1 .strike::after{left:0;right:-1.5%;top:55%;height:.05em;background:#b9c3d0}
 .lead{margin-top:36px}
 .meta{margin-top:48px}
 .plat{font-size:20px;font-weight:500;letter-spacing:.04em;color:#dfe7ee}
@@ -55,16 +55,17 @@
   background:linear-gradient(113deg,transparent 14%,rgba(255,255,255,.035) 22%,rgba(255,255,255,.13) 33%,rgba(255,255,255,.03) 42%,transparent 51%),
              linear-gradient(113deg,transparent 62%,rgba(255,255,255,.045) 70%,transparent 77%)}
 
-.slot{position:absolute;left:50%;top:22px;width:66px;height:13px;margin-left:-33px;border-radius:7px;background:#04060a;
-  box-shadow:inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.16)}
+/* прорезь под ленту — сквозная: в ней виден лаймовый свет за карточкой, чтобы пропуск не читался как телефон */
+.slot{position:absolute;left:50%;top:21px;width:86px;height:15px;margin-left:-43px;border-radius:8px;background:linear-gradient(180deg,#1f3317,#34521f);
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.18)}
 .p-top{position:absolute;left:32px;right:32px;top:58px;display:flex;align-items:center;justify-content:space-between;
-  font-family:'JetBrains Mono',monospace;font-size:15.5px;font-weight:500;letter-spacing:.1em;color:var(--lime)}
+  font-family:'JetBrains Mono',monospace;font-size:18.5px;font-weight:500;letter-spacing:.08em;color:var(--lime)}
 .p-top svg{width:22px;height:22px;opacity:.7}
 .rosette{position:absolute;left:50%;top:232px;width:300px;height:300px;margin:-150px 0 0 -150px}
 .p-icon{position:absolute;left:50%;top:232px;width:168px;height:168px;margin:-84px 0 0 -84px;
   filter:drop-shadow(0 14px 26px rgba(47,91,214,.42)) drop-shadow(0 3px 8px rgba(0,0,0,.6))}
 .p-name{position:absolute;left:0;right:0;top:388px;text-align:center;font-family:'Inter Display','Inter',sans-serif;font-weight:800;font-size:52px;letter-spacing:-.025em;line-height:1}
-.p-rows{position:absolute;left:32px;right:32px;top:466px;font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;
+.p-rows{position:absolute;left:32px;right:32px;top:460px;font-family:'JetBrains Mono',monospace;font-size:19.5px;font-weight:500;
   border-top:1px solid rgba(255,255,255,.10);padding-top:16px;display:flex;flex-direction:column;gap:11px}
 .p-rows .row{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
 .p-rows .k{color:#8493a8}
@@ -92,7 +93,6 @@
       <circle r="280" stroke="rgba(255,255,255,.17)"/>
       <circle r="284" stroke="rgba(255,255,255,.22)" stroke-width="8" stroke-dasharray="1 13.87"/>
       <circle r="286" stroke="rgba(255,255,255,.38)" stroke-width="12" stroke-dasharray="1.4 148.349"/>
-      <circle r="340" stroke="rgba(255,255,255,.08)"/>
       <circle r="280" stroke="#a6ff3d" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="160 2400" transform="rotate(-162)"/>
       <circle cx="280" r="4.5" fill="#a6ff3d" transform="rotate(-162)"/>
     </svg>
@@ -134,7 +134,7 @@
     <span class="ln"><span class="strike">Google Play</span></span>
     <span class="ln"><span class="hl-grad">Только для своих.</span></span>
   </h1>
-  <p class="lead">Аналогов такого уровня и&nbsp;такого охвата нет.<br>Поэтому Warden не&nbsp;пойдёт в&nbsp;магазины&nbsp;— <b>он остаётся у&nbsp;своих.</b></p>
+  <p class="lead">Аналогов такого уровня и&nbsp;такого размаха нет.<br>Поэтому Warden не&nbsp;пойдёт в&nbsp;магазины&nbsp;— <b>он остаётся у&nbsp;своих.</b></p>
   <div class="meta">
     <div class="plat mono">Android<i> · </i>Windows<i> · </i>браузер</div>
     <div class="caps mono">бюджет · пароли · 2FA · документы · люди · календарь · карты · своё облако · скрытый сейф</div>

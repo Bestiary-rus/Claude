@@ -25,6 +25,18 @@
 .tile .ui{position:absolute;left:0;right:0;top:124px;bottom:0;padding:0 26px;overflow:hidden;
   -webkit-mask-image:linear-gradient(#000 calc(100% - var(--fade,64px)),transparent);mask-image:linear-gradient(#000 calc(100% - var(--fade,64px)),transparent)}
 .tile .ui img{width:100%;height:auto}
+
+/* «Бюджет»: слева главная карточка и строка показателей, справа — график за 12 месяцев */
+.bud{position:absolute;left:28px;right:28px;top:116px;display:flex;justify-content:space-between;align-items:flex-start}
+.bud .l{width:341px}
+.bud .l img{width:341px;height:auto}
+.bud .kpi{height:108px;overflow:hidden;margin-top:12px}       /* окно на второй ряд показателей: остаток и норма сбережений */
+.bud .kpi img{margin-top:-79px}
+.bud .r{width:300px;height:261px;overflow:hidden;border-radius:0 0 15px 15px}   /* карточка графика до легенды включительно */
+.bud .r img{width:300px;height:auto}
+/* «Пароли»: вырезка записи в скруглённой рамке */
+.t-pass .ui{padding:0 18px}
+.t-pass .frame{border-radius:16px 16px 0 0;overflow:hidden;border:1px solid var(--line);border-bottom:0}
 </style></head><body>
 <div class="grid"></div>
 <div class="topbar">
@@ -41,13 +53,15 @@
 <div class="bento">
   <div class="tile t-budget">
     <div class="tx"><div class="t">Бюджет</div><div class="d">Счета, цели, долги, подписки, прогноз</div></div>
-    <div class="ui" style="left:0;right:auto;width:377px;top:116px;padding:0 0 0 28px"><img class="shot" src="build/assets/el-hero-arena.png" alt="" style="width:321px"><img class="shot" src="build/assets/el-kpis.png" alt="" style="width:321px;margin-top:12px"></div>
-    <div class="ui" style="left:auto;right:0;width:377px;top:116px;padding:0 28px 0 0"><img class="shot" src="build/assets/el-months-bars.png" alt="" style="width:321px;margin-left:28px"></div>
+    <div class="bud">
+      <div class="l"><img class="shot" src="build/assets/el-hero-arena.png" alt=""><div class="kpi" data-clip-ok><img class="shot" src="build/assets/el-kpis.png" alt=""></div></div>
+      <div class="r" data-clip-ok><img class="shot" src="build/assets/el-months-bars.png" alt=""></div>
+    </div>
   </div>
 
   <div class="tile t-pass">
     <div class="tx"><div class="t">Пароли</div><div class="d">Логины, 2FA, документы, автозаполнение</div></div>
-    <div class="ui" style="--fade:44px"><img class="shot" src="build/assets/el-vault-item.png" alt="" style="margin-top:-36px"></div>
+    <div class="ui" style="--fade:44px"><div class="frame" data-clip-ok><img class="shot" src="build/assets/el-vault-item.png" alt="" style="margin-top:-38px"></div></div>
   </div>
 
   <div class="tile t-cards">

@@ -13,8 +13,8 @@
 
 /* ---------- стена графиков ---------- */
 .stage{position:absolute;inset:0;pointer-events:none;perspective:2400px;perspective-origin:700px 620px;
-  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 1440px,rgba(0,0,0,.6) 1500px,rgba(0,0,0,.22) 1560px,transparent 1600px);
-          mask-image:linear-gradient(90deg,#000 0,#000 1440px,rgba(0,0,0,.6) 1500px,rgba(0,0,0,.22) 1560px,transparent 1600px)}
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 1490px,rgba(0,0,0,.62) 1550px,transparent 1600px);
+          mask-image:linear-gradient(90deg,#000 0,#000 1490px,rgba(0,0,0,.62) 1550px,transparent 1600px)}
 .stage .blob{left:760px;top:250px;width:620px;height:520px;opacity:.2}
 /* Стена собрана вдвое крупнее (zoom:2) и уменьшена в transform — так текст и графики на наклонной плоскости остаются резкими.
    Все размеры ниже — в «своих» пикселях стены: плитка 310×240, шаг 330×258. Левый верхний угол стены на холсте — 700×112. */
@@ -71,7 +71,7 @@
 .hbars img{width:270px;left:0;top:0}
 
 /* дальний столбец — вне фокуса (filter делает плитку плоской, поэтому пластину-толщину убираем) */
-.t.far{filter:brightness(.86) blur(1px)}
+.t.far{filter:brightness(.96)}
 .t.far::before{display:none}
 </style></head><body>
 <div class="grid"></div>
@@ -88,12 +88,12 @@
     <div class="t on donut" style="--c:0;--r:0"><span class="lbl">Кольцо</span><div class="ch"><div class="crop"><img src="build/assets/ch-donut.png" alt=""></div></div></div>
     <div class="t tree" style="--c:1;--r:0"><span class="lbl">Плитки</span><div class="ch"><div class="crop"><img src="build/assets/ch-treemap.png" alt=""></div></div></div>
     <div class="t wide" style="--c:2;--r:0"><span class="lbl">Линии</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-lines.png" alt=""></div></div></div>
-    <div class="t far wide" style="--c:3;--r:0"><div class="ch"><div class="crop"><img src="build/assets/ch-pace.png" alt=""></div></div></div>
+    <div class="t far wide" style="--c:3;--r:0"><div class="ch"><div class="crop"><img src="build/assets/ch-m-bars.png" alt=""></div></div></div>
     <!-- ряд 2 -->
     <div class="t wide" style="--c:0;--r:1"><span class="lbl">Области</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-area.png" alt=""></div></div></div>
     <div class="t radar" style="--c:1;--r:1"><span class="lbl">Радар</span><div class="ch"><div class="crop"><img src="build/assets/ch-radar.png" alt=""></div></div></div>
     <div class="t wide" style="--c:2;--r:1"><span class="lbl">Столбцы</span><div class="ch"><div class="crop"><img src="build/assets/ch-bars.png" alt=""></div></div></div>
-    <div class="t far wide" style="--c:3;--r:1"><div class="ch"><div class="crop"><img src="build/assets/ch-m-bars.png" alt=""></div></div></div>
+    <div class="t far wide" style="--c:3;--r:1"><div class="ch"><div class="crop"><img src="build/assets/ch-pace.png" alt=""></div></div></div>
     <!-- ряд 3 -->
     <div class="t hbars" style="--c:0;--r:2"><span class="lbl">Полосы</span><div class="ch"><div class="crop"><img src="build/assets/ch-hbars.png" alt=""></div></div></div>
     <div class="t wide" style="--c:1;--r:2"><span class="lbl">Разница</span><div class="ch"><div class="crop"><img src="build/assets/ch-m-net.png" alt=""></div></div></div>
