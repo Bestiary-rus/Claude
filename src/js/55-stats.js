@@ -39,10 +39,15 @@ function chartCard(title, hint, build) {
 const CW = 340, CH = 170, PL = 40, PR = 8, PT = 10, PB = 20;
 function axes(lo, hi, labels, step) {
   const g = sv('g', null), y = v => PT + (CH - PT - PB) * (1 - (v - lo) / (hi - lo));
-  for (let i = 0; i <= 4; i++) {
-    const v = lo + (hi - lo) * i / 4;
+  // делений столько, чтобы подписи были круглыми: у шкал «250» и «500» — пять (50, 100, 150…), иначе выходит «187,5 тыс»
+  const p10 = Math.pow(10, Math.floor(Math.log10(hi > 0 ? hi : 1))), lead = Math.round(hi / p10 * 10) / 10;
+  const div = lo === 0 && (lead === 2.5 || lead === 5) ? 5 : 4;
+  for (let i = 0; i <= div; i++) {
+    const v = lo + (hi - lo) * i / div, t = shortNum(v);
     g.appendChild(sv('line', { x1: PL, x2: CW - PR, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': 1 }));
-    g.appendChild(sv('text', { x: PL - 5, y: y(v) + 3.5, 'text-anchor': 'end', class: 'ax' }, shortNum(v)));
+    const tx = sv('text', { x: PL - 5, y: y(v) + 3.5, 'text-anchor': 'end', class: 'ax' }, t);
+    if (t.length > 8) tx.style.fontSize = '7.5px'; // длинная подпись не должна обрезаться левым краем графика
+    g.appendChild(tx);
   }
   const band = (CW - PL - PR) / labels.length;
   labels.forEach((l, i) => { if (i % (step || 1) === 0) g.appendChild(sv('text', { x: PL + band * (i + 0.5), y: CH - 5, 'text-anchor': 'middle', class: 'ax' }, l)); });
