@@ -94,7 +94,7 @@ async function autofillSync() {
   if (!afCan()) return;
   try {
     if (!dek || locked || !afOn()) { if (afLast !== '-') { bridge.autofillClear(); afLast = '-'; } return; }
-    const list = JSON.stringify(state.logins.filter(x => x.type === 'login' && (x.user || x.pass)).map(x => ({ i: x.id, n: x.name, u: x.user, p: x.pass, l: x.urls })));
+    const list = JSON.stringify(state.logins.filter(x => x.type === 'login' && !x.noaf && (x.user || x.pass)).map(x => ({ i: x.id, n: x.name, u: x.user, p: x.pass, l: x.urls })));
     if (list + encHead.wrapped === afLast) return;
     afLast = list + encHead.wrapped;
     const e = await aesEnc(dek, utf8.encode(list));

@@ -13,7 +13,7 @@ const SECTIONS = {
     icon: '🔑', name: 'Пароли', sub: 'Логины, 2FA, документы',
     tabs: [['vault', '🔑', 'Записи'], ['pwhealth', '🛡️', 'Проверка'], '+', ['', '🎲', 'Генератор', () => { if (dek) openGenerator(); else go('vault', true); }], ['pwtrash', '🗑️', 'Корзина']],
     add: () => newLogin(), addLabel: () => 'Новая запись',
-    screens: ['vault', 'pwhealth', 'pwtrash']
+    screens: ['vault', 'login', 'pwhealth', 'pwtrash']
   },
   people: {
     icon: '👥', name: 'Люди и даты', sub: 'Знакомые, календарь, напоминания',

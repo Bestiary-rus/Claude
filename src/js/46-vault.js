@@ -298,17 +298,29 @@ function loginSub(x) {
   if (x.type === 'key') return 'Лицензия или ключ';
   return x.user || hostOf(x.urls.filter(u => !appOf(u))[0] || '') || '—';
 }
-/** Значок записи: у логина с сайтом — значок самого сайта (через сервис значков Яндекса), пока не загрузился или если его нет — первая буква. */
+/** Значок записи: у логина с сайтом — значок самого сайта (сервис значков Яндекса: сначала крупный, потом обычный),
+    пока не загрузился или если его нет — цветная буква; у остальных видов — свой значок. big — крупный, для экрана записи. */
 const loginLetter = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
 const favFail = {};
-function loginIcon(x) {
-  const letter = loginLetter(x), host = x.type === 'login' && state.settings.favicons ? hostOf(x.urls.filter(u => !appOf(u))[0] || '') : '';
-  if (!host || favFail[host] || !/\./.test(host) || /^[\d.]+$/.test(host) || /^(localhost|.*\.local)$/i.test(host)) return el('span', { class: 'ic' }, letter);
-  const ic = el('span', { class: 'ic site' }, letter);
+const siteHost = x => x.type === 'login' && state.settings.favicons ? hostOf(x.urls.filter(u => !appOf(u))[0] || '') : '';
+const favOk = h => !!h && !favFail[h] && /\./.test(h) && !/^[\d.]+$/.test(h) && !/^(localhost|.*\.local)$/i.test(h);
+function letterColor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+  return 'hsl(' + h + ',52%,46%)';
+}
+function loginIcon(x, big) {
+  const host = siteHost(x), lt = x.type === 'login';
+  const ic = el('span', { class: 'ic' + (big ? ' big' : '') + (lt ? ' letter' : ''), style: lt ? 'background:' + letterColor(x.name) : null }, loginLetter(x));
+  if (!favOk(host)) return ic;
+  ic.classList.add('site');
   const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', draggable: false });
-  img.onload = () => { if (img.naturalWidth > 2) ic.classList.add('ok'); else { favFail[host] = 1; img.remove(); } };
-  img.onerror = () => { favFail[host] = 1; img.remove(); };
-  img.src = 'https://favicon.yandex.net/favicon/v2/' + encodeURIComponent(host) + '?size=32';
+  const sizes = [120, 32];
+  let k = 0;
+  const next = () => { if (k < sizes.length) img.src = 'https://favicon.yandex.net/favicon/v2/' + encodeURIComponent(host) + '?size=' + sizes[k++]; else { favFail[host] = 1; img.remove(); } };
+  img.onload = () => { if (img.naturalWidth > 2) ic.classList.add('ok'); else next(); };
+  img.onerror = next;
+  next();
   ic.appendChild(img);
   return ic;
 }
@@ -339,12 +351,12 @@ screens.vault = view => {
   const folders = allFolders();
   if (vpath && folders.indexOf(vpath) < 0) vpath = '';
   const list = el('div');
-  const rowOf = x => el('div', { class: 'item' },
-    el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, loginIcon(x),
-      el('span', { class: 't' }, el('b', null, (x.fav ? '⭐ ' : '') + x.name + (x.files.length ? ' 📎' : '')), el('small', null, loginSub(x) + (x.folder && (vfilter !== 'tree' || vq.trim()) ? ' · 📁 ' + folderLabel(x.folder) : '')))),
-    x.type === 'login' && x.user ? el('button', { class: 'small ghost', 'aria-label': 'Скопировать логин', title: 'Скопировать логин', onclick: () => copySecret(x.user, 'Логин') }, '👤') : null,
-    x.type === 'wifi' ? el('button', { class: 'small', 'aria-label': 'Показать QR-код сети', title: 'QR-код для подключения', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦') : null,
-    (x.type === 'login' || x.type === 'wifi') && x.pass ? el('button', { class: 'small', 'aria-label': 'Скопировать пароль', title: 'Скопировать пароль', onclick: () => copySecret(x.pass, 'Пароль') }, '📋') : null);
+  const rowOf = x => el('div', { class: 'item vrow' },
+    el('button', { class: 'rowbtn', onclick: () => showLogin(x), oncontextmenu: e => { e.preventDefault(); quickMenu(x); } }, loginIcon(x),
+      el('span', { class: 't' }, el('b', null, x.name + (x.files.length ? ' 📎' : '')), el('small', null, loginSub(x) + (x.folder && (vfilter !== 'tree' || vq.trim()) ? ' · 📁 ' + folderLabel(x.folder) : '')))),
+    x.type === 'login' && x.totp ? miniTotp(x) : null,
+    x.type === 'wifi' ? el('button', { class: 'small ghost', 'aria-label': 'Показать QR-код сети', title: 'QR-код для подключения', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦') : null,
+    starBtn(x));
   const byName = (a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name, 'ru');
   const draw = () => {
     list.textContent = '';
@@ -376,7 +388,8 @@ screens.vault = view => {
     const items = state.logins.filter(x => {
       if (vfilter === 'fav' && !x.fav) return false;
       if (vfilter[0] === ':' && x.type !== vfilter.slice(1)) return false;
-      return !q || [x.name, x.user, x.folder, x.kind, x.urls.join(' '), x.type === 'login' ? x.note : ''].join(' ').toLowerCase().indexOf(q) >= 0;
+      if (vfilter[0] === '#' && (x.tags || []).indexOf(vfilter.slice(1)) < 0) return false;
+      return !q || [x.name, x.user, x.folder, x.kind, x.urls.join(' '), (x.tags || []).join(' '), x.type === 'login' ? x.note : ''].join(' ').toLowerCase().indexOf(q) >= 0;
     }).sort(byName);
     if (!items.length) { list.appendChild(el('div', { class: 'card empty' }, state.logins.length ? 'Ничего не найдено' : 'Записей пока нет — нажмите «＋ Новая запись».')); return; }
     const c = el('div', { class: 'card' });
@@ -384,9 +397,12 @@ screens.vault = view => {
     list.appendChild(c);
   };
   const types = Object.keys(REC_TYPES).filter(k => state.logins.some(x => x.type === k));
+  const labels = allLabels();
   if (vfilter[0] === ':' && types.indexOf(vfilter.slice(1)) < 0) vfilter = 'tree';
+  if (vfilter[0] === '#' && labels.indexOf(vfilter.slice(1)) < 0) vfilter = 'tree';
   const chips = el('div', { class: 'chips', style: 'margin-bottom:12px' });
-  [['tree', '📁 По папкам'], ['all', 'Все ' + state.logins.length], ['fav', '⭐ Избранное']].concat(types.length > 1 ? types.map(k => [':' + k, REC_TYPES[k][0] + ' ' + REC_TYPES[k][1]]) : []).forEach(p =>
+  [['tree', '📁 По папкам'], ['all', 'Все ' + state.logins.length], ['fav', '⭐ Избранное']].concat(types.length > 1 ? types.map(k => [':' + k, REC_TYPES[k][0] + ' ' + REC_TYPES[k][1]]) : [])
+    .concat(labels.slice(0, 20).map(t => ['#' + t, '🏷️ ' + t])).forEach(p =>
     chips.appendChild(el('button', { class: 'chip' + (vfilter === p[0] ? ' on' : ''), onclick: e => { vfilter = p[0]; [].forEach.call(chips.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); } }, p[1])));
   if (state.logins.length) {
     view.appendChild(el('input', { type: 'search', placeholder: '🔍 Поиск по названию, логину, сайту', value: vq, 'aria-label': 'Поиск', style: 'margin-bottom:10px', oninput: e => { vq = e.target.value; draw(); } }));
@@ -409,69 +425,191 @@ function vaultMenu() {
   });
 }
 
-/* ----- просмотр записи ----- */
-function showLogin(x) {
-  let timer = 0;
-  openSheet(x.name, (body, close) => {
-const row = (label, value, opts) => {
-      opts = opts || {};
-      const val = el('div', { class: 'sv tap' + (opts.mono ? ' mono' : ''), title: opts.open ? 'Открыть сайт' : 'Нажмите, чтобы скопировать' }, opts.hidden ? '••••••••••' : value);
-      const act = opts.open ? () => openUrl(value) : opts.nocopy ? null : () => copySecret(opts.copy || value, label);
-      if (act) val.onclick = act; else val.classList.remove('tap');
-      const r = el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, label), val),
-        opts.hidden ? el('button', { class: 'small', 'aria-label': 'Показать или скрыть', onclick: () => { val.textContent = val.textContent !== value ? value : '••••••••••'; } }, '👁') : null,
-        opts.open ? el('button', { class: 'small', 'aria-label': 'Открыть сайт', onclick: () => openUrl(value) }, '↗') : null,
-        opts.nocopy ? null : el('button', { class: 'small', 'aria-label': 'Скопировать: ' + label, onclick: () => copySecret(opts.copy || value, label) }, '📋'));
-      r.val = val;
-      return r;
-    };
-    const login = x.type === 'login', wifi = x.type === 'wifi';
-    if (x.type === 'doc' && x.kind) body.appendChild(el('div', { class: 'muted', style: 'font-size:13px' }, '🪪 ' + x.kind));
-    if ((login || wifi) && x.user) body.appendChild(row(wifi ? 'Название сети' : 'Логин', x.user));
-    if ((login || wifi) && x.pass) {
-      body.appendChild(row('Пароль', x.pass, { hidden: true, mono: true }));
-      const s = strength(x.pass);
-      body.appendChild(el('div', { class: 'muted', style: 'font-size:13px;margin:-2px 0 8px' }, 'Стойкость: ', el('b', { class: s.score < 2 ? 'exp' : s.score < 3 ? 'warn' : 'inc' }, s.label), ' · изменён ' + fmtDate(x.changed, true)));
-    }
-    if (wifi) body.appendChild(el('button', { style: 'width:100%;margin:6px 0', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦ Показать QR-код для подключения'));
-    if (login && x.totp) {
-      const r = row('Код подтверждения (2FA)', '…', { mono: true, nocopy: true }), left = el('small', { class: 'muted' });
-      let code = '';
-      r.firstChild.appendChild(left);
-      r.val.classList.add('tap'); r.val.title = 'Нажмите, чтобы скопировать'; r.val.onclick = () => { if (code) copySecret(code, 'Код'); };
-      r.appendChild(el('button', { class: 'small', 'aria-label': 'Скопировать код', onclick: () => { if (code) copySecret(code, 'Код'); } }, '📋'));
-      const tick = async () => {
-        const t = await totpCode(x.totp);
-        if (!t) { r.val.textContent = 'ключ 2FA записан с ошибкой'; return; }
-        code = t.code;
-        r.val.textContent = t.code.replace(/(\d{3})(?=\d)/g, '$1 ');
-        left.textContent = 'обновится через ' + t.left + ' с';
-      };
-      tick(); timer = setInterval(tick, 1000);
-      body.appendChild(r);
-    }
-    if (login) x.urls.forEach(u => body.appendChild(appOf(u) ? row('Приложение', appOf(u), { nocopy: true }) : row('Сайт', u, { open: !!webUrl(u) })));
-    x.fields.forEach(f => { if (f.v) body.appendChild(row(f.k || 'Поле', f.v, { hidden: f.hid, mono: f.hid })); });
-    const ex = recExpiry(x);
-    if (ex && daysBetween(todayStr(), ex) <= 60) body.appendChild(el('div', { class: ex < todayStr() ? 'exp' : 'warn', style: 'font-size:13px;margin-top:6px' }, ex < todayStr() ? '⛔ Срок действия истёк' : '⏰ До конца срока: ' + daysBetween(todayStr(), ex) + ' дн.'));
-    if (x.note) body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, x.type === 'note' ? 'Текст' : 'Заметка'), el('div', { class: 'sv tap', style: 'white-space:pre-wrap', title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(x.note, 'Заметка') }, x.note)),
-      el('button', { class: 'small', 'aria-label': 'Скопировать заметку', onclick: () => copySecret(x.note, 'Заметка') }, '📋')));
-    x.files.forEach(f => body.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'Вложение · ' + fileSize(f.size)), el('div', { class: 'sv' }, '📎 ' + f.name)),
-      el('button', { class: 'small', 'aria-label': 'Открыть вложение', onclick: () => openAttachment(f) }, /^image\/(jpeg|png|webp)$/.test(f.mime) ? '👁' : '⬇'))));
-    if (x.folder) body.appendChild(el('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, '📁 ' + folderLabel(x.folder)));
-    if (x.hist.length) {
-      const h = el('div', { hidden: true });
-      x.hist.slice().reverse().forEach(o => h.appendChild(row('До ' + fmtDate(o.d, true), o.p, { hidden: true, mono: true })));
-      body.appendChild(el('button', { class: 'ghost small', style: 'padding-left:0', onclick: () => { h.hidden = !h.hidden; } }, '🕓 Прежние пароли: ' + x.hist.length));
-      body.appendChild(h);
-    }
-    body.appendChild(el('button', { class: 'primary', style: 'width:100%;margin-top:14px', onclick: () => { close(); openLoginForm(x); } }, '✎ Изменить'));
-    body.appendChild(el('div', { class: 'row', style: 'margin-top:8px' },
-      el('button', { class: 'grow', onclick: () => { x.fav = !x.fav; touch(x); close(); commit(); } }, x.fav ? '★ Убрать' : '☆ В избранное'),
-      el('button', { class: 'grow', onclick: () => { close(); shareRecord(x); } }, '🤝 Поделиться'),
-      el('button', { class: 'danger grow', onclick: () => { if (confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) { close(); deleteLogin(x); } } }, '🗑 Удалить')));
-  }, () => clearInterval(timer));
+/* ----- просмотр записи: отдельный экран ----------
+   Сверху карточка: крупный значок сайта, название, сайт, логин, пароль и код 2FA с таймером и следующим кодом.
+   Ниже — ярлыки, все поля по порядку, автозаполнение; карандаш внизу справа — изменить. */
+let curLogin = '';
+const loginById = id => state.logins.find(x => x.id === id);
+function showLogin(x) { curLogin = x.id; go('login'); }
+const pwDots = s => '•'.repeat(Math.max(8, Math.min(String(s).length, 22)));
+const fmtCode = c => c.replace(/(\d{3})(?=\d)/g, '$1 ');
+const allLabels = () => Array.from(new Set([].concat.apply([], state.logins.map(x => x.tags || [])))).sort((a, b) => a.localeCompare(b, 'ru'));
+
+/* живые таймеры 2FA: обновляются раз в секунду, пока их элемент на экране */
+const tickers = new Set();
+let tickTimer = 0;
+function addTicker(node, fn) {
+  tickers.add({ node, fn });
+  fn();
+  if (!tickTimer) tickTimer = setInterval(() => {
+    tickers.forEach(t => { if (!t.node.isConnected) tickers.delete(t); else t.fn(); });
+    if (!tickers.size) { clearInterval(tickTimer); tickTimer = 0; }
+  }, 1000);
 }
+/** Кольцо обратного отсчёта (сколько секунд живёт текущий код). */
+function totpRing(size, withNum) {
+  const r = size / 2 - 3, c = 2 * Math.PI * r, m = size / 2;
+  const w = el('span', { class: 'ring', style: 'width:' + size + 'px;height:' + size + 'px', innerHTML:
+    '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true"><circle class="rt" cx="' + m + '" cy="' + m + '" r="' + r + '"/>' +
+    '<circle class="rf" cx="' + m + '" cy="' + m + '" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" transform="rotate(-90 ' + m + ' ' + m + ')"/></svg>' + (withNum ? '<b></b>' : '') });
+  const fill = w.querySelector('.rf'), num = w.querySelector('b');
+  w.set = (left, period) => {
+    fill.style.transition = left >= period - 1 ? 'none' : '';     // новый код — кольцо сразу полное, без обратной анимации
+    fill.style.strokeDashoffset = (c * (1 - left / period)).toFixed(2);
+    if (num) num.textContent = left;
+    w.classList.toggle('low', left <= 5);
+  };
+  return w;
+}
+const totpLeft = x => { const t = parseTotp(x.totp); return t ? { left: t.period - Math.floor(Date.now() / 1000) % t.period, period: t.period } : null; };
+/** Маленькое кольцо 2FA в списке: нажатие копирует текущий код. */
+function miniTotp(x) {
+  const ring = totpRing(26);
+  const b = el('button', { class: 'small ghost mtotp', 'aria-label': 'Скопировать код 2FA', title: 'Скопировать код 2FA', onclick: async () => { const t = await totpCode(x.totp); if (t) copySecret(t.code, 'Код'); } }, ring);
+  addTicker(b, () => { const t = totpLeft(x); if (t) ring.set(t.left, t.period); });
+  return b;
+}
+function starBtn(x) {
+  return el('button', { class: 'small ghost star' + (x.fav ? ' on' : ''), 'aria-label': x.fav ? 'Убрать из избранного' : 'В избранное', title: x.fav ? 'Убрать из избранного' : 'В избранное',
+    onclick: () => { x.fav = !x.fav; touch(x); commit(); } }, x.fav ? '★' : '☆');
+}
+/** Быстрые действия по долгому нажатию (правой кнопкой на компьютере). */
+function quickMenu(x) {
+  openSheet(x.name, (body, close) => {
+    const item = (ic, t, fn) => el('button', { class: 'item', onclick: () => { close(); fn(); } }, el('span', { class: 'ic' }, ic), el('span', { class: 't' }, el('b', null, t)));
+    const site = x.urls.map(webUrl).filter(Boolean)[0];
+    body.appendChild(el('div', null,
+      x.user ? item('👤', 'Скопировать логин', () => copySecret(x.user, 'Логин')) : null,
+      x.pass ? item('🔑', 'Скопировать пароль', () => copySecret(x.pass, 'Пароль')) : null,
+      x.totp ? item('🔢', 'Скопировать код 2FA', async () => { const t = await totpCode(x.totp); if (t) copySecret(t.code, 'Код'); }) : null,
+      site ? item('↗', 'Открыть сайт', () => openUrl(site)) : null,
+      item('👁', 'Открыть запись', () => showLogin(x)),
+      item('✎', 'Изменить', () => openLoginForm(x))));
+  });
+}
+function loginMenu(x) {
+  openSheet(x.name, (body, close) => {
+    const item = (ic, t, s, fn, cls) => el('button', { class: 'item', onclick: () => { close(); fn(); } }, el('span', { class: 'ic' }, ic), el('span', { class: 't' }, el('b', { class: cls || '' }, t), s ? el('small', null, s) : null));
+    body.appendChild(el('div', null,
+      item('✎', 'Изменить', null, () => openLoginForm(x)),
+      item('🤝', 'Поделиться', 'Зашифровать запись одноразовым кодом', () => shareRecord(x)),
+      x.type === 'wifi' ? item('▦', 'QR-код для подключения', null, () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети')) : null,
+      item(x.fav ? '★' : '☆', x.fav ? 'Убрать из избранного' : 'В избранное', null, () => { x.fav = !x.fav; touch(x); commit(); }),
+      item('🗑️', 'Удалить', 'Запись 30 дней пролежит в корзине', () => {
+        if (!confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) return;
+        if (navStack.length > 1) navStack.pop(); else navStack[0] = 'vault';
+        deleteLogin(x);
+      }, 'exp')));
+  });
+}
+function addLabel(x) {
+  openSheet('Ярлык', (body, close) => {
+    const inp = el('input', { maxLength: 30, placeholder: 'Например: работа, игры, банк', autocomplete: 'off' });
+    const put = v => { v = String(v).trim().slice(0, 30); if (!v) return; if (x.tags.indexOf(v) < 0 && x.tags.length < 20) { x.tags.push(v); touch(x); } close(); commit(); };
+    const other = allLabels().filter(t => x.tags.indexOf(t) < 0);
+    body.appendChild(el('form', { onsubmit: e => { e.preventDefault(); put(inp.value); } }, field('Новый ярлык', inp),
+      other.length ? el('div', { class: 'chips', style: 'margin:-4px 0 14px' }, other.map(t => el('button', { type: 'button', class: 'chip', onclick: () => put(t) }, '🏷️ ' + t))) : null,
+      el('button', { class: 'primary', style: 'width:100%' }, 'Добавить')));
+    setTimeout(() => inp.focus(), 50);
+  });
+}
+
+screens.login = view => {
+  const x = loginById(curLogin);
+  if (!dek) { view.appendChild(header('Запись')); needPassword(view, 'Сначала поставьте мастер-пароль.'); return; }
+  if (!x) {
+    view.appendChild(header('Запись'));
+    view.appendChild(el('div', { class: 'card empty' }, el('p', null, 'Запись удалена или перенесена в корзину.'), el('button', { class: 'primary', onclick: () => go('vault', true) }, 'К паролям')));
+    return;
+  }
+  if (!x.tags) x.tags = [];
+  const login = x.type === 'login', wifi = x.type === 'wifi', creds = login || wifi;
+  view.appendChild(header('', [
+    el('button', { class: 'ghost hstar' + (x.fav ? ' on' : ''), 'aria-label': x.fav ? 'Убрать из избранного' : 'В избранное', title: x.fav ? 'Убрать из избранного' : 'В избранное', onclick: () => { x.fav = !x.fav; touch(x); commit(); } }, x.fav ? '★' : '☆'),
+    el('button', { class: 'ghost', 'aria-label': 'Поделиться', title: 'Поделиться', onclick: () => shareRecord(x) }, '📤'),
+    el('button', { class: 'ghost', 'aria-label': 'Ещё действия', title: 'Ещё', onclick: () => loginMenu(x) }, '⋮')]));
+
+  /* --- карточка --- */
+  const hero = el('div', { class: 'card lcard wide' }, loginIcon(x, true), el('h2', { class: 'lname' }, x.name));
+  const site = x.urls.filter(u => !appOf(u))[0], app = x.urls.map(appOf).filter(Boolean)[0];
+  if (login && site) hero.appendChild(webUrl(site) ? el('button', { class: 'lsite', title: 'Открыть сайт', onclick: () => openUrl(site) }, hostOf(site) || site, el('span', { 'aria-hidden': 'true' }, ' ↗')) : el('div', { class: 'lsite' }, site));
+  else if (login && app) hero.appendChild(el('div', { class: 'lsite' }, '📱 ' + app));
+  else if (!login) hero.appendChild(el('div', { class: 'lsite' }, x.type === 'doc' ? '🪪 ' + (x.kind || 'Документ') : loginSub(x)));
+  if (creds && x.user) hero.appendChild(el('button', { class: 'lline', title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(x.user, wifi ? 'Название сети' : 'Логин') }, x.user));
+  if (creds && x.pass) {
+    let shown = false;
+    const v = el('button', { class: 'lpv mono', title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(x.pass, 'Пароль') }, pwDots(x.pass));
+    hero.appendChild(el('div', { class: 'lline lpw' }, v,
+      el('button', { class: 'ghost eye', 'aria-label': 'Показать или скрыть пароль', title: 'Показать или скрыть', onclick: e => { shown = !shown; v.textContent = shown ? x.pass : pwDots(x.pass); e.currentTarget.classList.toggle('on', shown); } }, '👁')));
+  }
+  if (login && x.totp) {
+    let cur = '';
+    const code = el('button', { class: 'tcode', title: 'Нажмите, чтобы скопировать', 'aria-label': 'Код 2FA, нажмите, чтобы скопировать', onclick: () => { if (cur) copySecret(cur, 'Код'); } }, '··· ···');
+    const ring = totpRing(46, true), nxt = el('span', { class: 'tnext num' }, '');
+    const box = el('div', { class: 'ltotp' }, el('div', { class: 'tnow' }, code, ring), el('div', { class: 'tnx' }, el('small', null, 'Следующий код'), nxt));
+    addTicker(box, async () => {
+      const t = await totpCode(x.totp);
+      if (!t) { code.textContent = 'ключ 2FA с ошибкой'; box.classList.add('bad'); return; }
+      cur = t.code; code.textContent = fmtCode(t.code); ring.set(t.left, t.period);
+      const n = await totpCode(x.totp, Date.now() + t.left * 1000);
+      if (n) nxt.textContent = fmtCode(n.code);
+    });
+    hero.appendChild(box);
+  }
+  if (wifi) hero.appendChild(el('button', { class: 'small', style: 'margin-top:14px', 'aria-label': 'Показать QR-код сети', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦ QR-код для подключения'));
+  view.appendChild(hero);
+
+  /* --- ярлыки --- */
+  view.appendChild(el('div', { class: 'llabels' },
+    x.tags.map(t => el('span', { class: 'chip on lchip' }, '🏷️ ' + t, el('button', { class: 'ghost', 'aria-label': 'Убрать ярлык ' + t, onclick: () => { x.tags = x.tags.filter(i => i !== t); touch(x); commit(); } }, '✕'))),
+    el('button', { class: 'ladd', onclick: () => addLabel(x) }, '＋ Добавить ярлык')));
+
+  /* --- поля --- */
+  const g = el('div', { class: 'card lgroup wide' });
+  const row = (label, value, opts) => {
+    opts = opts || {};
+    const val = el('div', { class: 'sv tap' + (opts.mono ? ' mono' : ''), title: opts.open ? 'Открыть сайт' : 'Нажмите, чтобы скопировать' }, opts.hidden ? pwDots(value) : value);
+    const act = opts.open ? () => openUrl(value) : opts.nocopy ? null : () => copySecret(opts.copy || value, label);
+    if (act) val.onclick = act; else val.classList.remove('tap');
+    const r = el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, label), val, opts.extra || null),
+      opts.hidden ? el('button', { class: 'ghost eye', 'aria-label': 'Показать или скрыть: ' + label, onclick: e => { const on = val.textContent !== value; val.textContent = on ? value : pwDots(value); e.currentTarget.classList.toggle('on', on); } }, '👁') : null,
+      opts.open ? el('button', { class: 'ghost', 'aria-label': 'Открыть сайт', onclick: () => openUrl(value) }, '↗') : null);
+    g.appendChild(r);
+    return r;
+  };
+  if (x.type === 'doc' && x.kind) row('Документ', x.kind, { nocopy: true });
+  if (creds && x.user) row(wifi ? 'Название сети' : 'Логин', x.user);
+  if (creds && x.pass) {
+    const s = strength(x.pass), cls = s.score < 2 ? 'bad' : s.score < 3 ? 'mid' : 'good';
+    row('Пароль', x.pass, { hidden: true, mono: true, extra: el('div', { class: 'lstr' }, el('span', { class: 'pbadge ' + cls }, (s.score < 2 ? '⚠️ ' : '🛡️ ') + s.label), el('small', { class: 'muted' }, 'изменён ' + fmtDate(x.changed, true))) });
+  }
+  if (login) x.urls.forEach(u => appOf(u) ? row('Приложение', appOf(u), { nocopy: true }) : row('Веб-сайт', u, { open: !!webUrl(u) }));
+  if (login && x.totp) row('Ключ 2FA', x.totp, { hidden: true, mono: true });
+  x.fields.forEach(f => { if (f.v) row(f.k || 'Поле', f.v, { hidden: f.hid, mono: f.hid }); });
+  if (x.note) row(x.type === 'note' ? 'Текст' : 'Заметка', x.note).querySelector('.sv').style.whiteSpace = 'pre-wrap';
+  x.files.forEach(f => g.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'Вложение · ' + fileSize(f.size)), el('div', { class: 'sv' }, '📎 ' + f.name)),
+    el('button', { class: 'ghost', 'aria-label': 'Открыть вложение', onclick: () => openAttachment(f) }, /^image\/(jpeg|png|webp)$/.test(f.mime) ? '👁' : '⬇'))));
+  const ex = recExpiry(x);
+  if (ex) row('Действует до', fmtDate(ex, true) + (ex < todayStr() ? ' — срок истёк' : daysBetween(todayStr(), ex) <= 60 ? ' — осталось ' + daysBetween(todayStr(), ex) + ' дн.' : ''), { nocopy: true });
+  if (x.folder) row('Папка', '📁 ' + folderLabel(x.folder), { nocopy: true });
+  if (g.children.length) view.appendChild(g);
+  if (x.hist.length) {
+    const h = el('div', { class: 'card lgroup wide', hidden: true });
+    x.hist.slice().reverse().forEach(o => h.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'До ' + fmtDate(o.d, true)),
+      el('div', { class: 'sv tap mono', title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(o.p, 'Прежний пароль') }, pwDots(o.p))))));
+    view.appendChild(el('button', { class: 'ghost small', style: 'padding-left:2px;margin-bottom:8px', onclick: () => { h.hidden = !h.hidden; } }, '🕓 Прежние пароли: ' + x.hist.length));
+    view.appendChild(h);
+  }
+
+  /* --- автозаполнение и даты --- */
+  if (login) {
+    const cb = el('input', { type: 'checkbox', checked: !x.noaf, onchange: () => { x.noaf = !cb.checked; touch(x); commit(); } });
+    view.appendChild(el('label', { class: 'row laf' }, cb, el('span', null, 'Использовать для автозаполнения',
+      window.AndroidBridge ? null : el('small', { class: 'muted', style: 'display:block' }, 'Работает в приложении на телефоне'))));
+  }
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:6px 2px 90px' }, 'Создана ' + fmtDate(x.created, true) + (x.changed && x.changed !== x.created ? ' · пароль изменён ' + fmtDate(x.changed, true) : '')));
+  view.appendChild(el('button', { class: 'fab', 'aria-label': 'Изменить', title: 'Изменить', onclick: () => openLoginForm(x) }, '✎'));
+};
 
 /* ----- добавление и изменение ----- */
 function openLoginForm(x, preset) {
@@ -561,7 +699,7 @@ function openLoginForm(x, preset) {
         if (x.pass && x.pass !== r.pass) { x.hist = x.hist.concat([{ p: x.pass, d: todayStr() }]).slice(-10); x.changed = todayStr(); }
         else if (!x.pass && r.pass) x.changed = todayStr();
         touch(Object.assign(x, r));
-      } else state.logins.push(touch(Object.assign({ id: uid(), hist: [], created: todayStr(), changed: todayStr() }, r)));
+      } else state.logins.push(touch(Object.assign({ id: uid(), hist: [], tags: [], noaf: false, created: todayStr(), changed: todayStr() }, r)));
       close(); commit();
     } }, typeSeg, kindF, field('Название', name), userF, passF, urlsF, totpF,
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Поля'), fields,
@@ -654,7 +792,7 @@ screens.pwtrash = view => {
     el('span', { class: 't' }, el('b', null, x.name), el('small', null, loginSub(x) + ' · удалено ' + dayLabel(x.deletedAt).toLowerCase())),
     el('button', { class: 'small primary', onclick: () => {
       state.pwTrash = state.pwTrash.filter(i => i !== x);
-      const r = Object.assign({}, x); delete r.deletedAt;
+      const r = Object.assign({ tags: [] }, x); delete r.deletedAt;
       state.logins.push(touch(r)); commit(); toast('Запись возвращена');
     } }, 'Вернуть'))));
   view.appendChild(c);

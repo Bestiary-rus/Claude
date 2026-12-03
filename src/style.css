@@ -329,7 +329,7 @@ body.drawer-open #drawer{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.35)}
 /* значки сайтов в паролях */
 .ic.site{position:relative;overflow:hidden}
 .ic.site img{position:absolute;inset:7px;width:26px;height:26px;border-radius:6px;opacity:0;transition:opacity .15s}
-.ic.site.ok{background:#fff;color:transparent}
+.ic.site.ok{background:#fff!important;color:transparent}
 .ic.site.ok img{opacity:1}
 /* ---------- пасхалки, благодарности ---------- */
 .eggtap{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:inline-block;transition:transform .12s}
@@ -357,3 +357,58 @@ body.drawer-open #drawer{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.35)}
 .egg-alliance .sparks i{position:absolute;top:-12px;width:6px;height:6px;border-radius:50%;background:#ffd970;box-shadow:0 0 10px #ffd970;opacity:.85;animation:spark linear infinite}
 @keyframes spark{to{transform:translateY(110vh) rotate(360deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.egg-alliance .eab,.egg-alliance .sparks i,.heart{animation:none}.egg-alliance .sparks{display:none}}
+/* ---------- пароли: список и экран записи ---------- */
+.ic.letter{color:#fff;font-weight:700}
+.vrow .ic{width:46px;height:46px;border-radius:14px;font-size:21px}
+.vrow .ic.site img{inset:5px;width:36px;height:36px;border-radius:10px}
+.vrow .t b{font-size:16px}
+.star{font-size:21px;color:var(--muted);padding:6px 8px;line-height:1}
+.star.on,.hstar.on{color:#f5b301}
+.mtotp{padding:4px 6px;line-height:0}
+.ring{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ring svg{position:absolute;inset:0}
+.ring .rt{fill:none;stroke:var(--track);stroke-width:4}
+.ring .rf{fill:none;stroke:var(--text);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .95s linear}
+.ring.low .rf{stroke:var(--exp)}
+.ring b{position:relative;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.lcard{display:flex;flex-direction:column;align-items:center;text-align:center;border:2px solid var(--accent);border-radius:24px;padding:24px 18px 22px;box-shadow:0 5px 0 var(--accent);margin-bottom:16px}
+.ic.big{width:78px;height:78px;border-radius:22px;font-size:36px;margin-bottom:14px}
+.ic.big.site img{inset:7px;width:64px;height:64px;border-radius:16px}
+.lname{margin:0;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.lsite{background:none;border:0;color:var(--muted);font-size:16px;padding:4px 8px;margin-top:4px;overflow-wrap:anywhere}
+button.lsite:hover{color:var(--accent)}
+.lline{display:block;width:min(100%,360px);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 6px 10px;font-size:18px;color:var(--text);overflow-wrap:anywhere;margin-top:6px}
+.lpw{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 0 2px}
+.lpv{background:none;border:0;font-size:18px;letter-spacing:.1em;color:var(--text);padding:10px 4px;overflow-wrap:anywhere;min-width:0}
+.eye{font-size:18px;opacity:.55;padding:6px 8px}
+.eye.on{opacity:1}
+.ltotp{display:flex;align-items:center;justify-content:center;gap:12px 26px;margin-top:18px;flex-wrap:wrap}
+.ltotp.bad .tcode{font-size:16px;color:var(--exp)}
+.tnow{display:flex;align-items:center;gap:12px}
+.tcode{background:none;border:0;padding:0;font-size:34px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tnx{display:flex;flex-direction:column;align-items:center;color:var(--muted)}
+.tnx small{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.tnext{font-size:22px;font-variant-numeric:tabular-nums}
+.llabels{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
+.ladd{border:1.5px dashed var(--muted);background:none;border-radius:999px;padding:8px 16px;color:var(--text);font-size:15px}
+.lchip{display:inline-flex;align-items:center;gap:2px;padding-right:4px}
+.lchip button{padding:0 6px;font-size:12px;min-height:0;color:inherit}
+.lgroup{padding:2px 16px}
+.lgroup .srow{padding:12px 0}
+.lgroup .srow:last-child{border-bottom:0}
+.lgroup .sv{font-size:17px;margin-top:3px}
+.lstr{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.pbadge{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.pbadge.good{background:var(--inc-soft);color:var(--inc)}
+.pbadge.mid{background:color-mix(in srgb,var(--warn) 18%,var(--card));color:var(--warn)}
+.pbadge.bad{background:var(--exp-soft);color:var(--exp)}
+.laf{margin:10px 2px 4px;gap:10px;align-items:flex-start;font-size:16px}
+.laf input{margin-top:3px}
+.fab{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--text);color:var(--bg);border:0;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.28);z-index:6;display:flex;align-items:center;justify-content:center}
+@media (min-width:960px){
+  #view[data-screen=login]{grid-template-columns:minmax(340px,1fr) minmax(420px,1.3fr);align-items:start}
+  #view[data-screen=login]>.lcard{grid-column:1;grid-row:2/span 12;position:sticky;top:20px;margin-bottom:0}
+  #view[data-screen=login]>:not(.head):not(.lcard):not(.fab){grid-column:2}
+  .fab{right:34px;bottom:30px}
+}
+#view[data-screen=login] .head button.ghost{font-size:21px;padding:8px 10px}
