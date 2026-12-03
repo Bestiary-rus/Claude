@@ -252,7 +252,7 @@ a.soc:hover{background:var(--line2)}
 .pick button img{width:28px;height:28px;object-fit:contain}
 .pick button small{font-size:11px;font-weight:600;opacity:.8}
 .pick button.locked{opacity:.45;cursor:not-allowed}
-.lock-note{font-size:12px;margin-top:6px;visibility:hidden}
+.lock-note{font-size:12px;margin-top:6px}
 .rec{display:block;font-size:14px;margin-top:4px}
 .rec-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 .rec-row .check{flex:1;min-width:170px;margin:0}
@@ -277,6 +277,9 @@ a.soc:hover{background:var(--line2)}
 .hero-live{margin-top:14px;background:#0b2a6b;border-radius:14px;padding:10px 12px;position:relative;z-index:3}
 .hero-live .live-dot{display:inline-block;vertical-align:middle;background:#ff4d6d}
 textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);resize:vertical}
+#vk_posts{margin-bottom:6px}
+.vk-login{background:var(--primary-l);border-radius:12px;padding:12px;margin-bottom:8px}
+.post-ph{position:relative}.post-ph span{position:absolute;right:8px;bottom:16px;background:#000a;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
 footer{border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;padding:22px 14px;text-align:center}
 footer b{color:var(--text)}
 @media(max-width:480px){.logo-t small{display:none}.logo-t b{font-size:15px}.hdr .chip{padding:5px 9px;font-size:14px}.hide-sm{display:none}}
@@ -577,7 +580,8 @@ const itemById = id => db.items.find(i => i.id === id);
 const ptype = id => db.producers.find(p => p.id === id) || { name:'Удалённый предмет', skin:'wood', recipes:[], yield:0, hours:1 };
 const isCraft = t => (t.recipes || []).length > 0;
 const recipeOf = (o, t) => t.recipes.find(r => r.item === o.pick) || t.recipes[0];
-const periodOf = o => { const t = ptype(o.typeId); return isCraft(t) ? recipeOf(o, t).hours : t.hours; };
+// у хозяйства перезарядка идёт по тому напитку, который забрали последним (o.cd); выбор следующего — в любой момент
+const periodOf = o => { const t = ptype(o.typeId); return isCraft(t) ? (o.cd ?? recipeOf(o, t).hours) : t.hours; };
 const itemIcon = i => `<div class="ico ${i.cat==='gn'?'gn':''}">${i.img ? `<img src="${esc(i.img)}" alt="">` : esc(i.emoji || '🎣')}</div>`;
 const thumb = i => `<div class="thumb">${i && i.img ? `<img src="${esc(i.img)}" alt="">` : esc(i?.emoji || '🎣')}</div>`;
 const prodIcon = t => `<div class="ico">${producerSvg(t.skin)}</div>`;
@@ -836,15 +840,82 @@ function miniTop(){
     ${meI >= 10 ? `<div class="top-row me"><span class="rk">${meI + 1}</span><span class="pl">${avatarHtml(me(), 26)}<span>Вы</span></span><span class="vl">${fmt(me().totalDug)} ${COIN_SVG}</span></div>` : ''}
     ${meI < 0 ? '<p class="muted" style="margin:8px 0 0">Накопай монет, чтобы попасть в топ!</p>' : ''}</div>`;
 }
+/* ---------- VK ID: вход через ВК и посты группы через API ---------- */
+const VK_TOKEN_KEY = 'mitya_vk_token';
+let vkPosts = null, vkPostsErr = '', vkLoading = false, vkidLoaded = false;
+function vkToken(){ try { const t = JSON.parse(localStorage.getItem(VK_TOKEN_KEY)); if (t && t.token && t.exp > Date.now()) return t; } catch(e){} return null; }
+function vkApi(method, params){ // JSONP: API ВК отдаёт ответ скриптом, без сервера
+  return new Promise((res, rej) => {
+    const cb = 'vkcb' + Date.now() + Math.floor(Math.random() * 1e5), sc = document.createElement('script');
+    const done = () => { delete window[cb]; sc.remove(); clearTimeout(to); };
+    const to = setTimeout(() => { done(); rej({ error_msg: 'ВК не ответил' }); }, 15000);
+    window[cb] = d => { done(); d.error ? rej(d.error) : res(d.response); };
+    sc.onerror = () => { done(); rej({ error_msg: 'нет связи с ВК' }); };
+    sc.src = 'https://api.vk.com/method/' + method + '?' + new URLSearchParams({ ...params, v: '5.199', callback: cb });
+    document.head.appendChild(sc);
+  });
+}
+const vkPhotos = post => { const att = (post.attachments && post.attachments.length ? post.attachments : (post.copy_history?.[0]?.attachments || []));
+  return att.filter(a => a.type === 'photo').map(a => { const sz = [...a.photo.sizes].sort((x, y) => x.width - y.width);
+    return { small: (sz.find(x => x.width >= 600) || sz[sz.length - 1]).url, big: sz[sz.length - 1].url }; }); };
+function loadVkPosts(){
+  const t = vkToken(), gid = (String(db.vkGroupId || '').match(/\d+/) || [''])[0]; if (!t || !gid || vkLoading) return;
+  vkLoading = true; vkPostsErr = '';
+  vkApi('wall.get', { owner_id: '-' + gid, count: 10, access_token: t.token })
+    .then(r => { vkPosts = r.items.map(p => ({ id: p.id, text: p.text || p.copy_history?.[0]?.text || '', date: p.date * 1000, photos: vkPhotos(p), link: `https://vk.ru/wall-${gid}_${p.id}` })); })
+    .catch(e => { vkPostsErr = e.error_msg || 'ошибка'; if (e.error_code === 5) localStorage.removeItem(VK_TOKEN_KEY); })
+    .finally(() => { vkLoading = false; const el = document.getElementById('vk_posts'); if (el) { el.innerHTML = vkPostsHtml(); initVkId(); } });
+}
+function vkPostsHtml(){
+  if (!db.vkAppId) return '';
+  if (!vkToken()) return `<div class="vk-login"><b>Посты группы ВК с картинками</b>
+    <p class="muted" style="margin:4px 0 8px">Войдите через ВКонтакте — посты откроются прямо здесь, картинки целиком.</p>
+    ${/^https:$/.test(location.protocol) ? '<div id="vkid_btn"></div>' : '<p class="muted" style="margin:0">⚠️ Вход через ВК заработает, когда сайт будет на хостинге (адрес с https).</p>'}</div>`;
+  if (vkPostsErr) return `<div class="vk-empty">Не удалось загрузить посты: ${esc(vkPostsErr)}<br><button class="btn ghost sm" style="margin-top:8px" onclick="vkPostsErr='';loadVkPosts()">Ещё раз</button></div>`;
+  if (!vkPosts) return `<div class="vk-empty">Загружаем посты из ВК…</div>`;
+  return vkPosts.map((p, i) => `<div class="post">
+      ${p.photos.length ? `<div class="post-ph"><img class="post-img" src="${esc(p.photos[0].small)}" alt="" onclick="openVkPic(${i})">${p.photos.length > 1 ? `<span>+${p.photos.length - 1} фото</span>` : ''}</div>` : ''}
+      ${p.text ? `<div class="post-t">${esc(p.text.length > 400 ? p.text.slice(0, 400) + '…' : p.text)}</div>` : ''}
+      <div class="row"><span class="muted">${fmtDate(p.date)}</span><div class="spacer"></div><a class="muted" href="${esc(p.link)}" target="_blank" rel="noopener">Открыть в ВК →</a></div></div>`).join('')
+    + `<div style="text-align:right"><button class="link" style="font-size:12px" onclick="vkLogout()">Выйти из ВК на этом сайте</button></div>`;
+}
+function openVkPic(i){ const p = vkPosts[i]; if (!p) return;
+  modal(`${p.photos.map(ph => `<img src="${esc(ph.big)}" style="width:100%;border-radius:12px;display:block;margin-bottom:8px" alt="">`).join('')}
+    ${p.text ? `<p style="white-space:pre-wrap">${esc(p.text)}</p>` : ''}
+    <div class="row" style="margin-top:10px"><a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">Открыть в ВК</a><div class="spacer"></div><button class="btn" onclick="closeModal()">Закрыть</button></div>`); }
+function vkLogout(){ localStorage.removeItem(VK_TOKEN_KEY); vkPosts = null; render(); }
+function initVkId(){
+  if (!db.vkAppId) return;
+  if (vkToken()) { if (!vkPosts && !vkLoading && !vkPostsErr) loadVkPosts(); return; }
+  const box = document.getElementById('vkid_btn'); if (!box) return;
+  const draw = () => { try {
+    const VKID = window.VKIDSDK;
+    VKID.Config.init({ app: +db.vkAppId, redirectUrl: location.origin + location.pathname, responseMode: VKID.ConfigResponseMode.Callback, source: VKID.ConfigSource.LOWCODE, scope: '' });
+    box.innerHTML = '';
+    new VKID.OneTap().render({ container: box, showAlternativeLogin: true, styles: { borderRadius: 10, height: 40 } })
+      .on(VKID.WidgetEvents.ERROR, e => toast('ВК: ' + (e?.text || 'ошибка входа'), true))
+      .on(VKID.OneTapInternalEvents.LOGIN_SUCCESS, pl => VKID.Auth.exchangeCode(pl.code, pl.device_id)
+        .then(d => { localStorage.setItem(VK_TOKEN_KEY, JSON.stringify({ token: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000 - 60000 }));
+          toast('Вы вошли через ВКонтакте'); vkPosts = null; vkPostsErr = ''; const el = document.getElementById('vk_posts'); if (el) el.innerHTML = vkPostsHtml(); loadVkPosts(); })
+        .catch(() => toast('Не удалось войти через ВК', true)));
+  } catch(e){ box.innerHTML = '<p class="muted">Кнопка входа ВК не загрузилась</p>'; } };
+  if (window.VKIDSDK) return draw();
+  if (vkidLoaded) return;
+  vkidLoaded = true; const sc = document.createElement('script'); sc.src = 'https://unpkg.com/@vkid/sdk@<3.0.0/dist-sdk/umd/index.js';
+  sc.onload = () => { const b = document.getElementById('vkid_btn'); if (b) initVkId(); };
+  sc.onerror = () => { vkidLoaded = false; const b = document.getElementById('vkid_btn'); if (b) b.innerHTML = '<p class="muted">Нет связи с ВК</p>'; };
+  document.head.appendChild(sc);
+}
 function newsHtml(){
   const list = (db.news || []).slice(0, 6);
   return `<div class="card vk-feed"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">📰 Новости</h3><div class="spacer"></div>
     <a class="muted" href="${LINKS.vk}" target="_blank" rel="noopener">Группа ВК →</a></div>
+    ${db.vkAppId ? `<div id="vk_posts">${vkPostsHtml()}</div>` : ''}
     ${list.length ? list.map(n => `<div class="post">
       ${n.img ? `<img class="post-img" src="${esc(n.img)}" alt="" onclick="openPic('${n.id}')">` : ''}
       ${n.text ? `<div class="post-t">${esc(n.text)}</div>` : ''}
       <div class="row"><span class="muted">${fmtDate(n.t)}</span><div class="spacer"></div>${n.link ? `<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener">Открыть в ВК →</a>` : ''}</div></div>`).join('')
-    : `<div class="vk-empty">Новостей пока нет<br><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="${LINKS.vk}" target="_blank" rel="noopener">Читать в группе ВК</a></div>`}</div>`;
+    : db.vkAppId ? '' : `<div class="vk-empty">Новостей пока нет<br><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="${LINKS.vk}" target="_blank" rel="noopener">Читать в группе ВК</a></div>`}</div>`;
 }
 function openPic(id){ const n = db.news.find(x => x.id === id); if (n) modal(`<img src="${esc(n.img)}" style="width:100%;border-radius:12px;display:block" alt="">
   ${n.text ? `<p>${esc(n.text)}</p>` : ''}<div class="row" style="margin-top:10px">${n.link ? `<a class="btn ghost" href="${esc(n.link)}" target="_blank" rel="noopener">Открыть в ВК</a>` : ''}<div class="spacer"></div><button class="btn" onclick="closeModal()">Закрыть</button></div>`); }
@@ -858,6 +929,7 @@ function vkFallback(el, text){
   el.innerHTML = `<div class="vk-empty">${text}<br><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="${LINKS.vk}" target="_blank" rel="noopener">Читать в группе ВК</a></div>`;
 }
 function initVkFeed(){
+  initVkId();
   const el = document.getElementById('vk_feed'); if (!el) return;
   const gid = (String(db.vkGroupId || '').match(/\d+/) || [''])[0];
   if (!gid) return vkFallback(el, 'Свежие посты, розыгрыши и новости — в нашей группе.');
@@ -1024,11 +1096,11 @@ function viewFarm(){
       <div class="card">
         <div class="row nowrap">${prodIcon(t)}
           <div><h3>${esc(t.name)}</h3><div class="muted">${craft
-            ? `Варится: <b>${esc(pr?.name || '?')}</b> — ${r.yield} шт ${every(r.hours)}`
+            ? `Выбрано: <b>${esc(pr?.name || '?')}</b> — ${r.yield} шт${o.cdName ? `<br>Перезарядка после «${esc(o.cdName)}»: ${durText(periodOf(o))}` : ''}`
             : `${fmt(t.yield)} монет ${every(t.hours)}`}</div></div></div>
         ${craft && t.recipes.length > 1 ? `<div class="pick">${t.recipes.map(rc => { const it = itemById(rc.item); return it ?
-          `<button class="${r.item===rc.item?'on':''}" data-lock="${r.item===rc.item?'':o.id}" onclick="setPick('${o.id}','${rc.item}')">${it.img ? `<img src="${esc(it.img)}" alt="">` : esc(it.emoji)}<span>${esc(it.name.replace('Термос с чаем','Чай').replace('Термос с кофе','Кофе'))}</span><small>${rc.yield} шт · ${durText(rc.hours)}</small></button>` : ''; }).join('')}</div>
-          <div class="muted lock-note" data-locknote="${o.id}">🔒 Сменить напиток можно, когда текущий будет готов</div>` : ''}
+          `<button class="${r.item===rc.item?'on':''}" onclick="setPick('${o.id}','${rc.item}')">${it.img ? `<img src="${esc(it.img)}" alt="">` : esc(it.emoji)}<span>${esc(it.name.replace('Термос с чаем','Чай').replace('Термос с кофе','Кофе'))}</span><small>${rc.yield} шт · ${durText(rc.hours)}</small></button>` : ''; }).join('')}</div>
+          <div class="muted lock-note">Выбирать можно в любой момент. Забрать — когда пройдёт перезарядка; после этого включится перезарядка забранного напитка (время на кнопке).</div>` : ''}
         <div class="progress"><div data-prog="${o.id}"></div></div>
         <div class="row"><div class="muted" data-left="${o.id}"></div><div class="spacer"></div>
           <button class="btn sm" data-dig="${o.id}" onclick="dig('${o.id}')">${craft ? 'Забрать' : 'Копать'}</button></div>
@@ -1040,17 +1112,14 @@ function viewFarm(){
   </div></div>
   <aside class="farm-side">${statsCard()}${miniTop()}${vkFeedHtml()}</aside></div>`;
 }
-function setPick(oid, pid){
-  const u = me(), o = u.owned.find(x => x.id === oid), t = ptype(o.typeId);
-  if (pickOf(o, t) === pid) return;
-  if (left(o) > 0) return toast('🔒 Пока варится «' + (itemById(pickOf(o, t))?.name || '') + '», сменить нельзя — дождитесь готовности', true);
-  const got = produce(u, o); // готовое забираем, и сразу ставим новый напиток
-  o.pick = pid; o.last = now(); save();
-  toast(`+${got.n} × ${got.item?.name} — в инвентаре. Теперь варится: ${itemById(pid)?.name}`); render();
+function setPick(oid, pid){ // только меняет выбор: ничего не забирает и таймер не трогает
+  db = load(); const u = me(), o = u.owned.find(x => x.id === oid); if (!o) return;
+  if (o.cd === undefined) o.cd = periodOf(o); // фиксируем текущую перезарядку, чтобы смена выбора её не меняла
+  o.pick = pid; save(); render();
 }
 function produce(u, o){
   const t = ptype(o.typeId); o.last = now();
-  if (isCraft(t)) { const r = recipeOf(o, t), pid = r.item; u.inv[pid] = (u.inv[pid] || 0) + r.yield; u.made = u.made || {}; u.made[pid] = (u.made[pid] || 0) + r.yield; return { item: itemById(pid), n: r.yield }; }
+  if (isCraft(t)) { const r = recipeOf(o, t), pid = r.item; o.cd = r.hours; o.cdName = itemById(pid)?.name || ''; u.inv[pid] = (u.inv[pid] || 0) + r.yield; u.made = u.made || {}; u.made[pid] = (u.made[pid] || 0) + r.yield; return { item: itemById(pid), n: r.yield }; }
   u.worms += t.yield; u.totalDug = (u.totalDug || 0) + t.yield; return { worms: t.yield };
 }
 function dig(oid){
@@ -1629,6 +1698,13 @@ function admSettings(){
     <label class="check" style="margin-top:12px"><input type="checkbox" ${db.newsMode==='vk'?'checked':''} onchange="db.newsMode=this.checked?'vk':'own';save();render()"> Вместо своих новостей показывать виджет ВК</label>
     <p class="muted" style="margin:0">В виджете ВК картинки часто не открываются (бесконечная загрузка) — это ограничение самого ВК. В своих новостях картинка открывается на сайте.</p>
   </div>
+  <h2>🔑 Вход через ВКонтакте (VK ID)</h2>
+  <div class="card">
+    <form onsubmit="saveVkApp(event)">
+      <label class="field"><span>ID приложения VK ID</span><input name="app" value="${esc(db.vkAppId || '')}" inputmode="numeric" placeholder="например, 52012345"></label>
+      <p class="muted" style="margin-top:0">С ним в блоке «Новости» появится кнопка «Войти через VK»: игрок входит своим аккаунтом ВК, и посты группы (ID ниже) грузятся прямо на сайт — картинки открываются целиком.<br>
+      Как получить: <a href="https://id.vk.com/about/business/go" target="_blank" rel="noopener">id.vk.com</a> → создать приложение «Веб» → указать домен сайта и доверенный Redirect URL <b>${esc(location.origin + location.pathname)}</b> → скопировать ID приложения сюда. Работает только на хостинге с https.</p>
+      <button class="btn">Сохранить</button></form></div>
   <h2>Лента ВКонтакте (виджет)</h2>
   <div class="card">
     <form onsubmit="saveVk(event)">
@@ -1678,6 +1754,7 @@ function saveBonus(e){
   if (!arr.length) return toast('Укажите хотя бы одно число', true);
   db.bonus = arr; save(); toast('Бонусы сохранены'); render();
 }
+function saveVkApp(e){ e.preventDefault(); db.vkAppId = ((new FormData(e.target).get('app') || '').match(/\d+/) || [''])[0]; save(); toast(db.vkAppId ? 'ID приложения сохранён' : 'Вход через ВК отключён'); render(); }
 function saveVk(e){ e.preventDefault(); db.vkGroupId = ((new FormData(e.target).get('gid') || '').match(/\d+/) || [''])[0]; save(); toast(db.vkGroupId ? 'ID группы сохранён' : 'Лента отключена'); render(); }
 function shift(h){ db.timeShift += h * HOUR; save(); toast(`Время сдвинуто на +${h} ч`); render(); }
 function resetAll(){ if (!confirm('Стереть ВСЕ данные (игроков, заявки, настройки)?')) return; localStorage.removeItem(DB_KEY); db = load(); setSession(null); }
@@ -1719,8 +1796,6 @@ function tick(){
   let anyReady = false;
   u.owned.forEach(o => {
     const l = left(o), total = periodOf(o) * HOUR;
-    document.querySelectorAll(`[data-lock="${o.id}"]`).forEach(b => b.classList.toggle('locked', l > 0));
-    const ln = document.querySelector(`[data-locknote="${o.id}"]`); if (ln) ln.style.visibility = l > 0 ? 'visible' : 'hidden';
     const p = document.querySelector(`[data-prog="${o.id}"]`); if (p) p.style.width = Math.max(0, Math.min(100, (1 - l/total) * 100)) + '%';
     const el = document.querySelector(`[data-left="${o.id}"]`); if (el) el.textContent = l > 0 ? '⏳ ' + fmtLeft(l) : '✅ Готово!';
     const b = document.querySelector(`[data-dig="${o.id}"]`); if (b) b.disabled = l > 0;
