@@ -1,5 +1,0 @@
-# Закрываем настройки и служебные файлы от просмотра из интернета
-<FilesMatch "^(config\.php|config\.example\.php|README\.md)$">
-  Require all denied
-</FilesMatch>
-Options -Indexes
