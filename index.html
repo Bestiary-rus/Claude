@@ -285,6 +285,38 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .post-ph{position:relative;cursor:zoom-in}
 .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);width:54px;height:54px;border-radius:50%;background:#000b;color:#fff;display:grid;place-items:center;font-style:normal;font-size:22px;pointer-events:none}
 .full-img{width:100%;border-radius:12px;display:block;margin-bottom:8px}
+/* v12 */
+.pos{color:#16a34a;font-weight:800}.neg{color:#dc2626;font-weight:800}
+[data-theme="dark"] .pos,[data-theme="night"] .pos{color:#4ade80}[data-theme="dark"] .neg,[data-theme="night"] .neg{color:#f87171}
+.hrow.op .hright{gap:2px;font-size:13px;white-space:nowrap}
+.hrow.op .hright svg{width:14px;height:14px;vertical-align:-2px}
+.hrow.unread{background:var(--primary-l);border-radius:10px;padding-left:8px;padding-right:8px}
+.bell{position:relative;padding:6px 9px;font-size:16px;line-height:1}
+.bell .badge{position:absolute;top:-6px;right:-6px;margin:0}
+.ref-link{display:flex;flex-direction:column;gap:8px;background:var(--gold-l);border:1px dashed var(--gold-b);border-radius:12px;padding:10px 12px}
+.ref-link input{width:100%;font-size:13px;padding:8px 10px}
+.promo-card{padding:10px 12px;margin-top:12px}
+.promo-card input{flex:1;min-width:0}
+.promo-ico{font-size:24px}
+.promo-code{font-size:18px;letter-spacing:1px;font-family:ui-monospace,monospace}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ach{display:flex;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.ach .hmain b{font-size:14px}.ach .muted{font-size:12px}
+.ach .progress{margin:6px 0 4px}
+.ach-i{width:42px;height:42px;border-radius:12px;background:var(--line2);display:grid;place-items:center;font-size:22px;flex:0 0 auto;filter:grayscale(.8);opacity:.7}
+.ach.got .ach-i,.ach.ready .ach-i{filter:none;opacity:1;background:var(--gold-l)}
+.ach.ready{border:2px solid var(--gold-b);box-shadow:0 0 0 3px #f5b30122}
+.ach.got{opacity:.85}
+.ach-set{display:grid;grid-template-columns:1fr 80px auto 1fr 60px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+.ach-set input,.ach-set select{padding:6px 8px;font-size:14px;min-width:0}
+@media(max-width:640px){.ach-set{grid-template-columns:1fr 1fr}.ach-set>span:first-child{grid-column:1/-1}.ach-set>span.muted{display:none}}
+.rules{white-space:pre-wrap;line-height:1.55;font-size:14px;margin-top:8px}
+.faq-i{padding:0;margin-bottom:8px}
+.faq-i summary{padding:13px 14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq-i summary::-webkit-details-marker{display:none}
+.faq-i summary:after{content:"＋";color:var(--primary);font-weight:800}
+.faq-i[open] summary:after{content:"−"}
+.faq-i p{margin:0;padding:0 14px 14px;color:var(--text2);white-space:pre-wrap;line-height:1.5}
 footer{border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;padding:22px 14px;text-align:center}
 footer b{color:var(--text)}
 @media(max-width:480px){.logo-t small{display:none}.logo-t b{font-size:15px}.hdr .chip{padding:5px 9px;font-size:14px}.hide-sm{display:none}}
@@ -328,6 +360,7 @@ footer b{color:var(--text)}
   <div><b>Ферма Митяй Live</b> · фанатский проект для игроков «Русской Рыбалки 4»</div>
   <div id="foot-social" style="margin:12px 0"></div>
   <div style="margin-top:6px">Идея и концепция — <b>Митяй Live</b> · Разработчик — <b>Усатый нянь (Wandemin)</b></div>
+  <div style="margin-top:8px"><button class="link" onclick="openHelp()">❓ Правила и частые вопросы</button></div>
   <div style="margin-top:6px;font-size:12px">Проект не связан с разработчиками игры «Русская Рыбалка 4».</div>
 </footer>
 <div class="toast-box" id="toasts"></div>
@@ -468,6 +501,27 @@ const DRINK_ITEMS = () => [
   { id:'gn_cognac',  cat:'gn', name:'Коньяк выдержанный', qty:'1 порция', emoji:'🥃', img:'', price:30000, forSale:false, active:true },
   { id:'gn_wine',    cat:'gn', name:'Элитное вино', qty:'1 порция', emoji:'🍷', img:'', price:80000, forSale:false, active:true },
 ];
+const DEFAULT_FAQ = () => ({
+  rules: `1. Один человек — один аккаунт. Мультиаккаунты ради бонусов и рефералки блокируются вместе с наградами.
+2. Указывайте точный ник в «Русской Рыбалке 4». Если предметы ушли на неверный ник по вашей ошибке — они не возвращаются.
+3. Запрещено пользоваться ошибками сайта. Нашли баг — напишите админам в чат, за это бывает бонус.
+4. Покупки в донат-магазине не возвращаются.
+5. Админы отправляют предметы вручную, по очереди. Обычно — в течение суток.
+6. Оскорбления админов и других игроков в чате — блокировка.
+7. Проект фанатский и не связан с разработчиками игры «Русская Рыбалка 4».`,
+  items: [
+    { q: 'Что это за сайт?', a: 'Фанатская ферма для игроков «Русской Рыбалки 4» от Митяй Live. Копаете монеты, меняете их на голд наживку (ГН) и выводите её в игру на свой ник.' },
+    { q: 'Как получить монеты?', a: 'Лопаты копают монеты сами — заходите и нажимайте «Копать», когда таймер дойдёт до конца. Ещё монеты дают: ежедневный бонус, промокоды со стримов и награды за достижения (в профиле).' },
+    { q: 'Как вывести наживку в игру?', a: 'Профиль → Инвентарь → выберите, сколько вывести → «Вывести в игру» → проверьте ник. Админ отправит предметы в игре вручную, а вам придёт уведомление 🔔.' },
+    { q: 'Сколько ждать вывод?', a: 'Обычно в течение суток. Статус видно в профиле в «Истории выводов». Когда предметы отправят — придёт уведомление 🔔.' },
+    { q: 'Почему заявку отклонили?', a: 'Причина приходит в уведомлении 🔔 и видна в «Истории выводов». Все предметы из отклонённой заявки сразу возвращаются в инвентарь.' },
+    { q: 'Как работают самовар и самогонный аппарат?', a: 'Выберите, что хотите получить, — менять выбор можно в любой момент. Кнопка «Забрать» доступна, когда закончилась перезарядка. После того как забрали, включается перезарядка именно этого напитка: чай — 1 час, кофе — 4 часа, элитное вино — неделя.' },
+    { q: 'Где взять промокод?', a: 'Митяй называет промокоды на стримах — следите за эфирами на YouTube, VK Видео и Twitch. Ввести код можно на странице «Ферма».' },
+    { q: 'Как работает реферальная программа?', a: 'Скопируйте свою ссылку в профиле и отправьте другу. С каждого пополнения друга вы получаете процент на счёт — и ещё с друзей ваших друзей (3 уровня). Подарок за приглашение вы с другом получите, когда он пополнит счёт.' },
+    { q: 'Я забыл пароль', a: 'Нажмите «Забыли пароль?» на странице входа — код придёт на привязанную почту. Если почты нет — напишите админам в чат.' },
+    { q: 'Остались вопросы?', a: 'Нажмите кнопку 💬 внизу справа — это чат с админами. Ответим как можно скорее.' },
+  ],
+});
 const BONUS_ITEM = () => ({ id:'bonus_mayskiy', cat:'gn', name:'Личинка майского жука (бонус)', qty:'15 шт', emoji:'🎁', img:GN_IMG.mayskiy, price:5000, forSale:false, active:true });
 function migrate(d){ // дополняет старые данные новыми полями
   if (!d.users.some(u => u.role === 'owner')) { const a = d.users.find(u => u.id === 'admin') || d.users.find(u => u.role === 'admin'); if (a) a.role = 'owner'; }
@@ -489,24 +543,53 @@ function migrate(d){ // дополняет старые данные новым�
   if (!d.live) d.live = { on: !!d.liveManual, where: ['yt', 'vkv', 'tw'] };
   if (!d.streamUrls) d.streamUrls = { ...STREAM_DEFAULT };
   if (!d.news) d.news = [];
+  if (d.ref.minTop === undefined) d.ref.minTop = 100;
+  if (!d.promos) d.promos = [];
+  if (!d.alog) d.alog = [];
+  if (!d.achR) d.achR = {};
+  if (!d.faq) d.faq = DEFAULT_FAQ();
   d.users.forEach(u => { if (!u.refCode) u.refCode = refCodeGen(d); if (u.rub === undefined) u.rub = 0; });
   return d;
 }
 function refCodeGen(d){ let c; do { c = Math.random().toString(36).slice(2, 8).toUpperCase(); } while ((d || db).users.some(u => u.refCode === c)); return c; }
 const fmtRub = n => (Math.round(n * 100) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
 // пополнение счёта: деньги игроку + проценты пригласившим по 3 уровням
-function topUp(u, amount){
+function topUp(u, amount, note){
   amount = Math.round(amount * 100) / 100; if (!(amount > 0)) return [];
   u.rub = (u.rub || 0) + amount; u.paid = (u.paid || 0) + amount;
+  op(u, { k: 'topup', r: amount, x: note });
+  // защита от накрутки: подарок за приглашение — только когда приглашённый пополнил счёт от minTop ₽
+  if (u.refBy && u.refPending && u.paid >= (db.ref.minTop || 0)) {
+    u.refPending = false; u.refOk = true;
+    const inv = db.users.find(x => x.id === u.refBy), it = db.ref.on && itemById(db.ref.itemId);
+    if (it) [u, inv].filter(Boolean).forEach(x => { x.inv[it.id] = (x.inv[it.id] || 0) + db.ref.count; op(x, { k: 'refgift', items: [[it.id, db.ref.count]], x: x === u ? 'вы пришли по приглашению' : 'друг ' + maskLogin(u.login) + ' пополнил счёт' }); });
+  }
   const got = []; let p = u.refBy;
   (db.ref.on ? db.ref.levels : []).forEach((pct, i) => {
     const inv = p && db.users.find(x => x.id === p); if (!inv) { p = null; return; }
     const b = Math.round(amount * pct) / 100;
     if (b > 0) { inv.rub = (inv.rub || 0) + b; inv.refEarn = (inv.refEarn || 0) + b;
-      (inv.refLog = inv.refLog || []).unshift({ from: u.id, lvl: i + 1, amount, bonus: b, t: now() }); inv.refLog.length = Math.min(inv.refLog.length, 50); got.push([inv, b]); }
+      (inv.refLog = inv.refLog || []).unshift({ from: u.id, lvl: i + 1, amount, bonus: b, t: now() }); inv.refLog.length = Math.min(inv.refLog.length, 50); got.push([inv, b]);
+      op(inv, { k: 'ref', r: b, x: `${i + 1} ур. · ${maskLogin(u.login)}` }); }
     p = inv.refBy;
   });
   return got;
+}
+// история операций игрока (дневные сборы с лопат и хозяйства склеиваются в одну строку)
+function op(u, o){
+  if (!u) return; u.ops = u.ops || []; const last = u.ops[0];
+  if ((o.k === 'dig' || o.k === 'craft') && last && last.k === o.k && dayKey(last.t) === dayKey(now())) {
+    last.c = (last.c || 0) + (o.c || 0); last.n = (last.n || 1) + 1; last.t = now();
+    (o.items || []).forEach(([id, n]) => { const x = (last.items = last.items || []).find(y => y[0] === id); x ? x[1] += n : last.items.push([id, n]); });
+    return;
+  }
+  const rec = { t: now(), k: o.k }; ['c', 'r', 'x'].forEach(f => { if (o[f]) rec[f] = o[f]; }); if (o.items && o.items.length) rec.items = o.items;
+  u.ops.unshift(rec); if (u.ops.length > 300) u.ops.length = 300;
+}
+function notify(u, text){ if (!u) return; (u.notes = u.notes || []).unshift({ id: uid(), t: now(), text, read: false }); if (u.notes.length > 50) u.notes.length = 50; }
+function alog(a, d){ // журнал действий админов — видит только главный
+  const u = me(); if (!u || !isStaff(u)) return;
+  db.alog = db.alog || []; db.alog.unshift({ t: now(), by: u.id, a, d: d || '' }); if (db.alog.length > 1000) db.alog.length = 1000;
 }
 function refTree(u){ // кто приглашён на 1, 2 и 3 уровне
   const l1 = db.users.filter(x => x.refBy === u.id), l2 = db.users.filter(x => l1.some(a => a.id === x.refBy)), l3 = db.users.filter(x => l2.some(a => a.id === x.refBy));
@@ -671,7 +754,23 @@ function sendStaffMsg(e){
   e.preventDefault(); const inp = document.getElementById('s-msg'), text = inp.value.trim(); if (!text || !chatWith) return;
   pushMsg(chatWith, { from: 'staff', by: me().id, text, t: Date.now() }, 'ur'); lastChatTotal++; render(); document.getElementById('s-msg')?.focus();
 }
-let lastChatTotal = -1;
+let lastChatTotal = -1, lastNotes = -1, lastNotesUid = null;
+function openNotes(){
+  db = load(); const u = me(), list = u.notes || [];
+  modal(`<h2>🔔 Уведомления</h2>${list.length ? `<div class="hist" style="padding:0">${list.map(n => `<div class="hrow ${n.read ? '' : 'unread'}"><div class="hmain"><b style="font-weight:${n.read ? 600 : 800}">${esc(n.text)}</b><div class="muted">${fmtDate(n.t)}</div></div></div>`).join('')}</div>`
+    : '<p class="muted">Пока пусто. Здесь появится сообщение, когда админ отправит предметы в игру или отклонит заявку.</p>'}
+    <button class="btn full" style="margin-top:12px" onclick="closeModal()">Закрыть</button>`);
+  list.forEach(n => n.read = true); save(); lastNotes = 0; renderHeader();
+}
+function pollNotes(){
+  const u = me(); if (!u) { lastNotes = -1; return; }
+  const un = (u.notes || []).filter(n => !n.read).length;
+  if (lastNotesUid === u.id && lastNotes >= 0 && un > lastNotes) {
+    beep(); toast(u.notes[0].text); renderHeader();
+    if (!adminMode && tab === 'profile' && !document.querySelector('#modal') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render();
+  }
+  lastNotes = un; lastNotesUid = u.id;
+}
 function pollChats(){
   db = load(); const total = Object.values(db.chats || {}).reduce((a, c) => a + c.msgs.length, 0), u = me();
   if (lastChatTotal >= 0 && total > lastChatTotal && u) {
@@ -679,6 +778,7 @@ function pollChats(){
     if (!isStaff(u) && chatOf(u.id)?.ur && !chatOpen) { beep(); toast('💬 Админ ответил в чате'); }
   }
   lastChatTotal = total;
+  pollNotes();
   refreshUserChat();
   const sb = document.getElementById('s-msgs');
   if (sb && chatWith) { const c = chatOf(chatWith); if (sb.dataset.sig !== String(c ? c.msgs.length : 0)) { sb.innerHTML = msgsHtml(c, 'staff'); sb.dataset.sig = c ? c.msgs.length : 0; if (c && c.us) { c.us = 0; save(); } scrollMsgs(); } }
@@ -732,6 +832,7 @@ function renderHeader(){
       <div class="logo-t"><b>Ферма Митяй Live</b><small>Русская Рыбалка 4</small></div></div>
     <div class="spacer"></div>
     ${adminMode ? `<button class="iconbtn" onclick="adminMode=false;go('profile')">← На сайт</button>` : ''}
+    ${u && !adminMode ? (() => { const un = (u.notes || []).filter(x => !x.read).length; return `<button class="iconbtn bell" title="Уведомления" onclick="openNotes()">🔔${un ? `<span class="badge">${un}</span>` : ''}</button>`; })() : ''}
     ${u && !adminMode ? `<div class="chip" id="balance">${COIN_SVG} ${fmt(u.worms)}</div>` : ''}
     ${u ? `<button class="avatar" title="Профиль" onclick="adminMode=false;go('profile')">${avatarHtml(u, 36)}${n || (isAdmin() && chatUnreadStaff()) ? '<i class="dot"></i>' : ''}</button>` : ''}`;
 }
@@ -770,6 +871,7 @@ function viewAuth(){
         <div class="step"><b>3</b>Покупай наживку от ${fmt(min)} монет — она копится в инвентаре</div>
         <div class="step"><b>4</b>Выводи пачкой в игру на свой ник</div>
       </div>
+      <button class="btn ghost full" style="margin:0 0 12px" onclick="openHelp()">❓ Правила и частые вопросы</button>
       <div class="card" style="margin-top:4px"><h3 style="margin-bottom:10px">Команда проекта</h3>${creditsHtml()}</div>
     </div>
     <div>
@@ -793,8 +895,8 @@ function viewAuth(){
           <label class="field"><span>Почта (для восстановления пароля, можно позже)</span><input name="email" type="email" autocomplete="email"></label>
           <label class="field"><span>Пароль</span><input name="pass" type="password" required minlength="6" autocomplete="new-password"></label>
           <label class="field"><span>Пароль ещё раз</span><input name="pass2" type="password" required autocomplete="new-password"></label>
-          ${db.ref.on ? `<label class="field"><span>Код приглашения (если есть)</span><input name="ref" value="${esc(refFromUrl)}" maxlength="12" style="text-transform:uppercase" placeholder="Например, AB12CD"></label>
-          ${refGiftText() ? `<p class="muted" style="margin-top:-4px">🎁 По коду друга вы оба получите ${esc(refGiftText())}.</p>` : ''}` : ''}
+          ${db.ref.on ? `<label class="field"><span>${refFromUrl ? '✅ Вас пригласил друг — код уже подставлен' : 'Код приглашения (если есть)'}</span><input name="ref" value="${esc(refFromUrl)}" maxlength="12" style="text-transform:uppercase" placeholder="Например, AB12CD"></label>
+          ${refGiftText() ? `<p class="muted" style="margin-top:-4px">🎁 Вы с другом получите ${esc(refGiftText())}, когда вы пополните счёт от ${db.ref.minTop} ₽.</p>` : ''}` : ''}
           <button class="btn full">Создать аккаунт</button>
         </form>`}
     </div>
@@ -895,10 +997,9 @@ function doRegister(e){
   const u = { id: uid(), login, nick, email: email || '', emailOk: false, pass: hash(pass), role: 'user', worms: 0, totalDug: 0, created: now(),
               owned: [{ id: uid(), typeId: free.id, last: now() - free.hours * HOUR }], inv: {}, bonus: {}, rub: 0, refCode: refCodeGen() };
   let gift = '';
-  if (inviter && db.ref.on) { u.refBy = inviter.id; const it = itemById(db.ref.itemId);
-    if (it) { [u, inviter].forEach(x => x.inv[it.id] = (x.inv[it.id] || 0) + db.ref.count); gift = refGiftText(); } }
+  if (inviter && db.ref.on) { u.refBy = inviter.id; u.refPending = true; gift = refGiftText(); }
   db.users.push(u); save(); localStorage.removeItem('mitya_ref'); refFromUrl = ''; setSession(u.id);
-  toast(gift ? `Аккаунт создан! Лопата и ${gift} по приглашению — уже ваши 🎁` : 'Аккаунт создан! Держи бесплатную лопату 🎁');
+  toast(gift ? `Аккаунт создан! Пополните счёт от ${db.ref.minTop} ₽ — и вы с другом получите ${gift} 🎁` : 'Аккаунт создан! Держи бесплатную лопату 🎁');
   if (email) setTimeout(() => emailVerify(email), 400);
 }
 
@@ -954,12 +1055,12 @@ function emailConfirm(e){
 }
 
 /* ================== ПОЛЬЗОВАТЕЛЬ ================== */
-const USER_TABS = ['farm','shop','donate','profile'];
+const USER_TABS = ['farm','shop','donate','profile','help'];
 function userTabs(){
   const u = me(), ready = u.owned.filter(o => left(o) <= 0).length + (bonusState(u).claimed ? 0 : 1), inv = invCount(u);
-  return tabsHtml([['farm','🌱 Ферма',ready||''],['shop','🛒 Магазин'],['donate','💎 Донат'],['profile','👤 Профиль',(isAdmin()&&newOrders())||'']]);
+  return tabsHtml([['farm','🌱 Ферма',ready||''],['shop','🛒 Магазин'],['donate','💎 Донат'],['profile','👤 Профиль',(achReady(u).length + ((isAdmin()&&newOrders())||0))||''],['help','❓ Помощь']]);
 }
-function userView(){ return ({farm:viewFarm, shop:viewShop, donate:viewDonate, profile:viewProfile}[tab] || viewFarm)(); }
+function userView(){ return ({farm:viewFarm, shop:viewShop, donate:viewDonate, profile:viewProfile, help:viewHelp}[tab] || viewFarm)(); }
 const left = o => o.last + periodOf(o) * HOUR - now();
 const pickOf = (o, t) => recipeOf(o, t).item;
 
@@ -999,8 +1100,9 @@ function bonusCard(){
 function claimBonus(){
   const u = me(), s = bonusState(u); if (s.claimed) return;
   const amount = db.bonus[s.todayIdx];
-  u.worms += amount; u.bonus = { last: dayKey(now()), streak: s.streak + 1, total: s.total + 1 };
+  u.worms += amount; u.bonus = { last: dayKey(now()), streak: s.streak + 1, total: s.total + 1, best: Math.max((u.bonus || {}).best || 0, s.streak + 1) };
   const g = db.bonusGift;
+  op(u, { k: 'bonus', c: amount, items: s.giftToday && itemById(g.itemId) ? [[g.itemId, g.count]] : null, x: 'серия ' + (s.streak + 1) });
   if (s.giftToday && itemById(g.itemId)) { u.inv[g.itemId] = (u.inv[g.itemId] || 0) + g.count; save();
     toast(`🎉 +${fmt(amount)} монет и подарок: ${giftName()} — в инвентаре!`); return render(); }
   save(); toast(`🎁 +${fmt(amount)} монет! Серия: ${s.streak + 1}`); render();
@@ -1015,6 +1117,7 @@ function viewFarm(){
   <h1>Твоя ферма</h1>
   <p class="sub">Хозяйство: <b>${u.owned.length}</b> · Монет ≈ ${W(Math.round(perDay))} в сутки</p>
   ${bonusCard()}
+  ${promoCard()}
   <button class="btn green full" id="collectAll" onclick="collectAll()" style="margin:12px 0">Собрать всё готовое</button>
   <div class="grid">
     ${u.owned.map(o => { const t = ptype(o.typeId), craft = isCraft(t), r = craft ? recipeOf(o, t) : null, pr = r ? itemById(r.item) : null; return `
@@ -1044,8 +1147,8 @@ function setPick(oid, pid){ // только меняет выбор: ничег�
 }
 function produce(u, o){
   const t = ptype(o.typeId); o.last = now();
-  if (isCraft(t)) { const r = recipeOf(o, t), pid = r.item; o.cd = r.hours; o.cdName = itemById(pid)?.name || ''; u.inv[pid] = (u.inv[pid] || 0) + r.yield; u.made = u.made || {}; u.made[pid] = (u.made[pid] || 0) + r.yield; return { item: itemById(pid), n: r.yield }; }
-  u.worms += t.yield; u.totalDug = (u.totalDug || 0) + t.yield; return { worms: t.yield };
+  if (isCraft(t)) { const r = recipeOf(o, t), pid = r.item; o.cd = r.hours; o.cdName = itemById(pid)?.name || ''; u.inv[pid] = (u.inv[pid] || 0) + r.yield; op(u, { k: 'craft', items: [[pid, r.yield]] }); u.made = u.made || {}; u.made[pid] = (u.made[pid] || 0) + r.yield; return { item: itemById(pid), n: r.yield }; }
+  u.worms += t.yield; u.totalDug = (u.totalDug || 0) + t.yield; op(u, { k: 'dig', c: t.yield }); return { worms: t.yield };
 }
 function dig(oid){
   const u = me(), o = u.owned.find(x => x.id === oid); if (!o || left(o) > 0) return;
@@ -1107,7 +1210,7 @@ function confirmBuyItem(e, id){
   if (!i || !i.active || !i.forSale) return toast('Товар недоступен', true);
   if (!(n >= 1)) return toast('Укажите количество', true);
   if (u.worms < i.price * n) return toast('Не хватает монет', true);
-  u.worms -= i.price * n; u.inv[id] = (u.inv[id] || 0) + n; save(); closeModal();
+  u.worms -= i.price * n; u.inv[id] = (u.inv[id] || 0) + n; op(u, { k: 'buy', c: -i.price * n, items: [[id, n]] }); save(); closeModal();
   toast(`Куплено: ${i.name} × ${n} — в инвентаре 🎒`); render();
 }
 
@@ -1143,7 +1246,7 @@ function buyProducer(id){
 function confirmProducer(id){
   db = load(); const u = me(), t = db.producers.find(x => x.id === id);
   if ((u.rub || 0) < t.price) return toast('Недостаточно денег на счёте', true);
-  u.rub = Math.round((u.rub - t.price) * 100) / 100;
+  u.rub = Math.round((u.rub - t.price) * 100) / 100; op(u, { k: 'donate', r: -t.price, x: t.name });
   u.owned.push({ id: uid(), typeId: id, last: now() - (isCraft(t) ? t.recipes[0].hours : t.hours) * HOUR }); save(); closeModal();
   toast(`${t.name} — уже на ферме!`); go('farm');
 }
@@ -1182,6 +1285,10 @@ function viewProfile(){
       <div class="hright"><span class="status ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
     </div>`; }).join('')}</div>`
   : `<div class="card empty" style="padding:20px">Выводов пока не было.</div>`}
+  ${achHtml(u)}
+  <h2>📜 История операций</h2>
+  <div class="seg" style="margin-bottom:8px">${[['all','Все'],['c','Монеты'],['r','Счёт ₽'],['i','Предметы']].map(([k, l]) => `<button class="tab ${opsFilter === k ? 'active' : ''}" onclick="opsFilter='${k}';opsShown=30;render()">${l}</button>`).join('')}</div>
+  ${opsHtml(u)}
   <h2>⚙️ Настройки аккаунта</h2>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">
     ${refCard(u)}
@@ -1215,6 +1322,29 @@ function viewProfile(){
   <div class="card" style="margin-top:16px"><h3 style="margin-bottom:10px">Мы в соцсетях</h3>${socialHtml()}</div>
   <div style="margin-top:16px"><button class="btn ghost full" onclick="logout()">Выйти из аккаунта</button></div>`;
 }
+const OPK = { dig: '⛏️ Лопаты накопали', craft: '🫖 Забрано с хозяйства', bonus: '🎁 Ежедневный бонус', buy: '🛒 Покупка в магазине', topup: '💳 Пополнение счёта',
+  donate: '💎 Покупка в донат-магазине', ref: '👥 Доход с рефералов', refgift: '🎁 Подарок за приглашение', promo: '🎟 Промокод', ach: '🏅 Награда за достижение',
+  admin: '🛡 Изменение от админа', withdraw: '📤 Заявка на вывод', reject: '↩️ Возврат: заявка отклонена' };
+let opsFilter = 'all', opsShown = 30;
+function opsHtml(u){
+  const f = { all: () => true, c: o => o.c, r: o => o.r, i: o => o.items && o.items.length }[opsFilter] || (() => true);
+  const list = (u.ops || []).filter(f);
+  if (!list.length) return `<div class="card empty" style="padding:20px">Операций пока нет</div>`;
+  const sg = n => n > 0 ? '+' : '−', cl = n => n > 0 ? 'pos' : 'neg';
+  const itm = ([id, n]) => { const x = itemById(id) || { name: 'товар', qty: '' }; return `<span class="${cl(n)}">${sg(n)}${esc(totalText(x.qty, Math.abs(n)))} ${esc(x.name)}</span>`; };
+  return `<div class="card hist">${list.slice(0, opsShown).map(o => `<div class="hrow op">
+    <div class="hmain"><b>${OPK[o.k] || esc(o.k)}${o.n > 1 ? ` <span class="muted">· ${o.n} раз за день</span>` : ''}</b><div class="muted">${fmtDate(o.t)}${o.x ? ' · ' + esc(o.x) : ''}</div></div>
+    <div class="hright">${o.c ? `<span class="${cl(o.c)}">${sg(o.c)}${fmt(Math.abs(o.c))} ${COIN_SVG}</span>` : ''}${o.r ? `<span class="${cl(o.r)}">${sg(o.r)}${fmtRub(Math.abs(o.r))}</span>` : ''}${(o.items || []).map(itm).join('')}</div></div>`).join('')}</div>
+    ${list.length > opsShown ? `<button class="btn ghost full" style="margin-top:8px" onclick="opsShown+=30;render()">Показать ещё</button>` : ''}`;
+}
+function viewHelp(){
+  return `<h1>❓ Правила и вопросы</h1>
+  <div class="card"><h3>📜 Правила</h3><div class="rules">${esc(db.faq.rules)}</div></div>
+  <h2>Частые вопросы</h2>
+  <div class="faq">${db.faq.items.map(q => `<details class="card faq-i"><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p></details>`).join('')}</div>
+  ${session && !isStaff(me()) ? `<div class="card add-card" style="margin-top:12px"><p class="muted" style="margin:0 0 8px">Не нашли ответ?</p><button class="btn" onclick="toggleChat(true)">💬 Написать админам</button></div>` : ''}`;
+}
+function openHelp(){ if (session) { adminMode = false; go('help'); } else modal(viewHelp() + `<button class="btn full" style="margin-top:12px" onclick="closeModal()">Закрыть</button>`); }
 function invStep(id, d, max){ const el = document.getElementById('w_' + id); el.value = Math.min(max, Math.max(0, (+el.value || 0) + d)); }
 function withdrawStart(e){
   e.preventDefault(); const u = me(), f = new FormData(e.target), lines = [];
@@ -1241,25 +1371,29 @@ function withdrawConfirm(e){
   lines.forEach(l => { u.inv[l.itemId] -= l.count; if (!u.inv[l.itemId]) delete u.inv[l.itemId]; });
   db.orders.unshift({ id: uid(), userId: u.id, login: u.login, nick: f.get('nick').trim(), comment: f.get('comment').trim(),
     lines, status: 'new', created: now() });
+  op(u, { k: 'withdraw', items: lines.map(l => [l.itemId, -l.count]), x: 'на ник ' + f.get('nick').trim() });
   save(); closeModal(); toast('Заявка на вывод отправлена! Ждите в игре 🎣'); render();
 }
 function refCard(u){
   if (!db.ref.on) return '';
-  const tree = refTree(u), L = db.ref.levels;
+  const tree = refTree(u), L = db.ref.levels, ok = tree[0].filter(x => x.refOk).length, wait = tree[0].length - ok;
   return `<div class="card ref-card"><h3>👥 Пригласи друзей</h3>
-    <p class="muted" style="margin:4px 0 10px">С каждого пополнения друзей — процент вам на счёт.${refGiftText() ? ` А при регистрации вы оба получите <b>${esc(refGiftText())}</b>.` : ''}</p>
-    <div class="ref-code"><span class="muted">Ваш код</span><b>${esc(u.refCode)}</b><button class="btn sm" onclick="copyRef()">Скопировать ссылку</button></div>
+    <p class="muted" style="margin:4px 0 10px">Отправьте другу ссылку — с каждого его пополнения процент идёт вам на счёт.${refGiftText() ? ` Когда друг пополнит счёт от ${db.ref.minTop} ₽, вы оба получите <b>${esc(refGiftText())}</b>.` : ''}</p>
+    <div class="ref-link"><input id="refLinkInp" readonly value="${esc(refLink(u))}" onclick="this.select()">
+      <div class="row" style="gap:6px"><button class="btn sm" onclick="copyRef()">📋 Скопировать ссылку</button>${navigator.share ? `<button class="btn ghost sm" onclick="shareRef()">📤 Поделиться</button>` : ''}</div></div>
     <div class="ref-levels">${L.map((pct, i) => `<div><small>${i + 1} уровень</small><b>${pct}%</b><span class="muted">${tree[i].length} ${plural(tree[i].length,'человек','человека','человек')}</span></div>`).join('')}</div>
+    ${wait ? `<div class="srow"><span>⏳ Ждут пополнения от ${db.ref.minTop} ₽</span><b>${wait}</b></div>` : ''}
     <div class="srow"><span>💰 Заработано на рефералах</span><b>${fmtRub(u.refEarn || 0)}</b></div>
     ${(u.refLog || []).slice(0, 5).map(l => { const f = db.users.find(x => x.id === l.from);
-      return `<div class="srow"><span class="muted">${fmtDate(l.t)} · ${l.lvl} ур. · ${esc(maskLogin(f ? f.login : '?'))} пополнил на ${fmtRub(l.amount)}</span><b style="color:var(--green,#16a34a)">+${fmtRub(l.bonus)}</b></div>`; }).join('')}
+      return `<div class="srow"><span class="muted">${fmtDate(l.t)} · ${l.lvl} ур. · ${esc(maskLogin(f ? f.login : '?'))} пополнил на ${fmtRub(l.amount)}</span><b class="pos">+${fmtRub(l.bonus)}</b></div>`; }).join('')}
     <p class="muted" style="margin-bottom:0">Вы приглашаете друга — ${L[0]}%, он приглашает своего — вам ${L[1]}%, тот ещё одного — вам ${L[2]}%.</p></div>`;
 }
 function copyRef(){
-  const t = refLink(me());
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Ссылка скопирована: ' + t))
-    .catch(() => modal(`<h2>Ваша ссылка</h2><input value="${esc(t)}" readonly onclick="this.select()" style="width:100%"><p class="muted">Код: <b>${esc(me().refCode)}</b></p><button class="btn full" onclick="closeModal()">Готово</button>`));
+  const t = refLink(me()), inp = document.getElementById('refLinkInp');
+  const fallback = () => { if (inp) { inp.select(); try { document.execCommand('copy'); return toast('Ссылка скопирована'); } catch(e){} } toast('Выделите ссылку и скопируйте вручную', true); };
+  navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('Ссылка скопирована — отправьте её другу'), fallback) : fallback();
 }
+function shareRef(){ navigator.share({ title: 'Ферма Митяй Live', text: 'Залетай на ферму Митяя: копай монеты и меняй на голд наживку для РР4!', url: refLink(me()) }).catch(() => {}); }
 function topUpStart(need){
   modal(`<h2>💳 Пополнить счёт</h2><p>На счёте: <b>${fmtRub(me().rub || 0)}</b></p>
     <form onsubmit="topUpDo(event)">
@@ -1301,16 +1435,168 @@ function savePass(e){
 }
 
 /* ================== АДМИН-ПАНЕЛЬ (открывается из профиля) ================== */
-const ADMIN_TABS = ['orders','chats','atop','items','producers','users','settings'];
+const ADMIN_TABS = ['orders','chats','atop','promos','items','producers','users','faq','log','settings'];
 const allowedTabs = () => isOwner() ? ADMIN_TABS : ['orders','chats','atop'];
 let orderFilter = 'new';
 function openAdmin(){ adminMode = true; tab = 'orders'; render(); window.scrollTo({top:0}); }
 function adminTabs(){
-  const all = [['orders','📋 Заявки',newOrders()||''],['chats','💬 Чаты',chatUnreadStaff()||''],['atop','🏆 Топ админов'],['items','🎣 Товары'],['producers','⛏️ Лопаты и хозяйство'],['users','👥 Игроки и админы'],['settings','⚙️ Настройки']];
+  const all = [['orders','📋 Заявки',newOrders()||''],['chats','💬 Чаты',chatUnreadStaff()||''],['atop','🏆 Топ админов'],['promos','🎟 Промокоды'],['items','🎣 Товары'],['producers','⛏️ Лопаты и хозяйство'],['users','👥 Игроки и админы'],['faq','❓ Правила и FAQ'],['log','📜 Журнал'],['settings','⚙️ Настройки']];
   return `<div class="admin-bar">${ROLE_LABEL[me().role]} · ${esc(me().login)}${isOwner() ? '' : ' <span style="font-weight:500">— заявки, чаты и топ админов</span>'}</div>` +
     tabsHtml(all.filter(([id]) => allowedTabs().includes(id)));
 }
-function adminView(){ return ({orders:admOrders, chats:admChats, atop:admTop, items:admItems, producers:admProducers, users:admUsers, settings:admSettings}[tab] || admOrders)(); }
+function adminView(){ return ({orders:admOrders, chats:admChats, atop:admTop, promos:admPromos, log:admLog, faq:admFaq, items:admItems, producers:admProducers, users:admUsers, settings:admSettings}[tab] || admOrders)(); }
+
+const genPromo = () => 'MITYA' + Math.random().toString(36).slice(2, 6).toUpperCase();
+function promoReward(p){ const it = p.itemId && itemById(p.itemId);
+  return [p.coins ? fmt(p.coins) + ' монет' : '', it ? `${totalText(it.qty, p.count)} ${it.name}` : ''].filter(Boolean).join(' + ') || 'без награды'; }
+function promoState(p){
+  if (!p.on) return ['⏸ Выключен', 'st-rejected'];
+  if (p.until && now() > p.until) return ['⌛ Истёк', 'st-rejected'];
+  if (p.max && p.uses.length >= p.max) return ['🏁 Закончился', 'st-rejected'];
+  return ['✅ Активен', 'st-sent'];
+}
+function admPromos(){
+  return `<h1>🎟 Промокоды</h1><p class="sub">Назовите код на стриме — зрители вводят его на странице «Ферма» и получают награду. Один игрок — одна активация кода.</p>
+  <div class="card"><h3>Новый промокод</h3><form onsubmit="addPromo(event)" style="margin-top:10px">
+    <div class="edit-grid"><label class="field"><span>Код</span><input name="code" required maxlength="24" style="text-transform:uppercase" value="${genPromo()}"></label>
+      <label class="field"><span>Монет</span><input name="coins" type="number" min="0" value="1000"></label></div>
+    <div class="edit-grid"><label class="field"><span>Предмет в инвентарь (необязательно)</span><select name="itemId"><option value="">— без предмета —</option>
+        ${db.items.map(i => `<option value="${i.id}">${esc(i.name)}${i.qty ? ' (' + esc(i.qty) + ')' : ''}</option>`).join('')}</select></label>
+      <label class="field"><span>Сколько наборов</span><input name="count" type="number" min="1" value="1"></label></div>
+    <div class="edit-grid"><label class="field"><span>Активаций всего (0 — без лимита)</span><input name="max" type="number" min="0" value="100"></label>
+      <label class="field"><span>Действует до (пусто — бессрочно)</span><input name="until" type="datetime-local"></label></div>
+    <button class="btn gold">Создать промокод</button></form></div>
+  <h2>Все промокоды</h2>
+  ${db.promos.length ? `<div class="list">${db.promos.map(p => { const st = promoState(p); return `<div class="card promo-adm">
+    <div class="row"><b class="promo-code">${esc(p.code)}</b><span class="status ${st[1]}">${st[0]}</span><div class="spacer"></div>
+      <button class="btn ghost sm" onclick="togglePromo('${p.id}')">${p.on ? 'Выключить' : 'Включить'}</button><button class="btn red sm" onclick="delPromo('${p.id}')">Удалить</button></div>
+    <div class="muted" style="margin-top:6px">🎁 ${esc(promoReward(p))} · активаций: <b style="color:var(--text)">${p.uses.length}${p.max ? ' / ' + p.max : ''}</b>${p.until ? ' · до ' + fmtDate(p.until) : ''}</div>
+    ${p.uses.length ? `<div class="muted" style="margin-top:4px;font-size:12px">Последние: ${p.uses.slice(-8).reverse().map(x => esc((db.users.find(u => u.id === x.u) || {}).login || '—')).join(', ')}</div>` : ''}
+  </div>`; }).join('')}</div>` : '<div class="empty">Промокодов пока нет</div>'}`;
+}
+function addPromo(e){
+  e.preventDefault(); const f = new FormData(e.target), code = f.get('code').trim().toUpperCase().replace(/\s+/g, '');
+  if (!/^[A-ZА-ЯЁ0-9_-]{3,24}$/.test(code)) return toast('Код: 3–24 буквы или цифры, без пробелов', true);
+  if (db.promos.some(p => p.code === code)) return toast('Такой код уже есть', true);
+  const p = { id: uid(), code, coins: Math.max(0, Math.floor(+f.get('coins') || 0)), itemId: f.get('itemId'), count: Math.max(1, Math.floor(+f.get('count') || 1)),
+    max: Math.max(0, Math.floor(+f.get('max') || 0)), until: f.get('until') ? new Date(f.get('until')).getTime() : 0, uses: [], on: true, t: now() };
+  if (!p.coins && !p.itemId) return toast('Укажите награду: монеты или предмет', true);
+  db.promos.unshift(p); alog('Создал промокод', `${code}: ${promoReward(p)}${p.max ? ' · ' + p.max + ' акт.' : ''}`); save(); toast('Промокод создан: ' + code); render();
+}
+function togglePromo(id){ const p = db.promos.find(x => x.id === id); p.on = !p.on; alog(p.on ? 'Включил промокод' : 'Выключил промокод', p.code); save(); render(); }
+function delPromo(id){ const p = db.promos.find(x => x.id === id); if (!confirm('Удалить промокод ' + p.code + '?')) return; alog('Удалил промокод', p.code); db.promos = db.promos.filter(x => x.id !== id); save(); render(); }
+function usePromo(e){
+  e.preventDefault(); db = load(); const u = me(), code = new FormData(e.target).get('code').trim().toUpperCase().replace(/\s+/g, '');
+  if (!code) return;
+  const p = db.promos.find(x => x.code === code);
+  if (!p) return toast('Такого промокода нет — проверьте написание', true);
+  if (p.uses.some(x => x.u === u.id)) return toast('Вы уже активировали этот промокод', true);
+  const st = promoState(p); if (st[1] !== 'st-sent') return toast('Промокод не действует: ' + st[0].slice(2).toLowerCase(), true);
+  p.uses.push({ u: u.id, t: now() }); u.promoUsed = (u.promoUsed || 0) + 1;
+  if (p.coins) u.worms += p.coins;
+  const it = p.itemId && itemById(p.itemId); if (it) u.inv[it.id] = (u.inv[it.id] || 0) + p.count;
+  op(u, { k: 'promo', c: p.coins, items: it ? [[it.id, p.count]] : null, x: p.code });
+  save(); toast(`🎟 Промокод активирован: ${promoReward(p)}!`); render();
+}
+function promoCard(){
+  return `<form class="card promo-card" onsubmit="usePromo(event)"><div class="row nowrap"><span class="promo-ico">🎟</span>
+    <input name="code" placeholder="Промокод со стрима" maxlength="24" autocomplete="off" style="text-transform:uppercase"><button class="btn gold">Активировать</button></div></form>`;
+}
+
+/* ---------- Журнал действий админов (только главный) ---------- */
+let logBy = '', logShown = 100;
+function admLog(){
+  const staff = db.users.filter(isStaff), list = (db.alog || []).filter(l => !logBy || l.by === logBy);
+  return `<h1>📜 Журнал действий админов</h1><p class="sub">Видит только главный админ. Хранятся последние 1000 действий: заявки, выдачи игрокам, товары, цены, настройки, промокоды.</p>
+  <div class="row" style="margin-bottom:10px"><select onchange="logBy=this.value;logShown=100;render()" style="max-width:220px"><option value="">Все админы</option>
+    ${staff.map(u => `<option value="${u.id}" ${logBy === u.id ? 'selected' : ''}>${esc(u.login)}</option>`).join('')}</select><span class="muted">Записей: ${list.length}</span></div>
+  ${list.length ? `<div class="card hist">${list.slice(0, logShown).map(l => { const a = db.users.find(u => u.id === l.by); return `<div class="hrow">${avatarHtml(a, 32)}
+    <div class="hmain"><b>${esc(l.a)}</b><div class="muted">${esc(l.d)}</div></div>
+    <div class="hright"><b style="font-size:13px">${esc(a ? a.login : 'удалённый админ')}</b><span class="muted">${fmtDate(l.t)}</span></div></div>`; }).join('')}</div>
+    ${list.length > logShown ? `<button class="btn ghost full" style="margin-top:8px" onclick="logShown+=100;render()">Показать ещё</button>` : ''}` : '<div class="empty">Пока пусто</div>'}`;
+}
+
+/* ---------- Правила и FAQ: редактор ---------- */
+function admFaq(){
+  return `<h1>❓ Правила и вопросы</h1><p class="sub">Это видят все на странице «Помощь» (и гости — по ссылке внизу сайта).</p>
+  <form id="faqForm" onsubmit="saveFaq(event)">
+    <div class="card"><h3>📜 Правила</h3><textarea name="rules" rows="9" style="margin-top:8px">${esc(db.faq.rules)}</textarea></div>
+    <h2>Частые вопросы</h2>
+    ${db.faq.items.map((q, i) => `<div class="card" style="margin-bottom:10px">
+      <label class="field"><span>Вопрос ${i + 1}</span><input name="q${i}" value="${esc(q.q)}"></label>
+      <label class="field"><span>Ответ</span><textarea name="a${i}" rows="3">${esc(q.a)}</textarea></label>
+      <div class="row"><button type="button" class="btn ghost sm" onclick="moveFaq(${i},-1)" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn ghost sm" onclick="moveFaq(${i},1)" ${i < db.faq.items.length - 1 ? '' : 'disabled'}>↓</button>
+        <div class="spacer"></div><button type="button" class="btn red sm" onclick="delFaq(${i})">Удалить</button></div></div>`).join('')}
+    <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" onclick="addFaq()">＋ Добавить вопрос</button><div class="spacer"></div><button class="btn">Сохранить всё</button></div>
+  </form>`;
+}
+function readFaqForm(){ const el = document.getElementById('faqForm'); if (!el) return; const f = new FormData(el);
+  db.faq.rules = f.get('rules'); db.faq.items = db.faq.items.map((q, i) => ({ q: (f.get('q' + i) || '').trim(), a: (f.get('a' + i) || '').trim() })); }
+function saveFaq(e){ e.preventDefault(); readFaqForm(); db.faq.items = db.faq.items.filter(q => q.q); alog('Изменил правила и FAQ', db.faq.items.length + ' вопросов'); save(); toast('Сохранено'); render(); }
+function addFaq(){ readFaqForm(); db.faq.items.push({ q: 'Новый вопрос', a: '' }); render(); }
+function delFaq(i){ readFaqForm(); db.faq.items.splice(i, 1); render(); }
+function moveFaq(i, d){ readFaqForm(); const a = db.faq.items; [a[i], a[i + d]] = [a[i + d], a[i]]; render(); }
+
+/* ---------- Достижения ---------- */
+const sentOrders = u => db.orders.filter(o => o.userId === u.id && o.status === 'sent').length;
+const ACH = [
+  { id: 'dig1', icon: '⛏️', name: 'Первая тысяча', desc: 'Накопай 1 000 монет', v: u => u.totalDug || 0, goal: 1000, coins: 500 },
+  { id: 'dig2', icon: '⛏️', name: 'Копатель', desc: 'Накопай 10 000 монет', v: u => u.totalDug || 0, goal: 10000, coins: 2000 },
+  { id: 'dig3', icon: '💰', name: 'Золотоискатель', desc: 'Накопай 100 000 монет', v: u => u.totalDug || 0, goal: 100000, coins: 10000 },
+  { id: 'dig4', icon: '🏦', name: 'Монетный двор', desc: 'Накопай 1 000 000 монет', v: u => u.totalDug || 0, goal: 1000000, coins: 50000 },
+  { id: 'streak7', icon: '📅', name: 'Неделя без пропусков', desc: 'Забирай ежедневный бонус 7 дней подряд', v: u => (u.bonus || {}).best || (u.bonus || {}).streak || 0, goal: 7, coins: 1000 },
+  { id: 'streak30', icon: '🗓', name: 'Месяц на ферме', desc: 'Забирай ежедневный бонус 30 дней подряд', v: u => (u.bonus || {}).best || (u.bonus || {}).streak || 0, goal: 30, coins: 7000 },
+  { id: 'tea', icon: '🍵', name: 'Чайный мастер', desc: 'Получи 100 термосов с чаем', v: u => (u.made || {}).gn_tea || 0, goal: 100, coins: 3000 },
+  { id: 'coffee', icon: '☕', name: 'Кофеман', desc: 'Получи 100 термосов с кофе', v: u => (u.made || {}).gn_coffee || 0, goal: 100, coins: 3000 },
+  { id: 'wine', icon: '🍷', name: 'Сомелье', desc: 'Дождись элитного вина', v: u => (u.made || {}).gn_wine || 0, goal: 1, coins: 5000 },
+  { id: 'out1', icon: '📤', name: 'Первый улов', desc: 'Получи предметы в игре', v: sentOrders, goal: 1, coins: 500 },
+  { id: 'out10', icon: '🎣', name: 'Постоянный клиент', desc: '10 выполненных выводов', v: sentOrders, goal: 10, coins: 3000 },
+  { id: 'ref1', icon: '👥', name: 'Друг рядом', desc: 'Пригласи друга, который пополнит счёт', v: u => db.users.filter(x => x.refBy === u.id && x.refOk).length, goal: 1, coins: 2000 },
+  { id: 'ref5', icon: '👑', name: 'Лидер команды', desc: 'Пригласи 5 друзей, которые пополнят счёт', v: u => db.users.filter(x => x.refBy === u.id && x.refOk).length, goal: 5, coins: 10000 },
+  { id: 'promo1', icon: '🎟', name: 'На волне стрима', desc: 'Активируй промокод', v: u => u.promoUsed || 0, goal: 1, coins: 300 },
+  { id: 'shovels', icon: '🧰', name: 'Коллекционер лопат', desc: 'Собери 3 лопаты', v: u => u.owned.filter(o => !isCraft(ptype(o.typeId))).length, goal: 3, coins: 2000 },
+  { id: 'farm', icon: '🏡', name: 'Хозяин', desc: 'Заведи самовар и самогонный аппарат', v: u => new Set(u.owned.filter(o => isCraft(ptype(o.typeId))).map(o => o.typeId)).size, goal: 2, coins: 3000 },
+];
+const achR = a => ({ coins: a.coins, itemId: '', count: 1, ...((db.achR || {})[a.id] || {}) });
+const achReady = u => ACH.filter(a => !(u.ach || {})[a.id] && a.v(u) >= a.goal);
+function achRewardText(r){ const it = r.itemId && itemById(r.itemId);
+  return [r.coins ? fmt(r.coins) + ' монет' : '', it ? `${totalText(it.qty, r.count)} ${it.name}` : ''].filter(Boolean).join(' + ') || 'без награды'; }
+function achHtml(u){
+  const got = ACH.filter(a => (u.ach || {})[a.id]).length, ready = achReady(u).length;
+  return `<h2>🏅 Достижения <span class="muted" style="font-size:15px;font-weight:600">${got} / ${ACH.length}</span>${ready ? `<span class="badge">${ready}</span>` : ''}</h2>
+  <div class="ach-grid">${[...ACH].sort((a, b) => achOrder(u, a) - achOrder(u, b)).slice(0, achAll ? ACH.length : 6).map(a => { const done = (u.ach || {})[a.id], val = a.v(u), rd = !done && val >= a.goal, r = achR(a);
+    return `<div class="ach ${done ? 'got' : ''} ${rd ? 'ready' : ''}"><div class="ach-i">${a.icon}</div>
+      <div class="hmain"><b>${esc(a.name)}</b><div class="muted">${esc(a.desc)}</div>
+        ${done ? '' : `<div class="progress"><div style="width:${Math.min(100, val / a.goal * 100)}%"></div></div>`}
+        <div class="muted ach-r">${done ? '✅ Получено' : fmt(Math.min(val, a.goal)) + ' / ' + fmt(a.goal)} · 🎁 ${esc(achRewardText(r))}</div></div>
+      ${rd ? `<button class="btn gold sm" onclick="claimAch('${a.id}')">Забрать</button>` : ''}</div>`; }).join('')}</div>
+  <button class="btn ghost full" style="margin-top:8px" onclick="achAll=!achAll;render()">${achAll ? 'Свернуть' : 'Показать все достижения (' + ACH.length + ')'}</button>`;
+}
+let achAll = false;
+// сначала готовые к получению, потом самые близкие к цели, полученные — в конце
+function achOrder(u, a){ if ((u.ach || {})[a.id]) return 2; const k = Math.min(1, a.v(u) / a.goal); return k >= 1 ? -1 : 1 - k; }
+function claimAch(id){
+  db = load(); const u = me(), a = ACH.find(x => x.id === id); if (!a || (u.ach || {})[id] || a.v(u) < a.goal) return;
+  const r = achR(a), it = r.itemId && itemById(r.itemId);
+  u.ach = u.ach || {}; u.ach[id] = now();
+  if (r.coins) u.worms += r.coins; if (it) u.inv[it.id] = (u.inv[it.id] || 0) + r.count;
+  op(u, { k: 'ach', c: r.coins, items: it ? [[it.id, r.count]] : null, x: a.name });
+  save(); toast(`🏅 «${a.name}»: ${achRewardText(r)}!`); render();
+}
+function achSettings(){
+  return `<div class="card" style="margin-top:12px"><h3>🏅 Награды за достижения</h3>
+    <form onsubmit="saveAch(event)" style="margin-top:10px">
+    ${ACH.map(a => { const r = achR(a); return `<div class="ach-set"><span>${a.icon} <b>${esc(a.name)}</b><br><span class="muted">${esc(a.desc)}</span></span>
+      <input name="c_${a.id}" type="number" min="0" value="${r.coins}" title="Монет"><span class="muted">монет +</span>
+      <select name="i_${a.id}"><option value="">— без предмета —</option>${db.items.map(i => `<option value="${i.id}" ${i.id === r.itemId ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select>
+      <input name="n_${a.id}" type="number" min="1" value="${r.count}" title="Наборов"></div>`; }).join('')}
+    <button class="btn" style="margin-top:8px">Сохранить</button></form></div>`;
+}
+function saveAch(e){
+  e.preventDefault(); const f = new FormData(e.target);
+  ACH.forEach(a => db.achR[a.id] = { coins: Math.max(0, Math.floor(+f.get('c_' + a.id) || 0)), itemId: f.get('i_' + a.id), count: Math.max(1, Math.floor(+f.get('n_' + a.id) || 1)) });
+  alog('Изменил награды за достижения', ''); save(); toast('Награды сохранены'); render();
+}
 
 function admTop(){
   const staff = db.users.filter(isStaff).map(u => {
@@ -1382,21 +1668,25 @@ function canAct(o){
 function takeOrder(id){
   const o = freshOrder(id); if (!o) return;
   if (o.status !== 'new') { const w = db.users.find(u => u.id === o.takenBy); toast(o.status === 'taken' ? `Уже в работе у ${staffName(w)}` : 'Заявка уже обработана', true); return render(); }
-  Object.assign(o, { status: 'taken', takenBy: me().id, takenAt: now() }); save();
+  Object.assign(o, { status: 'taken', takenBy: me().id, takenAt: now() }); alog('Взял заявку в работу', `${o.login} → ${o.nick}: ${orderTitle(o)}`); save();
   orderFilter = 'mine'; toast('Заявка ваша — отправьте предметы в игре'); render();
 }
 function releaseOrder(id){
   const o = freshOrder(id); if (!canAct(o)) return;
-  Object.assign(o, { status: 'new', takenBy: null, takenAt: null }); save(); toast('Заявка возвращена в «ожидают»'); render();
+  Object.assign(o, { status: 'new', takenBy: null, takenAt: null }); alog('Вернул заявку в очередь', `${o.login} → ${o.nick}: ${orderTitle(o)}`); save(); toast('Заявка возвращена в «ожидают»'); render();
 }
 function finishOrder(id){
   const o = freshOrder(id); if (!canAct(o)) return;
   if (!confirm(`Точно отправили в игре на ник «${o.nick}»?\n\n` + orderLines(o).map(l => `• ${l.name} — ${totalText(l.qty, l.count)}`).join('\n'))) return;
-  Object.assign(o, { status: 'sent', doneBy: me().id, doneAt: now() }); save(); toast('Отмечено как отправленное ✅'); render();
+  Object.assign(o, { status: 'sent', doneBy: me().id, doneAt: now() });
+  notify(db.users.find(x => x.id === o.userId), `✅ Предметы отправлены в игру на ник «${o.nick}»: ${orderTitle(o)}`);
+  alog('Отправил предметы в игру', `${o.login} → ${o.nick}: ${orderTitle(o)}`);
+  save(); toast('Отмечено как отправленное ✅'); render();
 }
 function reopenOrder(id){
   const o = freshOrder(id); if (!o || !isOwner()) return;
-  if (o.status === 'rejected') moveInv(o, -1);
+  if (o.status === 'rejected') { moveInv(o, -1); op(db.users.find(x => x.id === o.userId), { k: 'admin', items: orderLines(o).map(l => [l.itemId, -l.count]), x: 'отклонённая заявка снова открыта' }); }
+  alog('Снова открыл заявку', `${o.login} → ${o.nick}: ${orderTitle(o)}`);
   Object.assign(o, { status: 'new', takenBy: null, takenAt: null, doneBy: null, doneAt: null }); save(); toast('Заявка снова ожидает'); render();
 }
 function rejectOrder(id){
@@ -1410,6 +1700,10 @@ function doReject(e, id){
   e.preventDefault(); const note = new FormData(e.target).get('note').trim(); closeModal();
   const o = freshOrder(id); if (!canAct(o)) return;
   moveInv(o, +1); Object.assign(o, { status: 'rejected', adminNote: note, doneBy: me().id, doneAt: now() });
+  const pu = db.users.find(x => x.id === o.userId);
+  op(pu, { k: 'reject', items: orderLines(o).map(l => [l.itemId, l.count]), x: note });
+  notify(pu, `❌ Заявка отклонена: ${orderTitle(o)}. Причина: ${note || 'не указана'}. Предметы вернулись в инвентарь.`);
+  alog('Отклонил заявку', `${o.login} → ${o.nick}: ${orderTitle(o)}${note ? ' · причина: ' + note : ''}`);
   save(); toast('Заявка отклонена, предметы возвращены'); render();
 }
 
@@ -1456,10 +1750,10 @@ function saveItem(e, id){
   e.preventDefault(); const f = new FormData(e.target), i = itemById(id);
   Object.assign(i, { name: f.get('name').trim(), qty: f.get('qty').trim(), price: Math.max(1, +f.get('price')),
     cat: f.get('cat'), forSale: !!f.get('forSale'), active: !!f.get('active') });
-  save(); toast('Сохранено'); render();
+  alog('Изменил товар', `${i.name} · цена ${fmt(i.price)} · ${i.active ? 'активен' : 'выключен'}`); save(); toast('Сохранено'); render();
 }
-function addItem(cat){ db.items.push({ id: uid(), cat, name: 'Новая наживка', qty: '10 шт', emoji: cat==='gn'?'⭐':'🎣', img:'', price: cat==='gn'?5000:1000, forSale: true, active: false }); save(); render(); toast('Добавлено (выключено, пока не отметите «Активен»)'); }
-function delItem(id){ if (!confirm('Удалить позицию?')) return; db.items = db.items.filter(i => i.id !== id); save(); render(); }
+function addItem(cat){ db.items.push({ id: uid(), cat, name: 'Новая наживка', qty: '10 шт', emoji: cat==='gn'?'⭐':'🎣', img:'', price: cat==='gn'?5000:1000, forSale: true, active: false }); alog('Добавил товар', 'новая позиция'); save(); render(); toast('Добавлено (выключено, пока не отметите «Активен»)'); }
+function delItem(id){ if (!confirm('Удалить позицию?')) return; alog('Удалил товар', itemById(id)?.name); db.items = db.items.filter(i => i.id !== id); save(); render(); }
 function bulkAdd(e){
   e.preventDefault(); const f = new FormData(e.target), cat = f.get('cat'); let n = 0;
   f.get('list').split('\n').forEach(line => {
@@ -1467,7 +1761,7 @@ function bulkAdd(e){
     db.items.push({ id: uid(), cat, name: m[1].trim(), qty: '', emoji: cat==='gn'?'⭐':'🎣', img:'', price: +m[2].replace(/\s/g,''), forSale: true, active: true }); n++;
   });
   if (!n) return toast('Не нашёл строк формата «Название — цена»', true);
-  save(); toast(`Добавлено позиций: ${n}`); render();
+  alog('Добавил товары списком', n + ' шт'); save(); toast(`Добавлено позиций: ${n}`); render();
 }
 function uploadImg(e, id){
   const file = e.target.files[0]; if (!file) return;
@@ -1477,11 +1771,11 @@ function uploadImg(e, id){
     const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
     c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
     itemById(id).img = c.toDataURL('image/jpeg', .82); URL.revokeObjectURL(url);
-    save(); toast('Картинка загружена'); render();
+    alog('Загрузил картинку товара', itemById(id)?.name); save(); toast('Картинка загружена'); render();
   };
   img.src = url;
 }
-function clearImg(id){ itemById(id).img = ''; save(); render(); }
+function clearImg(id){ itemById(id).img = ''; alog('Убрал картинку товара', itemById(id)?.name); save(); render(); }
 
 function admProducers(){
   return `<h1>Лопаты и хозяйство</h1><p class="sub">Лопаты копают монеты. Хозяйство (самовар, аппарат) производит выбранные товары прямо в инвентарь.</p>
@@ -1512,9 +1806,9 @@ function saveProducer(e, id){
   const recipes = f.getAll('prod').map(item => ({ item, yield: Math.max(1, Math.floor(+f.get('ry_' + item) || 1)), hours: Math.max(0.1, +f.get('rh_' + item) || 1) }));
   Object.assign(t, { skin: f.get('skin'), name: f.get('name').trim(), recipes, yield: Math.max(1, +f.get('yield')),
     hours: Math.max(0.1, +f.get('hours')), price: Math.max(0, +f.get('price')), free: !!f.get('free') });
-  save(); toast('Сохранено'); render();
+  alog('Изменил лопату/хозяйство', `${t.name} · ${fmt(t.price)} ₽`); save(); toast('Сохранено'); render();
 }
-function addProducer(){ db.producers.push({ id: uid(), name: 'Новая лопата', skin: 'iron', recipes: [], yield: 300, hours: 1, price: 990 }); save(); render(); }
+function addProducer(){ db.producers.push({ id: uid(), name: 'Новая лопата', skin: 'iron', recipes: [], yield: 300, hours: 1, price: 990 }); alog('Добавил лопату', 'новая позиция'); save(); render(); }
 
 function admUsers(){
   const staff = db.users.filter(isStaff);
@@ -1556,16 +1850,21 @@ function editUser(id){
     </form>`);
 }
 function saveUser(e, id){
-  e.preventDefault(); const f = new FormData(e.target), u = db.users.find(x => x.id === id);
-  u.nick = f.get('nick').trim(); u.worms = Math.max(0, +f.get('worms'));
-  const ra = +f.get('rubAdd') || 0; if (ra > 0) topUp(u, ra); else if (ra < 0) u.rub = Math.max(0, Math.round(((u.rub || 0) + ra) * 100) / 100);
-  if (f.get('pass')) u.pass = hash(f.get('pass'));
-  if (u.role !== 'owner' && f.get('role')) u.role = f.get('role') === 'admin' ? 'admin' : 'user';
-  const it = f.get('item'), n = Math.max(1, Math.floor(+f.get('itemN') || 1)); if (it) u.inv[it] = (u.inv[it] || 0) + n;
-  const g = f.get('give'); if (g) { const t = ptype(g); u.owned.push({ id: uid(), typeId: g, last: now() - (isCraft(t) ? t.recipes[0].hours : t.hours) * HOUR }); }
+  e.preventDefault(); const f = new FormData(e.target), u = db.users.find(x => x.id === id), ch = [];
+  const nick = f.get('nick').trim(); if (nick !== u.nick) { ch.push(`ник «${u.nick}» → «${nick}»`); u.nick = nick; }
+  const w = Math.max(0, +f.get('worms')); if (w !== u.worms) { ch.push(`монеты ${fmt(u.worms)} → ${fmt(w)}`); op(u, { k: 'admin', c: w - u.worms }); u.worms = w; }
+  const ra = +f.get('rubAdd') || 0;
+  if (ra > 0) { topUp(u, ra, 'зачислил админ'); ch.push(`+${fmtRub(ra)} на счёт`); }
+  else if (ra < 0) { const before = u.rub || 0; u.rub = Math.max(0, Math.round((before + ra) * 100) / 100); op(u, { k: 'admin', r: u.rub - before }); ch.push(`${fmtRub(u.rub - before)} со счёта`); }
+  if (f.get('pass')) { u.pass = hash(f.get('pass')); ch.push('задал новый пароль'); }
+  if (u.role !== 'owner' && f.get('role')) { const r = f.get('role') === 'admin' ? 'admin' : 'user'; if (r !== u.role) { ch.push('роль: ' + (r === 'admin' ? 'админ' : 'игрок')); u.role = r; } }
+  const it = f.get('item'), n = Math.max(1, Math.floor(+f.get('itemN') || 1));
+  if (it) { u.inv[it] = (u.inv[it] || 0) + n; op(u, { k: 'admin', items: [[it, n]] }); ch.push(`выдал ${itemById(it)?.name} × ${n}`); }
+  const g = f.get('give'); if (g) { const t = ptype(g); u.owned.push({ id: uid(), typeId: g, last: now() - (isCraft(t) ? t.recipes[0].hours : t.hours) * HOUR }); op(u, { k: 'admin', x: 'выдано: ' + t.name }); ch.push('выдал ' + t.name); }
+  if (ch.length) alog('Изменил игрока ' + u.login, ch.join(', '));
   save(); closeModal(); toast('Игрок обновлён'); render();
 }
-function delUser(id){ if (!confirm('Удалить игрока? Его заявки останутся.')) return; db.users = db.users.filter(u => u.id !== id); save(); closeModal(); render(); }
+function delUser(id){ if (!confirm('Удалить игрока? Его заявки останутся.')) return; alog('Удалил игрока', (db.users.find(u => u.id === id) || {}).login); db.users = db.users.filter(u => u.id !== id); save(); closeModal(); render(); }
 
 function notifyBlock(){
   const p = ('Notification' in window) ? Notification.permission : 'unsupported';
@@ -1597,11 +1896,13 @@ function admSettings(){
       <label class="check"><input type="checkbox" name="on" ${db.ref.on?'checked':''}> Программа включена</label>
       <div class="edit-grid-3">${db.ref.levels.map((v, i) => `<label class="field"><span>${i + 1} уровень, %</span><input name="l${i}" type="number" min="0" max="100" step="0.1" value="${v}"></label>`).join('')}</div>
       <p class="muted" style="margin-top:0">Процент от каждого пополнения счёта приглашённых зачисляется пригласившим на счёт (₽).</p>
-      <div class="edit-grid"><label class="field"><span>Бонус обоим при регистрации</span><select name="itemId"><option value="">— без бонуса —</option>
+      <div class="edit-grid"><label class="field"><span>Подарок обоим (когда приглашённый пополнит счёт)</span><select name="itemId"><option value="">— без бонуса —</option>
         ${db.items.map(i => `<option value="${i.id}" ${i.id===db.ref.itemId?'selected':''}>${esc(i.name)}${i.qty?' ('+esc(i.qty)+')':''}</option>`).join('')}</select></label>
         <label class="field"><span>Сколько наборов</span><input name="count" type="number" min="1" value="${db.ref.count}"></label></div>
-      <p class="muted" style="margin-top:0">Сейчас: ${refGiftText() ? esc(refGiftText()) + ' каждому' : 'без бонуса'}.</p>
+      <label class="field"><span>Подарок выдаётся, когда приглашённый пополнит счёт от, ₽</span><input name="minTop" type="number" min="0" value="${db.ref.minTop}"></label>
+      <p class="muted" style="margin-top:0">Сейчас: ${refGiftText() ? esc(refGiftText()) + ' каждому после пополнения от ' + db.ref.minTop + ' ₽' : 'без подарка'}. Это защита от накрутки: без пополнения подарка нет.</p>
       <button class="btn">Сохранить</button></form></div>
+  ${achSettings()}
   <h2>🔴 Стрим</h2>
   <div class="card">
     <p class="muted" style="margin-top:0">Отметьте, где идёт эфир, и включите плашку — на сайте появятся кнопки именно на эти площадки. Twitch на хостинге определяется и сам.</p>
@@ -1632,8 +1933,8 @@ function admSettings(){
 }
 function saveRef(e){
   e.preventDefault(); const f = new FormData(e.target);
-  db.ref = { on: !!f.get('on'), levels: [0, 1, 2].map(i => Math.min(100, Math.max(0, +f.get('l' + i) || 0))), itemId: f.get('itemId'), count: Math.max(1, Math.floor(+f.get('count') || 1)) };
-  save(); toast('Реферальная программа сохранена'); render();
+  db.ref = { on: !!f.get('on'), levels: [0, 1, 2].map(i => Math.min(100, Math.max(0, +f.get('l' + i) || 0))), itemId: f.get('itemId'), count: Math.max(1, Math.floor(+f.get('count') || 1)), minTop: Math.max(0, +f.get('minTop') || 0) };
+  alog('Изменил реферальную программу', `${db.ref.on ? 'вкл' : 'выкл'} · ${db.ref.levels.join('/')}% · подарок ${refGiftText() || 'нет'} после ${db.ref.minTop} ₽`); save(); toast('Реферальная программа сохранена'); render();
 }
 function saveLive(e){
   e.preventDefault(); const f = new FormData(e.target);
@@ -1641,30 +1942,30 @@ function saveLive(e){
   db.live = { on: !!f.get('on'), where: f.getAll('where').filter(id => db.streamUrls[id]) };
   if (db.live.on && !db.live.where.length) { db.live.on = false; toast('Отметьте хотя бы одну площадку со ссылкой', true); }
   else toast(db.live.on ? '🔴 Плашка включена: ' + db.live.where.map(id => STREAMS.find(s => s.id === id).name).join(', ') : 'Плашка выключена');
-  save(); render();
+  alog('Плашка стрима', db.live.on ? 'включил: ' + db.live.where.join(', ') : 'выключил'); save(); render();
 }
 function addNews(e){
   e.preventDefault(); const f = new FormData(e.target), text = (f.get('text') || '').trim(), link = (f.get('link') || '').trim(), file = f.get('img');
   const done = img => { if (!text && !img) return toast('Добавьте текст или картинку', true);
-    db.news.unshift({ id: uid(), text, link: /^https?:\/\//.test(link) ? link : '', img: img || '', t: Date.now() }); db.news = db.news.slice(0, 20); save(); toast('Новость опубликована'); render(); };
+    db.news.unshift({ id: uid(), text, link: /^https?:\/\//.test(link) ? link : '', img: img || '', t: Date.now() }); db.news = db.news.slice(0, 20); alog('Опубликовал новость', text.slice(0, 80)); save(); toast('Новость опубликована'); render(); };
   if (!file || !file.size) return done('');
   const im = new Image(), url = URL.createObjectURL(file);
   im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas');
     c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', .8)); };
   im.onerror = () => toast('Не удалось открыть картинку', true); im.src = url;
 }
-function delNews(id){ if (!confirm('Удалить новость?')) return; db.news = db.news.filter(n => n.id !== id); save(); render(); }
+function delNews(id){ if (!confirm('Удалить новость?')) return; alog('Удалил новость', (db.news.find(n => n.id === id) || {}).text?.slice(0, 80)); db.news = db.news.filter(n => n.id !== id); save(); render(); }
 function saveGift(e){
   e.preventDefault(); const f = new FormData(e.target);
   db.bonusGift = { every: Math.max(1, Math.floor(+f.get('every') || 5)), itemId: f.get('itemId'), count: Math.max(1, Math.floor(+f.get('count') || 1)) };
-  save(); toast('Подарок сохранён'); render();
+  alog('Изменил подарок за N-й вход', giftName() + ' · каждый ' + db.bonusGift.every + '-й'); save(); toast('Подарок сохранён'); render();
 }
 function saveBonus(e){
   e.preventDefault(); const arr = new FormData(e.target).get('bonus').split(/[,;\s]+/).map(Number).filter(n => n > 0).map(Math.floor);
   if (!arr.length) return toast('Укажите хотя бы одно число', true);
-  db.bonus = arr; save(); toast('Бонусы сохранены'); render();
+  db.bonus = arr; alog('Изменил ежедневный бонус', arr.join(', ')); save(); toast('Бонусы сохранены'); render();
 }
-function shift(h){ db.timeShift += h * HOUR; save(); toast(`Время сдвинуто на +${h} ч`); render(); }
+function shift(h){ db.timeShift += h * HOUR; alog('Сдвинул время (тест)', '+' + h + ' ч'); save(); toast(`Время сдвинуто на +${h} ч`); render(); }
 function resetAll(){ if (!confirm('Стереть ВСЕ данные (игроков, заявки, настройки)?')) return; localStorage.removeItem(DB_KEY); db = load(); setSession(null); }
 
 /* ================== СТРИМ: ОТСЛЕЖИВАНИЕ ЭФИРА ================== */
