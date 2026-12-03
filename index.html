@@ -280,6 +280,13 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 #vk_posts{margin-bottom:6px}
 .vk-login{background:var(--primary-l);border-radius:12px;padding:12px;margin-bottom:8px}
 .post-ph{position:relative}.post-ph span{position:absolute;right:8px;bottom:16px;background:#000a;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
+/* лента новостей */
+.post-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.post-h svg,.post-logo{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border-radius:8px;background:var(--primary-l);font-size:17px}
+.post-h b{font-size:14px}.post-h .muted{font-size:12px}
+.post-ph{position:relative;cursor:zoom-in}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);width:54px;height:54px;border-radius:50%;background:#000b;color:#fff;display:grid;place-items:center;font-style:normal;font-size:22px;pointer-events:none}
+.full-img{width:100%;border-radius:12px;display:block;margin-bottom:8px}
 footer{border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;padding:22px 14px;text-align:center}
 footer b{color:var(--text)}
 @media(max-width:480px){.logo-t small{display:none}.logo-t b{font-size:15px}.hdr .chip{padding:5px 9px;font-size:14px}.hide-sm{display:none}}
@@ -906,19 +913,50 @@ function initVkId(){
   sc.onerror = () => { vkidLoaded = false; const b = document.getElementById('vkid_btn'); if (b) b.innerHTML = '<p class="muted">Нет связи с ВК</p>'; };
   document.head.appendChild(sc);
 }
+/* ---------- Лента новостей: посты ВК, скачанные к нам сервером (news/news.json), + свои посты админа ---------- */
+let syncNews = null, syncUpdated = 0, newsShown = 8;
+function loadSyncNews(){
+  if (!/^https?:$/.test(location.protocol)) return; // из файла на телефоне читать нечего
+  fetch('news/news.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (!d || !Array.isArray(d.posts)) return; const sig = d.updated + ':' + d.posts.length;
+      if (sig === loadSyncNews.sig) return; loadSyncNews.sig = sig; syncNews = d.posts; syncUpdated = d.updated * 1000; refreshNews(); })
+    .catch(() => {});
+}
+function allNews(){
+  const vk = (syncNews || []).map(p => ({ key: 'v' + p.id, src: 'vk', t: p.date * 1000, text: p.text || '', media: p.media || [], link: p.link }));
+  const own = (db.news || []).map(n => ({ key: 'o' + n.id, src: 'own', t: n.t, text: n.text || '', media: n.img ? [{ src: n.img }] : [], link: n.link }));
+  return [...vk, ...own].sort((a, b) => b.t - a.t);
+}
+function newsListHtml(){
+  const all = allNews(), list = all.slice(0, newsShown);
+  if (!list.length) return db.vkAppId ? '' : `<div class="vk-empty">Новостей пока нет<br><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="${LINKS.vk}" target="_blank" rel="noopener">Читать в группе ВК</a></div>`;
+  return list.map(n => { const m = n.media[0], long = n.text.length > 320;
+    return `<div class="post">
+      <div class="post-h">${n.src === 'vk' ? VK_ICON : '<span class="post-logo">🎣</span>'}<div><b>Митяй Live</b><div class="muted">${fmtDate(n.t)}</div></div></div>
+      ${n.text ? `<div class="post-t">${esc(long ? n.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : n.text)}${long ? ` <button class="link" onclick="openNews('${n.key}')">Читать полностью</button>` : ''}</div>` : ''}
+      ${m ? `<div class="post-ph" onclick="openNews('${n.key}')"><img class="post-img" src="${esc(m.src)}" alt="" loading="lazy">
+        ${m.video ? '<i class="play">▶</i>' : ''}${n.media.length > 1 ? `<span>+${n.media.length - 1} фото</span>` : ''}</div>` : ''}
+      ${n.link ? `<div class="row"><div class="spacer"></div><a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener">Открыть в ВК →</a></div>` : ''}
+    </div>`; }).join('')
+    + (all.length > newsShown ? `<button class="btn ghost full" style="margin-top:8px" onclick="newsShown+=8;refreshNews()">Показать ещё</button>` : '');
+}
+function refreshNews(){ document.querySelectorAll('.news-list').forEach(el => el.innerHTML = newsListHtml()); document.querySelectorAll('#vk_posts').forEach(el => el.hidden = !!(syncNews && syncNews.length)); }
+function openNews(key){
+  const n = allNews().find(x => x.key === key); if (!n) return;
+  modal(`<div class="post-h">${n.src === 'vk' ? VK_ICON : '<span class="post-logo">🎣</span>'}<div><b>Митяй Live</b><div class="muted">${fmtDate(n.t)}</div></div></div>
+    ${n.text ? `<p style="white-space:pre-wrap;word-break:break-word">${esc(n.text)}</p>` : ''}
+    ${n.media.map(m => m.video ? `<a class="post-ph" href="${esc(m.video)}" target="_blank" rel="noopener" style="display:block"><img src="${esc(m.src)}" class="full-img" alt=""><i class="play">▶</i></a>`
+      : `<img src="${esc(m.src)}" class="full-img" alt="">`).join('')}
+    <div class="row" style="margin-top:10px">${n.link ? `<a class="btn ghost" href="${esc(n.link)}" target="_blank" rel="noopener">Открыть в ВК</a>` : ''}<div class="spacer"></div><button class="btn" onclick="closeModal()">Закрыть</button></div>`);
+}
+function openPic(id){ openNews('o' + id); }
 function newsHtml(){
-  const list = (db.news || []).slice(0, 6);
   return `<div class="card vk-feed"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">📰 Новости</h3><div class="spacer"></div>
     <a class="muted" href="${LINKS.vk}" target="_blank" rel="noopener">Группа ВК →</a></div>
-    ${db.vkAppId ? `<div id="vk_posts">${vkPostsHtml()}</div>` : ''}
-    ${list.length ? list.map(n => `<div class="post">
-      ${n.img ? `<img class="post-img" src="${esc(n.img)}" alt="" onclick="openPic('${n.id}')">` : ''}
-      ${n.text ? `<div class="post-t">${esc(n.text)}</div>` : ''}
-      <div class="row"><span class="muted">${fmtDate(n.t)}</span><div class="spacer"></div>${n.link ? `<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener">Открыть в ВК →</a>` : ''}</div></div>`).join('')
-    : db.vkAppId ? '' : `<div class="vk-empty">Новостей пока нет<br><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="${LINKS.vk}" target="_blank" rel="noopener">Читать в группе ВК</a></div>`}</div>`;
+    ${db.vkAppId ? `<div id="vk_posts" ${syncNews && syncNews.length ? 'hidden' : ''}>${vkPostsHtml()}</div>` : ''}
+    <div class="news-list">${newsListHtml()}</div></div>`;
 }
-function openPic(id){ const n = db.news.find(x => x.id === id); if (n) modal(`<img src="${esc(n.img)}" style="width:100%;border-radius:12px;display:block" alt="">
-  ${n.text ? `<p>${esc(n.text)}</p>` : ''}<div class="row" style="margin-top:10px">${n.link ? `<a class="btn ghost" href="${esc(n.link)}" target="_blank" rel="noopener">Открыть в ВК</a>` : ''}<div class="spacer"></div><button class="btn" onclick="closeModal()">Закрыть</button></div>`); }
 function vkFeedHtml(){
   if (db.newsMode !== 'vk') return newsHtml();
   return `<div class="card vk-feed"><div class="row" style="margin-bottom:10px">${VK_ICON}<h3 style="margin:0">Новости группы</h3><div class="spacer"></div>
@@ -1698,11 +1736,16 @@ function admSettings(){
     <label class="check" style="margin-top:12px"><input type="checkbox" ${db.newsMode==='vk'?'checked':''} onchange="db.newsMode=this.checked?'vk':'own';save();render()"> Вместо своих новостей показывать виджет ВК</label>
     <p class="muted" style="margin:0">В виджете ВК картинки часто не открываются (бесконечная загрузка) — это ограничение самого ВК. В своих новостях картинка открывается на сайте.</p>
   </div>
+  <h2>🔄 Автозагрузка постов из ВК</h2>
+  <div class="card">
+    <p style="margin-top:0">${syncNews ? `✅ Загружено постов: <b>${syncNews.length}</b> · обновлено ${fmtDate(syncUpdated)}` : '⏸ Пока не подключена (или сайт открыт из файла).'}</p>
+    <p class="muted" style="margin-bottom:0">Скрипт на хостинге (папка <b>vk-sync</b>, инструкция в README.md) сам забирает посты группы, скачивает картинки к нам и хранит только последние 150 постов — старые удаляет. Сайт показывает их в «Новостях» вместе с вашими постами, входить в ВК никому не нужно.</p>
+  </div>
   <h2>🔑 Вход через ВКонтакте (VK ID)</h2>
   <div class="card">
     <form onsubmit="saveVkApp(event)">
       <label class="field"><span>ID приложения VK ID</span><input name="app" value="${esc(db.vkAppId || '')}" inputmode="numeric" placeholder="например, 52012345"></label>
-      <p class="muted" style="margin-top:0">С ним в блоке «Новости» появится кнопка «Войти через VK»: игрок входит своим аккаунтом ВК, и посты группы (ID ниже) грузятся прямо на сайт — картинки открываются целиком.<br>
+      <p class="muted" style="margin-top:0">Не нужно, если работает автозагрузка выше. С ним в блоке «Новости» появится кнопка «Войти через VK»: игрок входит своим аккаунтом ВК, и посты группы (ID ниже) грузятся прямо на сайт — картинки открываются целиком.<br>
       Как получить: <a href="https://id.vk.com/about/business/go" target="_blank" rel="noopener">id.vk.com</a> → создать приложение «Веб» → указать домен сайта и доверенный Redirect URL <b>${esc(location.origin + location.pathname)}</b> → скопировать ID приложения сюда. Работает только на хостинге с https.</p>
       <button class="btn">Сохранить</button></form></div>
   <h2>Лента ВКонтакте (виджет)</h2>
@@ -1817,6 +1860,7 @@ function checkNewOrders(){
 setInterval(tick, 1000);
 setInterval(checkNewOrders, 3000);
 setInterval(pollChats, 2500);
+setInterval(loadSyncNews, 5 * 60 * 1000); loadSyncNews();
 setInterval(ping, 30000);
 window.addEventListener('storage', e => { if (e.key === DB_KEY) { checkNewOrders(); if (!document.querySelector('#modal') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); } });
 document.getElementById('foot-social').innerHTML = socialHtml();
