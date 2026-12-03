@@ -317,6 +317,15 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .faq-i summary:after{content:"＋";color:var(--primary);font-weight:800}
 .faq-i[open] summary:after{content:"−"}
 .faq-i p{margin:0;padding:0 14px 14px;color:var(--text2);white-space:pre-wrap;line-height:1.5}
+/* чейнджлог */
+.cl{margin-bottom:10px}
+.cl ul,.cheat ol{margin:8px 0 0;padding-left:20px;line-height:1.5;font-size:14px}
+.cl li,.cheat li{margin-bottom:5px}
+.cl-owner{color:var(--muted)}
+.cl-v{background:var(--primary);color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:3px 9px}
+.cl-new{border:2px solid var(--primary)}
+.cheat{background:var(--primary-l);margin-bottom:14px}
+.cl-hint{margin-top:10px;background:var(--gold-l);border:1px solid var(--gold-b);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer}
 footer{border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;padding:22px 14px;text-align:center}
 footer b{color:var(--text)}
 @media(max-width:480px){.logo-t small{display:none}.logo-t b{font-size:15px}.hdr .chip{padding:5px 9px;font-size:14px}.hide-sm{display:none}}
@@ -1259,7 +1268,8 @@ function viewProfile(){
   return `<h1>Профиль</h1>
   ${isAdmin() ? `<div class="card admin-card"><div class="row"><div class="bonus-ico" style="background:var(--primary-l)">👑</div>
      <div><h3>Панель администратора</h3><div class="muted">${ROLE_LABEL[u.role]} · ${newOrders() ? `ожидают: <b style="color:var(--danger)">${newOrders()}</b>` : 'новых заявок нет'}${(() => { const m = db.orders.filter(o => o.status === 'taken' && o.takenBy === u.id).length; return m ? ` · у вас в работе: <b>${m}</b>` : ''; })()}</div></div>
-     <div class="spacer"></div><button class="btn" onclick="openAdmin()">Открыть</button></div></div>` : ''}
+     <div class="spacer"></div><button class="btn" onclick="openAdmin()">Открыть</button></div>
+     ${changelogNew() ? `<div class="cl-hint" onclick="openAdmin();go('news')">📢 Сайт обновился — посмотрите, что нового (v${CHANGELOG[0].v}) →</div>` : ''}</div>` : ''}
   <div class="stats">
     <div class="stat"><span class="muted">Баланс</span><b>${W(u.worms)}</b></div>
     <div class="stat"><span class="muted">Счёт</span><b class="row nowrap" style="gap:6px">${fmtRub(u.rub || 0)}<button class="btn gold sm" onclick="topUpStart()">＋</button></b></div>
@@ -1435,16 +1445,16 @@ function savePass(e){
 }
 
 /* ================== АДМИН-ПАНЕЛЬ (открывается из профиля) ================== */
-const ADMIN_TABS = ['orders','chats','atop','promos','items','producers','users','faq','log','settings'];
-const allowedTabs = () => isOwner() ? ADMIN_TABS : ['orders','chats','atop'];
+const ADMIN_TABS = ['orders','chats','news','atop','promos','items','producers','users','faq','log','settings'];
+const allowedTabs = () => isOwner() ? ADMIN_TABS : ['orders','chats','news','atop'];
 let orderFilter = 'new';
 function openAdmin(){ adminMode = true; tab = 'orders'; render(); window.scrollTo({top:0}); }
 function adminTabs(){
-  const all = [['orders','📋 Заявки',newOrders()||''],['chats','💬 Чаты',chatUnreadStaff()||''],['atop','🏆 Топ админов'],['promos','🎟 Промокоды'],['items','🎣 Товары'],['producers','⛏️ Лопаты и хозяйство'],['users','👥 Игроки и админы'],['faq','❓ Правила и FAQ'],['log','📜 Журнал'],['settings','⚙️ Настройки']];
-  return `<div class="admin-bar">${ROLE_LABEL[me().role]} · ${esc(me().login)}${isOwner() ? '' : ' <span style="font-weight:500">— заявки, чаты и топ админов</span>'}</div>` +
+  const all = [['orders','📋 Заявки',newOrders()||''],['chats','💬 Чаты',chatUnreadStaff()||''],['news','📢 Что нового',changelogNew()&&tab!=='news'?'new':''],['atop','🏆 Топ админов'],['promos','🎟 Промокоды'],['items','🎣 Товары'],['producers','⛏️ Лопаты и хозяйство'],['users','👥 Игроки и админы'],['faq','❓ Правила и FAQ'],['log','📜 Журнал'],['settings','⚙️ Настройки']];
+  return `<div class="admin-bar">${ROLE_LABEL[me().role]} · ${esc(me().login)}${isOwner() ? '' : ' <span style="font-weight:500">— заявки, чаты, что нового и топ админов</span>'}</div>` +
     tabsHtml(all.filter(([id]) => allowedTabs().includes(id)));
 }
-function adminView(){ return ({orders:admOrders, chats:admChats, atop:admTop, promos:admPromos, log:admLog, faq:admFaq, items:admItems, producers:admProducers, users:admUsers, settings:admSettings}[tab] || admOrders)(); }
+function adminView(){ return ({orders:admOrders, chats:admChats, news:admWhatsNew, atop:admTop, promos:admPromos, log:admLog, faq:admFaq, items:admItems, producers:admProducers, users:admUsers, settings:admSettings}[tab] || admOrders)(); }
 
 const genPromo = () => 'MITYA' + Math.random().toString(36).slice(2, 6).toUpperCase();
 function promoReward(p){ const it = p.itemId && itemById(p.itemId);
@@ -1596,6 +1606,72 @@ function saveAch(e){
   e.preventDefault(); const f = new FormData(e.target);
   ACH.forEach(a => db.achR[a.id] = { coins: Math.max(0, Math.floor(+f.get('c_' + a.id) || 0)), itemId: f.get('i_' + a.id), count: Math.max(1, Math.floor(+f.get('n_' + a.id) || 1)) });
   alog('Изменил награды за достижения', ''); save(); toast('Награды сохранены'); render();
+}
+
+/* ---------- Что нового для админов (чейнджлог) ----------
+   При каждом обновлении сайта добавляйте новую версию В НАЧАЛО списка. 👑 — касается только главного админа. */
+const CHANGELOG = [
+  { v: '12', title: 'Промокоды, достижения, уведомления, журнал', items: [
+    '👑 Вкладка «🎟 Промокоды»: создаёте код с наградой (монеты и/или предмет), лимитом активаций и сроком. Игроки вводят его на «Ферме». Один игрок — одна активация.',
+    '👑 Вкладка «📜 Журнал»: кто из админов что делал — заявки, выдачи игрокам, цены, настройки, промокоды.',
+    '👑 Вкладка «❓ Правила и FAQ»: правила и частые вопросы, которые видят игроки на странице «Помощь». Можно править, добавлять и менять порядок.',
+    'Игрокам приходит уведомление 🔔, когда вы нажали «Отправил в игре» или отклонили заявку — вместе с причиной. Поэтому причину отказа пишите понятно.',
+    'У игроков появились достижения с наградами и история операций (откуда пришли монеты, рубли и предметы). Если игрок спорит про баланс — попросите его посмотреть «Историю операций» в профиле.',
+    'Подарок за приглашение (медведка) теперь выдаётся только после пополнения приглашённым счёта от 100 ₽ — защита от мультиаккаунтов. 👑 Порог меняется в «Настройках».',
+    'В профиле у игроков вместо реф-кода — готовая реф-ссылка с кнопкой «Скопировать».',
+  ]},
+  { v: '11', title: 'Лента ВК убрана', items: [
+    'Посты из ВК на сайте больше не показываются — слишком много мороки с ВК. 👑 Новости публикуются вручную: «Настройки» → «Новости» (текст, картинка, ссылка).',
+  ]},
+  { v: '10', title: 'Самовар и самогонный аппарат', items: [
+    'Игрок может выбрать напиток в любой момент, а «Забрать» — только когда закончилась перезарядка. В инвентарь попадает только по кнопке «Забрать».',
+    'Перезарядка идёт по напитку, который забрали последним: забрал вино — ждёт неделю.',
+  ]},
+  { v: '9', title: 'Монеты, рефералка, счёт в рублях, стрим', items: [
+    'Лопаты копают монеты вместо червей. Наживка в магазине покупается за монеты.',
+    'Самовар: чай 20 шт раз в час, кофе 50 шт раз в 4 часа. Аппарат: самогон — час, наливка — 6 ч, коньяк — сутки, элитное вино — неделя. 👑 Всё меняется в «Лопаты и хозяйство».',
+    'У игроков есть счёт в рублях, донат-магазин списывает с него. 👑 Если игрок заплатил вам напрямую — «Игроки» → «Изменить» → «зачислить, ₽». Пригласившим автоматически начислятся проценты.',
+    'Реферальная программа на 3 уровня: 15% / 7% / 3% от пополнений. 👑 Проценты меняются в «Настройках».',
+    '👑 Плашка «Митяй стримит»: в «Настройках» отмечаете площадки (YouTube, VK Видео, Twitch, ВК, Rutube, Kick) — на сайте появятся кнопки именно туда.',
+  ]},
+  { v: '8', title: 'Чаты, топ админов, логины', items: [
+    'Вкладка «💬 Чаты»: игроки пишут вопросы, ответить может любой админ. Игрок видит ваш ответ с подписью вашего логина.',
+    'Вкладка «🏆 Топ админов»: кто сколько заявок обработал и сколько товаров отправил.',
+    'Админы везде на сайте показываются по логину, а не по игровому нику.',
+    'У игроков — аватарки, темы сайта, топы по монетам, чаю и кофе, счётчик «Сейчас на сайте».',
+  ]},
+  { v: '7', title: 'Роли и «Взять в работу»', items: [
+    'Есть главный админ 👑 и младшие админы. Младший видит только заявки, чаты и топ админов — товары, цены и настройки ему недоступны.',
+    'Перед отправкой нажимайте «Взять в работу» — тогда другие админы видят, что заявку уже обрабатываете вы, и никто не отправит предметы дважды.',
+    'В заявке сразу написано, сколько отправить в игре: например «560 шт (56 наборов по 10 шт)».',
+  ]},
+  { v: '6', title: 'Подарок за вход и статистика', items: [
+    'Каждый 5-й вход игрок получает подарок (личинки майского жука). 👑 Настраивается в «Настройках».',
+    'На главной — статистика: сколько игроков, кто заходил сегодня, сколько товаров выплачено.',
+  ]},
+  { v: '5', title: 'Инвентарь и вывод пачкой', items: [
+    'Игроки покупают наживку в инвентарь и выводят пачкой одной заявкой. Если отклонить заявку — предметы сами вернутся игроку в инвентарь.',
+    'Ежедневный бонус, донат-магазин с самоваром и самогонным аппаратом, админка открывается из профиля.',
+  ]},
+];
+const CHEATSHEET = [
+  '📋 «Заявки» → нажмите «Взять в работу» — заявка закреплена за вами.',
+  '🎣 Отправьте предметы в игре на указанный ник ровно в том количестве, что написано в заявке.',
+  '✅ Нажмите «Отправил в игре» — игроку придёт уведомление.',
+  '❌ Не можете отправить (неверный ник и т.п.) — «Отклонить» и напишите причину: игрок её увидит, предметы вернутся ему в инвентарь.',
+  '↩️ Взяли по ошибке — «Отказаться», заявка вернётся в очередь и её возьмёт другой админ.',
+  '💬 Заглядывайте во вкладку «Чаты» — там вопросы игроков.',
+];
+const changelogNew = () => { const u = me(); return u && isStaff(u) && u.seenLog !== CHANGELOG[0].v; };
+function admWhatsNew(){
+  const u = me(), seen = u.seenLog;
+  if (seen !== CHANGELOG[0].v) { u.seenLog = CHANGELOG[0].v; save(); setTimeout(renderHeader); }
+  const newIdx = seen ? CHANGELOG.findIndex(c => c.v === seen) : 1;
+  return `<h1>📢 Что нового на сайте</h1><p class="sub">Что мы изменили и добавили — простыми словами. Сверху самое свежее. 👑 — касается только главного админа.</p>
+  <div class="card cheat"><h3>🧭 Шпаргалка: как обработать заявку</h3><ol>${CHEATSHEET.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>
+  ${CHANGELOG.map((c, i) => `<div class="card cl ${i < newIdx ? 'cl-new' : ''}">
+    <div class="row"><span class="cl-v">v${esc(c.v)}</span><h3 style="margin:0">${esc(c.title)}</h3>${i < newIdx ? '<span class="status st-new">новое</span>' : ''}</div>
+    <ul>${c.items.map(t => `<li class="${t.includes('👑') ? 'cl-owner' : ''}">${esc(t)}</li>`).join('')}</ul></div>`).join('')}`;
 }
 
 function admTop(){
