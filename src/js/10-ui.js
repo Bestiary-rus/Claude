@@ -193,6 +193,7 @@ function go(name, reset) {
   window.scrollTo(0, 0);
 }
 function back() {
+  if (drawerOpen()) { closeDrawer(); return true; }
   const v = document.querySelector('.viewer');
   if (v) { if (v.__close) v.__close(); else v.remove(); return true; }
   if (sheets.length) { sheets[sheets.length - 1](); return true; }
@@ -203,8 +204,13 @@ window.__back = back;
 function render() {
   const name = navStack[navStack.length - 1], view = $('view');
   view.textContent = '';
+  view.dataset.screen = name;
   screens[name](view);
-  document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
+  // на широком экране карточки идут в несколько колонок; единственная карточка-список растягивается на всю ширину
+  const cards = view.querySelectorAll(':scope > .card:not(.hero)');
+  if (cards.length === 1) cards[0].classList.add('wide');
+  drawNav();
+  fitGrid();
   if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
 /** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
@@ -212,7 +218,8 @@ const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
-    navStack.length > 1 ? el('button', { class: 'back', 'aria-label': 'Назад', onclick: back }, '←') : null,
+    navStack.length > 1 ? el('button', { class: 'back', 'aria-label': 'Назад', onclick: back }, '←')
+      : el('button', { class: 'menubtn', 'aria-label': 'Разделы', title: 'Разделы', onclick: openDrawer }, '☰'),
     el('h1', null, title), extra);
 }
 function monthNav() {

@@ -64,7 +64,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -390,6 +390,7 @@ async function syncNow(manual) {
     }
     if (!ok && !sheets.length) throw new Error('busy');
     syncMeta.last = new Date().toISOString();
+    bump('syncs');
   } catch (e) { err = syncErrorText(e); }
   syncBusy = false;
   const changed = err !== syncMeta.err;
@@ -553,7 +554,7 @@ screens.cloud = view => {
     } }, 'Отключить')));
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как это работает'),
     el('div', { class: 'dline' }, el('span', null, '🔁'), el('div', null, 'Изменения отправляются сами через несколько секунд и при каждом входе. Без интернета всё работает как обычно — отправится позже.')),
-    el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте «Ещё → Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
+    el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте меню ☰ → «Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
     el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, 'Если меняли на двух устройствах сразу — изменения сливаются по записям. Когда одну и ту же запись изменили в двух местах, остаётся одна правка (у паролей — более свежая).')),
     el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Файл в облаке зашифрован AES-256 вашим мастер-паролем. Забудете пароль — расшифровать базу не сможет никто.'))));
 };

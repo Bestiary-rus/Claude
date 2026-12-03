@@ -25,6 +25,7 @@ async function enterApp() {
   const logged = logUnlock();
   if (checkAch(true) || purged || logged) save();
   render();
+  if (eggOnOpen() && checkAch()) save();
   autofillSync(); autofillLinks();
   applySecure();
   syncInit();
@@ -196,7 +197,10 @@ function decoyBlock() {
 /* ---------- копии ---------- */
 async function exportBackup() {
   const receipts = {};
-  for (const k of await files.keys()) { const v = await rget(k); if (v) receipts[k] = v; }
+  for (const k of await files.keys()) {
+    if (String(k).indexOf('#') >= 0) continue;            // куски крупных файлов в копию не кладём
+    const v = await rget(k); if (typeof v === 'string' && DATA_RE.test(v)) receipts[k] = v;
+  }
   state.counters.backups++; addLog('backup');
   const data = clone(state);
   delete data.settings.lock;
@@ -301,7 +305,7 @@ screens.settings = view => {
 
   const tcard = el('div', { class: 'card' }, el('h2', null, 'Тема оформления'));
   const groups = {};
-  [['auto', { name: 'Как в системе', bg: '#f3f4f7', accent: '#12151c' }]].concat(Object.keys(THEMES).map(k => [k, THEMES[k]])).forEach(p => {
+  [['auto', { name: 'Как в системе', bg: '#f3f4f7', accent: '#12151c' }]].concat(Object.keys(THEMES).filter(k => !THEMES[k].secret || state.counters.alliance || st.theme === k).map(k => [k, THEMES[k]])).forEach(p => {
     const g = p[1].group || 'Обычные';
     (groups[g] = groups[g] || []).push(p);
   });
@@ -333,6 +337,9 @@ screens.settings = view => {
     sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, '🔐 База зашифрована (AES-256). Приложение блокируется при запуске и после паузы в фоне.'));
     sec.appendChild(field('Блокировать в фоне', selectOf(Object.keys(LOCK_OPTS).map(k => [k, LOCK_OPTS[k]]), String(st.autoLock), v => set('autoLock', +v))));
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
+    const fv = el('input', { type: 'checkbox', checked: st.favicons, onchange: () => set('favicons', fv.checked) });
+    sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:4px' }, fv, 'Показывать значки сайтов в паролях'));
+    sec.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:0 0 12px 30px' }, 'Значок берётся по адресу сайта у сервиса значков Яндекса — туда уходит только адрес сайта (например, vk.com), без логинов и паролей.'));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
     if (bridge && bridge.bioEnroll && !decoyMode) {
@@ -354,7 +361,7 @@ screens.settings = view => {
 
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в «Ещё → Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
+    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в меню: ☰ → «Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
       + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),

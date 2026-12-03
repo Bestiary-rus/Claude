@@ -39,8 +39,10 @@ async function launch(env) {
   await win.waitForLoadState('domcontentloaded');
   return { app, win };
 }
-const nav = (p, id) => p.click('#nav [data-go="' + id + '"]');
-const more = async (p, t) => { await nav(p, 'more'); await p.click('.item:has-text("' + t + '")'); };
+// на ПК меню разделов всегда слева (#drawer), нижней панели нет
+const nav = (p, id) => p.click('#drawer [data-go="' + id + '"]');
+const MENU = { 'Облако': 'cloud', 'Настройки': 'settings', 'О приложении': 'about' };
+const more = (p, t) => nav(p, MENU[t]);
 
 (async () => {
   const D1 = fs.mkdtempSync(path.join(os.tmpdir(), 'warden-a-'));
@@ -51,7 +53,14 @@ const more = async (p, t) => { await nav(p, 'more'); await p.click('.item:has-te
   assert(api.keys === 'copy,http,openUrl,platform', 'на странице есть DesktopBridge: ' + api.keys);
   assert(api.node === 'undefined/undefined', 'у страницы нет доступа к Node.js');
   await win.evaluate(() => { localStorage.setItem('my-safe-consent', '1'); location.reload(); });
-  await win.waitForSelector('#nav');
+  await win.waitForSelector('#view .head');
+
+  // 0. полноценная версия для ПК: окно широкое, меню слева, без нижней панели
+  const b0 = await app.evaluate(({ BrowserWindow, screen }) => ({ b: BrowserWindow.getAllWindows()[0].getBounds(), wa: screen.getPrimaryDisplay().workArea }));
+  assert(b0.b.width >= Math.min(1000, b0.wa.width * 0.85), 'окно открывается широким: ' + b0.b.width + '×' + b0.b.height + ' (экран ' + b0.wa.width + '×' + b0.wa.height + ')');
+  const lay = await win.evaluate(() => ({ drawer: document.querySelector('#drawer').getBoundingClientRect().width, nav: getComputedStyle(document.querySelector('#nav')).display,
+    view: document.querySelector('#view').getBoundingClientRect().width }));
+  assert(lay.drawer > 200 && lay.nav === 'none' && lay.view > 700, 'раскладка для ПК: меню слева, экран во всю ширину, без нижней панели ' + JSON.stringify(lay));
 
   // 1. мост запросов: облако без CORS (как Яндекс Диск) отвечает, UTF-8 и заголовки целы
   // (для справки: Electron и сам не применяет CORS к страницам file:// — мост нужен, чтобы не зависеть от этой особенности
@@ -82,7 +91,7 @@ const more = async (p, t) => { await nav(p, 'more'); await p.click('.item:has-te
   const pw = win.locator('.sheet input[type=password]');
   await pw.nth(0).fill('correct horse 42'); await pw.nth(1).fill('correct horse 42');
   await win.click('.sheet button.primary'); await win.waitForSelector('.sheet', { state: 'detached' });
-  await win.click('#navAdd');
+  await win.click('#drawer .dadd');
   await win.fill('.sheet input[placeholder^="Например: Госуслуги"]', 'Почта');
   await win.fill('.sheet input[placeholder^="Логин, почта"]', 'ivan@example.com');
   await win.fill('.sheet input.mono[type=password]', 'S3cret-pass!');
@@ -156,6 +165,12 @@ const more = async (p, t) => { await nav(p, 'more'); await p.click('.item:has-te
   ({ app, win } = await launch({ WARDEN_DATA: D1 }));
   const b2 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
   assert(b2.width === 520 && b2.height === 700, 'при следующем запуске окно того же размера');
+  // размер окна от прежней «телефонной» версии (без отметки v2) не берётся — окно сразу широкое
+  await app.close();
+  fs.writeFileSync(path.join(D1, 'window.json'), JSON.stringify({ x: 100, y: 60, width: 480, height: 900 }));
+  ({ app, win } = await launch({ WARDEN_DATA: D1 }));
+  const b3 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+  assert(b3.width > 900, 'узкое окно от версии 1.8 не переносится: ' + b3.width + '×' + b3.height);
   await win.waitForSelector('#lock:not([hidden]), #lock input', { timeout: 8000 }).catch(() => {});
   const locked = await win.evaluate(() => !!document.querySelector('#lock') && !document.getElementById('lock').hidden);
   assert(locked, 'после перезапуска база закрыта мастер-паролем');

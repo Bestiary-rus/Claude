@@ -44,12 +44,13 @@ function loadBounds() {
       const a = d.workArea;
       return b.x < a.x + a.width - 80 && b.x + b.width > a.x + 80 && b.y >= a.y - 10 && b.y < a.y + a.height - 80;
     });
-    return ok && b.width >= 360 && b.height >= 560 ? b : null;
+    // v2 — с версии 1.9 приложение на ПК широкое; размер окна от прежней «телефонной» версии (480 пикселей) не берём
+    return ok && b.v === 2 && b.width >= 360 && b.height >= 560 ? b : null;
   } catch (e) { return null; }
 }
 function saveBounds(win) {
   try {
-    const b = win.isMaximized() ? Object.assign({}, win.getNormalBounds(), { maximized: true }) : win.getBounds();
+    const b = Object.assign(win.isMaximized() ? Object.assign({}, win.getNormalBounds(), { maximized: true }) : win.getBounds(), { v: 2 });
     fs.writeFileSync(boundsFile(), JSON.stringify(b));
   } catch (e) { /* не страшно */ }
 }
@@ -57,11 +58,12 @@ function saveBounds(win) {
 function createWindow() {
   const wa = screen.getPrimaryDisplay().workArea;
   const saved = loadBounds();
-  const h = Math.min(900, wa.height - 40), w = Math.min(480, wa.width - 40);
-  const bounds = saved || { width: w, height: h, x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2) };
+  // полноценное окно для ПК: почти весь экран (на небольших мониторах — развернуть целиком)
+  const w = Math.min(1480, Math.round(wa.width * 0.9)), h = Math.min(940, Math.round(wa.height * 0.9));
+  const bounds = saved || { width: w, height: h, x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2), maximized: wa.width <= 1366 };
   const win = new BrowserWindow({
     x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
-    minWidth: 360, minHeight: 560,
+    minWidth: 400, minHeight: 560,
     show: false,
     backgroundColor: '#0b0d12',
     autoHideMenuBar: true,
@@ -72,7 +74,7 @@ function createWindow() {
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false,
     },
   });
-  if (saved && saved.maximized) win.maximize();
+  if (bounds.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.on('close', () => saveBounds(win));
   win.loadFile(path.join(__dirname, 'safe.html'));

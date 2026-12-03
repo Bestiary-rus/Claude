@@ -86,6 +86,7 @@ function meter(get) {
   return box;
 }
 function openGenerator(onUse) {
+  bump('gens');
   openSheet('Генератор паролей', (body, close) => {
     const out = el('div', { class: 'pwout' }), o = genOpts;
     let cur2 = '';
@@ -106,8 +107,8 @@ function openGenerator(onUse) {
     body.appendChild(out); body.appendChild(m);
     body.appendChild(el('div', { class: 'row', style: 'margin:10px 0 14px' },
       el('button', { type: 'button', class: 'grow', onclick: roll }, '🔄 Другой'),
-      el('button', { type: 'button', class: 'grow', onclick: () => copySecret(cur2, 'Пароль') }, '📋 Скопировать'),
-      onUse ? el('button', { type: 'button', class: 'primary grow', onclick: () => { onUse(cur2); close(); } }, 'Использовать') : null));
+      el('button', { type: 'button', class: 'grow', onclick: () => { copySecret(cur2, 'Пароль'); if (cur2.length >= 64) bump('pwlong', 1); } }, '📋 Скопировать'),
+      onUse ? el('button', { type: 'button', class: 'primary grow', onclick: () => { onUse(cur2); close(); if (cur2.length >= 64) bump('pwlong', 1); } }, 'Использовать') : null));
     body.appendChild(seg([{ value: 'chars', label: 'Случайный' }, { value: 'words', label: 'Запоминаемый' }], o.mode, v => { o.mode = v; draw(); roll(); }));
     body.appendChild(opts);
     draw(); roll();
@@ -297,7 +298,20 @@ function loginSub(x) {
   if (x.type === 'key') return 'Лицензия или ключ';
   return x.user || hostOf(x.urls.filter(u => !appOf(u))[0] || '') || '—';
 }
-const loginIcon = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
+/** Значок записи: у логина с сайтом — значок самого сайта (через сервис значков Яндекса), пока не загрузился или если его нет — первая буква. */
+const loginLetter = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
+const favFail = {};
+function loginIcon(x) {
+  const letter = loginLetter(x), host = x.type === 'login' && state.settings.favicons ? hostOf(x.urls.filter(u => !appOf(u))[0] || '') : '';
+  if (!host || favFail[host] || !/\./.test(host) || /^[\d.]+$/.test(host) || /^(localhost|.*\.local)$/i.test(host)) return el('span', { class: 'ic' }, letter);
+  const ic = el('span', { class: 'ic site' }, letter);
+  const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', draggable: false });
+  img.onload = () => { if (img.naturalWidth > 2) ic.classList.add('ok'); else { favFail[host] = 1; img.remove(); } };
+  img.onerror = () => { favFail[host] = 1; img.remove(); };
+  img.src = 'https://favicon.yandex.net/favicon/v2/' + encodeURIComponent(host) + '?size=32';
+  ic.appendChild(img);
+  return ic;
+}
 function needPassword(view, text) {
   view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, text),
     subtle ? el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Поставить мастер-пароль') : el('p', { class: 'exp' }, 'В этом браузере шифрование недоступно.')));
@@ -326,7 +340,7 @@ screens.vault = view => {
   if (vpath && folders.indexOf(vpath) < 0) vpath = '';
   const list = el('div');
   const rowOf = x => el('div', { class: 'item' },
-    el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+    el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, loginIcon(x),
       el('span', { class: 't' }, el('b', null, (x.fav ? '⭐ ' : '') + x.name + (x.files.length ? ' 📎' : '')), el('small', null, loginSub(x) + (x.folder && (vfilter !== 'tree' || vq.trim()) ? ' · 📁 ' + folderLabel(x.folder) : '')))),
     x.type === 'login' && x.user ? el('button', { class: 'small ghost', 'aria-label': 'Скопировать логин', title: 'Скопировать логин', onclick: () => copySecret(x.user, 'Логин') }, '👤') : null,
     x.type === 'wifi' ? el('button', { class: 'small', 'aria-label': 'Показать QR-код сети', title: 'QR-код для подключения', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦') : null,
@@ -636,7 +650,7 @@ screens.pwtrash = view => {
   view.appendChild(header('Корзина паролей', state.pwTrash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.pwTrash = []; commit(); } } }, 'Очистить') : null));
   if (!state.pwTrash.length) { view.appendChild(el('div', { class: 'card empty' }, 'Корзина пуста. Удалённые пароли и заметки лежат здесь 30 дней — их можно вернуть.')); return; }
   const c = el('div', { class: 'card' });
-  state.pwTrash.slice().reverse().forEach(x => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, loginIcon(x)),
+  state.pwTrash.slice().reverse().forEach(x => c.appendChild(el('div', { class: 'item' }, loginIcon(x),
     el('span', { class: 't' }, el('b', null, x.name), el('small', null, loginSub(x) + ' · удалено ' + dayLabel(x.deletedAt).toLowerCase())),
     el('button', { class: 'small primary', onclick: () => {
       state.pwTrash = state.pwTrash.filter(i => i !== x);
@@ -677,7 +691,7 @@ screens.pwhealth = view => {
   if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся, старые и попавшие в утечки.')); return; }
   const block = (title, hint, list, extra) => {
     const c = el('div', { class: 'card' }, el('h2', null, title + ' — ' + list.length), el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, hint));
-    list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+    list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, loginIcon(x),
       el('span', { class: 't' }, el('b', null, x.name), el('small', null, extra ? extra(x) : loginSub(x))), el('span', { class: 'muted' }, '›'))));
     if (list.length) view.appendChild(c);
   };

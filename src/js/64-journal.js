@@ -142,7 +142,7 @@ function updateBanner(view) {
   if (!cur || cur.v !== APP_VERSION) { markSeen(); return; }
   const b = el('div', { class: 'banner', style: 'align-items:flex-start' },
     el('div', { class: 'grow' }, el('b', null, '🎉 Обновление ' + APP_VERSION), el('div', { class: 'muted', style: 'font-size:13px' }, cur.items.slice(0, 2).join(' · ') + (cur.items.length > 2 ? '…' : ''))),
-    el('button', { class: 'small primary', onclick: () => { markSeen(); go('changelog'); } }, 'Что нового'),
+    el('button', { class: 'small primary', onclick: () => { markSeen(); bump('changelog'); go('changelog'); } }, 'Что нового'),
     el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { markSeen(); render(); } }, '✕'));
   view.appendChild(b);
 }
@@ -155,19 +155,21 @@ screens.changelog = view => {
     r.items.forEach(it => c.appendChild(el('div', { class: 'dline' }, el('span', null, '•'), el('div', null, it))));
     view.appendChild(c);
   });
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© 2026 Wandemin Company'));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© 2026 ', wandeminTap()));
 };
 
 /* ---------- о приложении ---------- */
 screens.about = view => {
   view.appendChild(header('О приложении'));
-  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ ' + APP_NAME + ''), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, el('span', { class: 'eggtap', role: 'presentation', onclick: tapper(10, allianceEgg, n => '⚔️ ' + n + '…') }, '🛡️'), ' ' + APP_NAME), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Автор'), el('b', null, 'wandemin')), el('div', null, el('span', { class: 'l' }, 'Компания'), el('b', null, 'Wandemin Company')))));
   const sec = (title, ...lines) => view.appendChild(el('div', { class: 'card' }, el('h2', null, title), lines.map(l => typeof l === 'string' ? el('p', { style: 'margin:0 0 8px' }, l) : l)));
   const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
   sec('Что это',
-    '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов и личную базу знакомых. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
-    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.');
+    '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов, личную базу знакомых и зашифрованное хранилище файлов. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
+    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.',
+    el('p', { class: 'vkline' }, 'Я ВКонтакте: ', el('a', { href: 'https://vk.com/warderss', onclick: e => { e.preventDefault(); openUrl('https://vk.com/warderss'); } }, 'vk.com/warderss')));
+  view.appendChild(thanksCard());
   sec('💰 Деньги',
     li('📋', 'Операции', 'доходы, расходы и переводы между счетами, с категориями, метками, заметками и фото чеков'),
     li('👛', 'Счета и валюты', 'наличные, карты, кредитки, вклады; у счёта может быть своя валюта'),
@@ -192,7 +194,7 @@ screens.about = view => {
     li('🎂', 'Дни рождения и праздники', 'подтягиваются из «Людей» и встроенного списка праздников'),
     li('🔔', 'Напоминания', 'на телефоне — системные push; текст можно обезличить, чтобы названия не были видны на блокировке'));
   sec('👥 Люди',
-    'Личная база знакомых — третья программа внутри «Моего сейфа». О каждом человеке можно записать всё, что обычно забывается.',
+    'Личная база знакомых — третья программа внутри «' + APP_NAME + '». О каждом человеке можно записать всё, что обычно забывается.',
     li('📇', 'Контакты', 'телефоны, почта, Telegram, WhatsApp, ВКонтакте, адрес — открываются одним нажатием'),
     li('💡', 'Что за человек', 'увлечения, привычки, характер, что любит и чего не любит, аллергии, еда, размеры одежды'),
     li('🎂', 'Даты', 'дни рождения с возрастом и знаком зодиака, годовщины, календарь на год и напоминания на главном экране'),
@@ -200,6 +202,11 @@ screens.about = view => {
     li('🕓', 'История общения', 'встречи, звонки, переписка с заметками; напоминание, если давно не связывались'),
     li('🔗', 'Связи', 'кто кому жена, брат или начальник; долги этого человека из бюджета'),
     li('📥', 'Перенос', 'импорт и экспорт телефонной книги в формате vCard (.vcf)'));
+  sec('📁 Файлы',
+    'Любые файлы до 500 МБ: фото, видео, музыка, документы, архивы. Каждый файл шифруется тем же мастер-паролем и уходит в ваше облако вместе с базой.',
+    li('🖼️', 'Фото и видео', 'сеткой, с превью; открываются на весь экран'),
+    li('🎵', 'Музыка', 'встроенный плеер с очередью — слушайте прямо в приложении'),
+    li('📄', 'Документы', 'PDF, таблицы, архивы — открыть или сохранить обычную копию на устройство'));
   sec('☁️ Облако и устройства',
     'Синхронизация идёт через ваше собственное облако: Яндекс Диск, любой сервер WebDAV (Nextcloud, Облако Mail.ru, домашний NAS) или приватный репозиторий GitHub. Туда попадает только зашифрованный файл.',
     'Можно работать без интернета: изменения отправятся позже. Если база менялась на двух устройствах, правки сливаются по отдельным записям.',
@@ -213,11 +220,11 @@ screens.about = view => {
     li('🌐', 'Сеть', 'приложение обращается только к вашему облаку и, по вашей кнопке, к базе утечек Have I Been Pwned (туда уходят 5 символов хеша, не пароль)'));
   sec('Если что-то случилось',
     li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
-    li('📱', 'Новый телефон', 'установите приложение, откройте «Ещё → Облако», подключите то же облако и введите мастер-пароль'),
+    li('📱', 'Новый телефон', 'установите приложение, откройте меню ☰ → «Облако», подключите то же облако и введите мастер-пароль'),
     li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
-  view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
+  view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => { bump('changelog'); go('changelog'); } }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›'))));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (onDesktop ? ' · приложение для Windows' : bridge ? ' · приложение для Android' : ' · версия для браузера')));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' ', wandeminTap(), ' · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (onDesktop ? ' · приложение для Windows' : bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };

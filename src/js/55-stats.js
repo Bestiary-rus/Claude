@@ -357,76 +357,214 @@ screens.stats = view => {
 
 /* ---------- достижения ---------- */
 function achStats() {
-  const now = todayStr().slice(0, 7), s = { tx: state.tx.length, receipts: 0, tagged: 0 };
+  const now = todayStr().slice(0, 7), s = { tx: state.tx.length, receipts: 0, tagged: 0, noted: 0, incomes: 0, transfers: 0, bigTx: 0, leet: 0 };
   const dates = {}, mon = {};
   state.tx.forEach(t => {
-    dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++;
-    if (t.type === 'transfer') return;
+    dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++; if (t.note && t.note.trim()) s.noted++;
+    if (Math.abs(t.amount) === 133700) s.leet = 1;
+    if (t.type === 'transfer') { s.transfers++; return; }
+    if (t.type === 'income') s.incomes++;
+    if (bv(t) >= 10000000) s.bigTx++;
     const m = mon[t.date.slice(0, 7)] = mon[t.date.slice(0, 7)] || { inc: 0, exp: 0, by: {} };
     if (t.type === 'income') m.inc += bv(t); else { m.exp += bv(t); m.by[t.cat] = (m.by[t.cat] || 0) + bv(t); }
   });
   let best = 0, run = 0, prev = '';
-  Object.keys(dates).sort().forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
-  s.streak = best;
+  const days = Object.keys(dates).sort();
+  days.forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  s.streak = best; s.days = days.length; s.months = Object.keys(mon).length;
   const limits = state.cats.filter(c => c.type === 'expense' && c.limit);
-  s.plusMonths = 0; s.plusRun = 0; s.limitMonths = 0; s.rate20 = 0;
+  s.plusMonths = 0; s.plusRun = 0; s.limitMonths = 0; s.rate20 = 0; s.rate50 = 0;
   let pr = 0;
   Object.keys(mon).sort().forEach(k => {
     if (k >= now) return; // считаются только завершённые месяцы
     const m = mon[k];
     if (m.inc > m.exp) { s.plusMonths++; pr++; s.plusRun = Math.max(s.plusRun, pr); } else pr = 0;
     if (m.inc && (m.inc - m.exp) / m.inc >= 0.2) s.rate20++;
+    if (m.inc && (m.inc - m.exp) / m.inc >= 0.5) s.rate50++;
     if (limits.length && m.exp && limits.every(c => (m.by[c.id] || 0) <= c.limit)) s.limitMonths++;
   });
   s.goals = state.goals.length; s.goalsDone = state.goals.filter(g => g.target && goalSaved(g) >= g.target).length;
   s.debtsClosed = state.debts.filter(d => debtLeft(d) === 0).length;
   s.debtFree = state.debts.length && s.debtsClosed === state.debts.length ? 1 : 0;
   s.lock = state.settings.lock.enc ? 1 : 0;
-  s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length;
+  s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length; s.loyalty = state.loyalty.length;
+  s.plans = state.plans.length; s.deposits = state.deposits.length; s.assets = state.assets.length; s.splits = state.splits.length;
+  s.chals = state.challenges.length; s.limitsSet = limits.length; s.catsN = state.cats.length;
+  s.fx = state.accounts.some(a => a.cur) ? 1 : 0;
+  s.profiles = profs.list.length;
   const bal = balances();
   s.total = Math.floor(state.accounts.reduce((a, x) => a + toBase(bal[x.id], x.id), 0) / 100);
   s.chalWon = state.challenges.filter(c => chalStatus(c).state === 'won').length;
   s.loansPaid = state.loans.filter(l => l.balance === 0 && l.pays.length).length;
+  // пароли
+  const L = state.logins, creds = L.filter(x => x.type === 'login' && x.pass), byPw = {};
+  creds.forEach(x => { byPw[x.pass] = (byPw[x.pass] || 0) + 1; });
+  s.logins = L.length; s.totp = L.filter(x => x.totp).length; s.pwFav = L.filter(x => x.fav).length;
+  s.pwStrong = creds.filter(x => strength(x.pass).score >= 3).length;
+  s.pwClean = creds.length >= 10 && creds.every(x => strength(x.pass).score >= 2 && byPw[x.pass] === 1) ? 1 : 0;
+  ['note', 'doc', 'wifi', 'key'].forEach(t => { s['rec_' + t] = L.filter(x => x.type === t).length; });
+  s.pwFolders = state.pwFolders.length; s.pwFiles = L.reduce((a, x) => a + x.files.length, 0);
+  // люди и календарь
+  const P = state.people;
+  s.people = P.length; s.bdays = P.filter(x => x.bd).length; s.pphotos = P.filter(x => x.photo).length;
+  s.gifts = P.reduce((a, x) => a + x.gifts.length, 0); s.giftsDone = P.reduce((a, x) => a + x.gifts.filter(g => g.done).length, 0);
+  s.meets = P.reduce((a, x) => a + x.log.length, 0); s.rels = P.reduce((a, x) => a + x.rel.length, 0);
+  s.pgroups = new Set(P.map(x => x.group).filter(Boolean)).size;
+  s.events = state.events.length; s.reminds = state.events.filter(e => e.remind).length;
+  // файлы
+  const F = state.docs;
+  s.docs = F.length; s.docsMB = Math.floor(F.reduce((a, d) => a + d.size, 0) / 1048576);
+  ['image', 'video', 'audio', 'doc'].forEach(k => { s['f_' + k] = F.filter(d => d.kind === k).length; });
+  s.docFav = F.filter(d => d.fav).length;
+  // общее
+  s.unlocks = state.log.filter(o => o.kind !== 'fail').length;
+  const first = [days[0], ...L.map(x => x.created), ...P.map(x => x.created), ...F.map(d => d.added)].filter(Boolean).sort()[0];
+  s.age = first ? Math.max(0, daysBetween(first, todayStr())) : 0;
   Object.assign(s, state.counters);
+  s.achGot = ACH.filter(a => a.key !== 'achGot' && state.ach[a.id]).length;
   return s;
 }
-const ACH = [
+/* [id, значок, название, условие, показатель, порог]. Секретные (пасхалки) видны, только когда получены
+   или когда найден тайник: 10 нажатий на «Wandemin Company» внизу «О приложении» или «Истории версий». */
+const ACH_LIST = [
+  // — бюджет: операции и привычки
   ['first', '🌱', 'Начало положено', 'Записать первую операцию', 'tx', 1],
   ['tx10', '✍️', 'Вхожу во вкус', '10 операций', 'tx', 10],
+  ['tx50', '🗒️', 'Полтинник', '50 операций', 'tx', 50],
   ['tx100', '📒', 'Бухгалтер-любитель', '100 операций', 'tx', 100],
+  ['tx250', '🧮', 'Счетовод', '250 операций', 'tx', 250],
   ['tx500', '📚', 'Главбух', '500 операций', 'tx', 500],
   ['tx1000', '🏛️', 'Министр финансов', '1000 операций', 'tx', 1000],
+  ['tx2000', '🏦', 'Центробанк', '2000 операций', 'tx', 2000],
+  ['tx5000', '🗄️', 'Архивариус', '5000 операций', 'tx', 5000],
   ['streak3', '🔥', 'Три дня подряд', 'Записывать операции 3 дня подряд', 'streak', 3],
   ['streak7', '📆', 'Неделя дисциплины', '7 дней подряд с записями', 'streak', 7],
+  ['streak14', '🧱', 'Две недели', '14 дней подряд с записями', 'streak', 14],
   ['streak30', '🏅', 'Железная привычка', '30 дней подряд с записями', 'streak', 30],
+  ['streak100', '💯', 'Сотня дней', '100 дней подряд с записями', 'streak', 100],
+  ['streak365', '🌞', 'Год без пропусков', '365 дней подряд с записями', 'streak', 365],
+  ['days100', '📅', 'Сто дней учёта', 'Записи в 100 разных днях', 'days', 100],
+  ['days365', '🗓️', 'Летописец бюджета', 'Записи в 365 разных днях', 'days', 365],
+  ['months3', '🌿', 'Сезон', 'Вести учёт 3 месяца', 'months', 3],
+  ['months6', '🌳', 'Полгода', 'Вести учёт 6 месяцев', 'months', 6],
+  ['months12', '🎂', 'Год с бюджетом', 'Вести учёт 12 месяцев', 'months', 12],
+  ['months24', '🏰', 'Два года', 'Вести учёт 24 месяца', 'months', 24],
+  ['noted', '💬', 'С пояснениями', '50 операций с заметкой', 'noted', 50],
+  ['tags', '🏷️', 'Всё по полочкам', '20 операций с метками', 'tagged', 20],
+  ['receipts', '🧾', 'Собиратель чеков', 'Прикрепить 10 чеков', 'receipts', 10],
+  ['incomes', '💼', 'Зарплатный день', '12 записей о доходах', 'incomes', 12],
+  ['transfers', '🔄', 'Перекладыватель', '10 переводов между счетами', 'transfers', 10],
+  ['bigtx', '🐘', 'Крупная сделка', 'Операция на 100 000 или больше', 'bigTx', 1],
+  // — бюджет: результат
   ['plus1', '💚', 'Месяц в плюсе', 'Закончить месяц, потратив меньше, чем заработали', 'plusMonths', 1],
+  ['plus6', '🍀', 'Полгода в плюсе', '6 месяцев в плюсе', 'plusMonths', 6],
+  ['plus12', '🌈', 'Год в плюсе', '12 месяцев в плюсе', 'plusMonths', 12],
   ['plus3', '📈', 'Три месяца в плюсе', 'Три месяца подряд в плюсе', 'plusRun', 3],
+  ['plusrun6', '🚀', 'Полгода подряд', 'Шесть месяцев подряд в плюсе', 'plusRun', 6],
   ['rate20', '🐖', 'Копилка', 'Отложить за месяц 20% дохода или больше', 'rate20', 1],
+  ['rate20x6', '🏺', 'Бережливый', 'Откладывать 20% дохода в шести месяцах', 'rate20', 6],
+  ['rate50', '🦔', 'Спартанец', 'Отложить за месяц половину дохода', 'rate50', 1],
+  ['limitset', '🚧', 'Свои правила', 'Поставить лимиты на 3 категории', 'limitsSet', 3],
   ['limits', '🎯', 'В рамках', 'Месяц без превышения лимитов', 'limitMonths', 1],
+  ['limits3', '🧘', 'Самоконтроль', '3 месяца без превышения лимитов', 'limitMonths', 3],
+  ['limits12', '🗿', 'Кремень', '12 месяцев без превышения лимитов', 'limitMonths', 12],
+  ['k10', '🪙', 'Подушка', '10 000 на счетах', 'total', 10000],
+  ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
+  ['k500', '💵', 'Полмиллиона', '500 000 на счетах', 'total', 500000],
+  ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000],
+  ['m10', '👑', 'Мультимиллионер', '10 000 000 на счетах', 'total', 10000000],
+  // — бюджет: инструменты
+  ['accounts', '👛', 'Всё под контролем', 'Завести 3 счёта', 'accounts', 3],
+  ['accounts6', '🗃️', 'Финансовый портфель', 'Завести 6 счетов', 'accounts', 6],
+  ['fx', '💱', 'Валютчик', 'Завести счёт в другой валюте', 'fx', 1],
+  ['cats', '🧩', 'Своя система', '25 категорий', 'catsN', 25],
   ['goal', '🗺️', 'Есть цель', 'Поставить цель накопления', 'goals', 1],
+  ['goals5', '🧭', 'Мечтатель', 'Поставить 5 целей', 'goals', 5],
   ['goaldone', '🏆', 'Мечта сбылась', 'Накопить на цель полностью', 'goalsDone', 1],
   ['debt', '🤝', 'Долг платежом красен', 'Закрыть долг', 'debtsClosed', 1],
+  ['debts5', '📜', 'Человек слова', 'Закрыть 5 долгов', 'debtsClosed', 5],
   ['debtfree', '🕊️', 'Никому не должен', 'Закрыть все долги', 'debtFree', 1],
-  ['receipts', '🧾', 'Собиратель чеков', 'Прикрепить 10 чеков', 'receipts', 10],
-  ['tags', '🏷️', 'Всё по полочкам', '20 операций с метками', 'tagged', 20],
+  ['loan', '🎉', 'Свободен от кредита', 'Полностью погасить кредит', 'loansPaid', 1],
+  ['planner', '🗒️', 'Всё по плану', 'Завести 5 регулярных платежей', 'plans', 5],
   ['plans', '🗓️', 'Планировщик', 'Провести 5 запланированных операций', 'posted', 5],
+  ['plans50', '🤖', 'Автопилот', 'Провести 50 запланированных операций', 'posted', 50],
   ['subs', '🔁', 'Ревизор подписок', 'Внести 3 подписки', 'subs', 3],
-  ['accounts', '👛', 'Всё под контролем', 'Завести 3 счёта', 'accounts', 3],
-  ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
-  ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
-  ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['bankcard', '💳', 'Картхолдер', 'Сохранить банковскую карту', 'cards', 1],
+  ['loyalty', '🎟️', 'Скидочник', '5 бонусных карт', 'loyalty', 5],
+  ['deposit', '🏦', 'Вкладчик', 'Открыть вклад', 'deposits', 1],
+  ['asset', '🏠', 'Имущество', 'Добавить имущество в капитал', 'assets', 1],
+  ['split', '🍕', 'По-честному', 'Разделить общий счёт с друзьями', 'splits', 1],
+  ['chalstart', '🎲', 'Вызов принят', 'Начать челлендж', 'chals', 1],
   ['chal1', '💪', 'Сила воли', 'Выиграть челлендж', 'chalWon', 1],
   ['chal5', '🥇', 'Чемпион', 'Выиграть 5 челленджей', 'chalWon', 5],
-  ['loan', '🎉', 'Свободен от кредита', 'Полностью погасить кредит', 'loansPaid', 1],
-  ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
-  ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000]
-].map(a => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5] }));
+  ['profiles', '👨‍👩‍👧', 'Семейный бюджет', 'Завести второй профиль', 'profiles', 2],
+  // — пароли
+  ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
+  ['pw1', '🔑', 'Первый ключ', 'Сохранить первую запись в паролях', 'logins', 1],
+  ['pw10', '🗝️', 'Связка ключей', '10 записей в паролях', 'logins', 10],
+  ['pw50', '🧰', 'Ключница', '50 записей в паролях', 'logins', 50],
+  ['pw100', '🏯', 'Хранитель ключей', '100 записей в паролях', 'logins', 100],
+  ['totp', '📲', 'Двойная защита', 'Подключить одноразовые коды 2FA', 'totp', 1],
+  ['totp10', '🛰️', 'Двухфакторный', '2FA на 10 записях', 'totp', 10],
+  ['strong', '🦾', 'Крепкие пароли', '10 надёжных паролей', 'pwStrong', 10],
+  ['pwclean', '🛡️', 'Без единой бреши', '10+ паролей, и ни одного слабого или повторяющегося', 'pwClean', 1],
+  ['recdoc', '🪪', 'Документы под замком', 'Сохранить документ', 'rec_doc', 1],
+  ['recwifi', '📶', 'Свой Wi‑Fi', 'Сохранить пароль от Wi‑Fi', 'rec_wifi', 1],
+  ['recnote', '📝', 'Тайные записи', 'Сохранить защищённую заметку', 'rec_note', 1],
+  ['folders', '📁', 'Порядок в сейфе', 'Разложить пароли по 3 папкам', 'pwFolders', 3],
+  ['gen', '🎲', 'Генератор случайностей', 'Открыть генератор паролей 10 раз', 'gens', 10],
+  // — люди и календарь
+  ['people1', '🙂', 'Первый знакомый', 'Добавить человека', 'people', 1],
+  ['people10', '👥', 'Свой круг', '10 человек в базе', 'people', 10],
+  ['people50', '🎪', 'Душа компании', '50 человек в базе', 'people', 50],
+  ['bdays', '🎂', 'Ничего не забуду', 'Дни рождения у 10 человек', 'bdays', 10],
+  ['gifts', '🎁', 'Тайный Санта', 'Подарить 5 подарков из списка идей', 'giftsDone', 5],
+  ['meets', '☕', 'На связи', '20 записей в истории общения', 'meets', 20],
+  ['events', '📌', 'Памятный день', 'Добавить памятную дату в календарь', 'events', 1],
+  ['events10', '🗓️', 'Насыщенная жизнь', '10 памятных дат', 'events', 10],
+  // — файлы
+  ['file1', '📁', 'Первый файл', 'Добавить файл в раздел «Файлы»', 'docs', 1],
+  ['files100', '🗄️', 'Файловый архив', '100 файлов', 'docs', 100],
+  ['photos', '🖼️', 'Фотоальбом', '50 фото', 'f_image', 50],
+  ['music', '🎧', 'Меломан', '20 треков', 'f_audio', 20],
+  ['gb', '💽', 'Гигабайт', 'Хранить файлов на 1 ГБ', 'docsMB', 1024],
+  // — общее
+  ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
+  ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['sync', '☁️', 'В облаках', 'Синхронизироваться с облаком', 'syncs', 1],
+  ['year', '🎖️', 'Ветеран', 'Пользоваться приложением год', 'age', 365],
+  ['ach50', '🌟', 'Коллекционер', 'Получить 50 достижений', 'achGot', 50]
+];
+const ACH_SECRET = [
+  ['egg_alliance', '🦁', 'За Альянс!', 'Найти пасхалку в щите на странице «О приложении»', 'alliance', 1],
+  ['egg_wandemin', '🏢', 'Секретный отдел', 'Найти тайник Wandemin Company', 'wandemin', 1],
+  ['egg_thanks', '🤝', 'Свои люди', 'Поблагодарить тех, кто помогал на старте', 'thanks', 1],
+  ['egg_night', '🦉', 'Ночной дозор', 'Открыть приложение между 3 и 4 часами ночи', 'night', 1],
+  ['egg_newyear', '🎄', 'Новогоднее чудо', 'Открыть приложение 31 декабря или 1 января', 'holiday', 1],
+  ['egg_f13', '🐈‍⬛', 'Пятница, 13-е', 'Открыть приложение в пятницу, 13-го', 'f13', 1],
+  ['egg_drawer', '🌀', 'Карусель', 'Открыть боковое меню 100 раз', 'drawer', 100],
+  ['egg_chameleon', '🦎', 'Хамелеон', 'Сменить тему 30 раз', 'themes', 30],
+  ['egg_paranoid', '🧬', 'Параноик', 'Скопировать пароль из генератора длиной 64 символа', 'pwlong', 1],
+  ['egg_leet', '🕹️', 'Элита', 'Записать операцию ровно на 1337', 'leet', 1],
+  ['egg_history', '📜', 'Хронист', 'Заглянуть в историю версий 10 раз', 'changelog', 10],
+  ['egg_42', '🌌', 'Ответ на главный вопрос', '42 человека в разделе «Люди»', 'people', 42]
+];
+const achOf = (a, secret) => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5], secret: !!secret });
+const ACH = ACH_LIST.map(a => achOf(a)), ACH_EGGS = ACH_SECRET.map(a => achOf(a, true)), ACH_ALL = ACH.concat(ACH_EGGS);
 /** Проверяет, не открылись ли новые достижения. */
 function checkAch(silent) {
   const s = achStats(), fresh = [];
-  ACH.forEach(a => { if (!state.ach[a.id] && s[a.key] >= a.goal) { state.ach[a.id] = todayStr(); fresh.push(a); } });
-  if (fresh.length && !silent) toast('🏆 Достижение: ' + fresh[0].name + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
+  ACH_ALL.forEach(a => { if (!state.ach[a.id] && s[a.key] >= a.goal) { state.ach[a.id] = todayStr(); fresh.push(a); } });
+  // «Коллекционер» считается от уже выданных — проверяем ещё раз
+  if (fresh.length && !state.ach.ach50 && ACH.filter(a => state.ach[a.id] && a.id !== 'ach50').length >= 50) { state.ach.ach50 = todayStr(); fresh.push(ACH.find(a => a.id === 'ach50')); }
+  if (fresh.length && !silent) toast((fresh[0].secret ? '🤫 Секретное достижение: ' : '🏆 Достижение: ') + fresh[0].name + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
   return fresh.length > 0;
+}
+/** Счётчик для достижений: +1 (или не меньше v). Сохраняет базу, только если что-то открылось. */
+function bump(k, v) {
+  const c = state.counters;
+  c[k] = v == null ? (c[k] || 0) + 1 : Math.max(c[k] || 0, v);
+  if (!locked && checkAch()) save();
 }
 screens.ach = view => {
   view.appendChild(header(curProfile.kid ? 'Мои награды' : 'Достижения'));
@@ -434,11 +572,19 @@ screens.ach = view => {
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Открыто'), el('div', { class: 'big' }, got + ' из ' + ACH.length),
     el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--hero-text);width:' + got / ACH.length * 100 + '%' }))));
   if (!curProfile.kid || state.challenges.length) view.appendChild(challengesCard());
-  const grid = el('div', { class: 'achs' });
-  ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => {
+  const tile = a => {
     const done = state.ach[a.id], v = Math.max(0, Math.min(a.goal, s[a.key] || 0));
-    grid.appendChild(el('div', { class: 'card ach' + (done ? ' done' : '') }, el('div', { class: 'i' }, done ? a.icon : '🔒'), el('b', null, a.name), el('small', { class: 'muted' }, a.desc),
-      done ? el('small', { class: 'inc' }, '✓ ' + fmtDate(done)) : (a.goal > 1 ? [el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + v / a.goal * 100 + '%' })), el('small', { class: 'muted num' }, v + ' из ' + a.goal)] : null)));
-  });
+    return el('div', { class: 'card ach' + (done ? ' done' : '') + (a.secret ? ' egg' : '') }, el('div', { class: 'i' }, done ? a.icon : a.secret ? '❔' : '🔒'), el('b', null, a.name), el('small', { class: 'muted' }, a.desc),
+      done ? el('small', { class: 'inc' }, '✓ ' + fmtDate(done)) : (a.goal > 1 ? [el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + v / a.goal * 100 + '%' })), el('small', { class: 'muted num' }, v + ' из ' + a.goal)] : null));
+  };
+  const eggs = ACH_EGGS.filter(a => state.settings.eggs || state.ach[a.id]);
+  if (eggs.length) {
+    const eg = el('div', { class: 'achs' });
+    eggs.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => eg.appendChild(tile(a)));
+    view.appendChild(el('div', { class: 'card eggcard' }, el('div', { class: 'cardhead' }, el('h2', null, '🤫 Секретные'),
+      el('small', { class: 'muted' }, ACH_EGGS.filter(a => state.ach[a.id]).length + ' из ' + ACH_EGGS.length)), eg));
+  }
+  const grid = el('div', { class: 'achs' });
+  ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => grid.appendChild(tile(a)));
   view.appendChild(grid);
 };

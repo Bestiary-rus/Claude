@@ -268,20 +268,112 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .tmlabel{font-size:11px;fill:#fff;font-weight:600;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px}
 .tmval{font-size:11px;fill:#fff;opacity:.9}
 .seg.wrap{flex-wrap:wrap}
+/* ---------- меню разделов ---------- */
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(86vw,320px);background:var(--card);border-right:1px solid var(--line);z-index:25;transform:translateX(-105%);transition:transform .22s ease;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:2px}
+body.drawer-open #drawer{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.35)}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:24}
+.dhead{display:flex;align-items:center;gap:10px;padding:6px 6px 12px}
+.dlogo{font-size:28px;line-height:1}
+.dhead .t{flex:1;min-width:0}
+.dhead b{display:block;font-size:18px}
+.dhead small{display:block;color:var(--muted);font-size:12px}
+.dadd{margin:0 4px 10px;padding:10px}
+.ditem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:12px;padding:8px}
+.ditem .t{flex:1;min-width:0}
+.ditem .t b{display:block;font-weight:600}
+.ditem .t small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ditem.on{background:var(--accent-soft);color:var(--accent)}
+.ditem.on .t small{color:inherit;opacity:.8}
+.ditem.small{padding:6px 8px}
+.ditem.small .ic{width:34px;height:34px;font-size:17px;border-radius:10px}
+.dsub{display:none;flex-direction:column;gap:1px;margin:2px 0 8px 50px}
+.dsub button{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:7px 10px;border-radius:9px;font-size:14px;color:var(--muted)}
+.dsub button.on{color:var(--accent);font-weight:700;background:var(--accent-soft)}
+.dsep{height:1px;background:var(--line);margin:10px 6px;flex:none}
+.head .menubtn{flex:none;width:42px;height:42px;padding:0;border-radius:13px;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:var(--text)}
+:root[data-glow="1"] .ditem.on{box-shadow:0 0 0 1px var(--glow)}
+/* ---------- компьютер: меню слева всегда открыто, экраны на всю ширину в несколько колонок ---------- */
+@media (min-width:960px){
+  #drawer{transform:none;width:272px;z-index:4;box-shadow:none}
+  .dclose{display:none}
+  .dsub{display:flex}
+  #scrim{display:none!important}
+  #app{padding-left:272px}
+  #nav{display:none}
+  .head .menubtn{display:none}
+  #view{max-width:1560px;margin:0 auto;padding:26px 34px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:18px;align-items:start}
+  #view>*{grid-column:1/-1;min-width:0}
+  #view>.card:not(.hero):not(.wide){grid-column:auto}
+  .head{margin-bottom:18px}
+  .head h1{font-size:26px}
+  .kpis{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .hscroll{flex-wrap:wrap;overflow:visible;margin:0 0 12px;padding:0}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  #toast{bottom:32px;left:calc(50% + 136px)}
+  .hero .big{font-size:36px}
+}
+@media (hover:hover){
+  .item:hover,.ditem:hover,.dsub button:hover,.optrow:hover{background:var(--accent-soft)}
+  .item{transition:background .12s}
+  .acc:hover,.tile:hover{border-color:var(--accent)}
+}
+/* ---------- файлы ---------- */
+.fstat .row{align-items:center;gap:12px;flex-wrap:wrap}
+.fstat .t{display:flex;flex-direction:column;min-width:0}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:0 0 12px}
+.mtile{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--card) center/cover no-repeat;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mtile .mi{font-size:34px}
+.mtile.has .mi{display:none}
+.mtile .mbadge{position:absolute;inset:auto auto 6px 6px;background:rgba(0,0,0,.6);color:#fff;border-radius:20px;font-size:12px;padding:2px 8px}
+.mtile .mfav{position:absolute;top:5px;right:7px;color:#ffd54a;text-shadow:0 1px 3px rgba(0,0,0,.7);font-size:16px}
+.ic.thumb{background:var(--track) center/cover no-repeat}
+.viewer .vplay{flex:1;min-height:0;width:100%;background:#000}
+.viewer .vdoc{flex:1;min-height:0;width:100%;border:0;background:#fff}
+.player{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.pcover{width:120px;height:120px;border-radius:24px;background:var(--hero);color:var(--hero-text);display:flex;align-items:center;justify-content:center;font-size:56px;margin:4px 0 10px}
+.ptitle{font-size:18px;overflow-wrap:anywhere}
+.aplay{width:100%;margin-top:10px}
+.plist{margin-top:12px;max-height:40vh;overflow-y:auto}
+/* значки сайтов в паролях */
+.ic.site{position:relative;overflow:hidden}
+.ic.site img{position:absolute;inset:7px;width:26px;height:26px;border-radius:6px;opacity:0;transition:opacity .15s}
+.ic.site.ok{background:#fff;color:transparent}
+.ic.site.ok img{opacity:1}
+/* ---------- пасхалки, благодарности ---------- */
+.eggtap{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:inline-block;transition:transform .12s}
+.eggtap:active{transform:scale(.88)}
+.vkline{margin:4px 0 0}
+.vkline a{color:var(--accent);font-weight:600;text-decoration:none}
+.thanks .dline b{color:var(--text)}
+.heart{position:fixed;z-index:60;font-size:22px;pointer-events:none;animation:heart 1.7s ease-out forwards}
+@keyframes heart{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(-50%,-160px) scale(1.15);opacity:0}}
+.ach.egg.done{border-color:#f2c14e;background:linear-gradient(160deg,color-mix(in srgb,#f2c14e 14%,var(--card)),var(--card))}
+.eggcard .achs{margin-top:6px}
+.egg-alliance{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%,#2546b0 0%,#0b1847 55%,#040a22 100%);color:#fff6dc;animation:eain .35s ease-out}
+.egg-alliance.out{opacity:0;transition:opacity .25s}
+@keyframes eain{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.egg-alliance .eab{animation:eabob 3s ease-in-out infinite;filter:drop-shadow(0 10px 26px rgba(242,193,78,.35))}
+@keyframes eabob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-8px) rotate(1.5deg)}}
+.egg-alliance h1{margin:16px 0 6px;font:800 40px/1.05 Georgia,'Times New Roman',serif;letter-spacing:.06em;color:#f7d36b;text-shadow:0 2px 0 #7a5608,0 0 24px rgba(242,193,78,.55)}
+.egg-alliance p{max-width:420px;margin:4px auto;font-size:16px;color:#e6ebff}
+.egg-alliance .eas{color:#f2c14e;font-style:italic}
+.egg-alliance .eau{margin-top:14px;display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid rgba(242,193,78,.6);background:rgba(242,193,78,.12);font-weight:600}
+.egg-alliance button{background:rgba(255,255,255,.1);color:#fff6dc;border-color:rgba(242,193,78,.45)}
+.egg-alliance button.primary{background:linear-gradient(180deg,#ffd970,#d9a52b);color:#241700;border-color:#f2c14e}
+.egg-alliance .sparks{position:absolute;inset:0;pointer-events:none}
+.egg-alliance .sparks i{position:absolute;top:-12px;width:6px;height:6px;border-radius:50%;background:#ffd970;box-shadow:0 0 10px #ffd970;opacity:.85;animation:spark linear infinite}
+@keyframes spark{to{transform:translateY(110vh) rotate(360deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.egg-alliance .eab,.egg-alliance .sparks i,.heart{animation:none}.egg-alliance .sparks{display:none}}
 
 </style>
 </head>
 <body>
 <div id="app" hidden>
+  <aside id="drawer" aria-label="Разделы"></aside>
+  <div id="scrim" hidden></div>
   <main id="view"></main>
-  <nav id="nav">
-    <button data-go="home"><span>🏠</span>Главная</button>
-    <button data-go="tx"><span>📋</span>Операции</button>
-    <button id="navAdd" aria-label="Добавить">＋</button>
-    <button data-go="vault"><span>🔑</span>Пароли</button>
-    <button data-go="people"><span>👥</span>Люди</button>
-    <button data-go="more"><span>☰</span>Ещё</button>
-  </nav>
+  <nav id="nav"></nav>
 </div>
 <div id="lock" hidden></div>
 <div id="sheets"></div>
@@ -2597,10 +2689,11 @@ var qrcode = function() {
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '1.8.1';
-const APP_DATE = '2 декабря 2026';
+const APP_VERSION = '1.9';
+const APP_DATE = '3 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.9', date: '3 декабря 2026', items: ['Новый раздел «Файлы»: фото, видео, музыка и документы до 500 МБ — шифруются мастер-паролем и синхронизируются через облако', 'Встроенный плеер: музыка играет прямо в приложении, по очереди', 'Боковое меню разделов — Бюджет, Пароли, Люди, Файлы: свайп вправо от края экрана или кнопка ☰. Внизу — экраны текущего раздела', 'Полноценная версия для компьютера: меню всегда слева, экраны на всю ширину в несколько колонок, окно открывается широким', 'Значки сайтов в паролях вместо букв (можно выключить в настройках)', 'Достижений теперь 100 — за пароли, людей, календарь и файлы. А ещё где-то спрятаны секреты 🤫', '«О приложении»: благодарности тем, кто помогал на старте, и ссылка на автора ВКонтакте'] },
   { v: '1.8.1', date: '2 декабря 2026', items: ['Версия для компьютера (Windows): установщик и переносная версия', 'На компьютере работает облако — Яндекс Диск и WebDAV', 'На компьютере буфер обмена очищается после копирования пароля, даже если окно свёрнуто', 'Меню «Вырезать / Копировать / Вставить» по правой кнопке мыши'] },
   { v: '1.8', date: '1 декабря 2026', items: ['Аналитика: переключение вида графика', 'Структура по категориям: кольцо, круг, полосы, столбцы, плитки (treemap), радар', 'Доходы и расходы: столбцы, линии, области, разница', 'Выбранный вид запоминается', 'Значок на рабочем столе больше не обрезается; сумма в центре кольца и подписи осей на графиках всегда помещаются'] },
   { v: '1.7.3', date: '1 декабря 2026', items: ['Новое имя и значок — Warden', 'Подготовлена поддержка языков интерфейса (добавляются полностью переведёнными)', 'Кнопка «Предложить идею или сообщить об ошибке» автору', 'Политика конфиденциальности и Условия использования, согласие при первом запуске'] },
@@ -2680,6 +2773,7 @@ Object.assign(THEMES, {
   arena:    mkTheme({ name: 'Арена', group: 'Киберспорт', light: 0, glow: 1, bg: '#06070a', card: '#10131a', text: '#eef3f0', muted: '#8a94a6', line: '#1d2230', accent: '#a6ff3d', accentText: '#0a1400', hero: 'linear-gradient(135deg,#a6ff3d,#18c98b)', heroText: '#06140a', deco: '🎮', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(166,255,61,.14),transparent 60%)' }),
   arenamag: mkTheme({ name: 'Турнир', group: 'Киберспорт', light: 0, glow: 1, bg: '#0a0713', card: '#15101f', text: '#f1ecfb', muted: '#9b90b4', line: '#271d38', accent: '#b57bff', accentText: '#1a0033', hero: 'linear-gradient(135deg,#b57bff,#ff4fa3)', heroText: '#1a0012', deco: '🏆', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(181,123,255,.16),transparent 60%)' }),
   neoncyan: mkTheme({ name: 'Неон', group: 'Киберспорт', light: 0, glow: 1, bg: '#04090d', card: '#0c141b', text: '#e6f6fb', muted: '#8097a6', line: '#15232e', accent: '#22d3ee', accentText: '#002430', hero: 'linear-gradient(135deg,#22d3ee,#3b82f6)', heroText: '#001a26', deco: '⚡', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(34,211,238,.14),transparent 60%)' }),
+  alliance: mkTheme({ name: 'Альянс', group: 'Секретные', secret: 1, light: 0, glow: 1, bg: '#060c1d', card: '#0e1830', text: '#eef2ff', muted: '#909cc0', line: '#1b2950', accent: '#f2c14e', accentText: '#1a1200', hero: 'linear-gradient(135deg,#1d3d9a,#0b1c4f 60%,#b8901f)', heroText: '#fff6dc', deco: '🦁', bgImage: 'radial-gradient(120% 70% at 50% -20%,rgba(242,193,78,.16),transparent 60%)' }),
   pitblack: mkTheme({ name: 'Хищник', group: 'Киберспорт', light: 0, glow: 1, bg: '#080808', card: '#121212', text: '#f4f4f5', muted: '#8f8f96', line: '#232326', accent: '#ff5a1f', accentText: '#1a0400', hero: 'linear-gradient(135deg,#ff5a1f,#ff2d55)', heroText: '#1a0400', deco: '🔥', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(255,90,31,.13),transparent 60%)' })
 });
 
@@ -2779,7 +2873,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, catChart: 'donut', monthChart: 'bars', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, favicons: true, eggs: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, catChart: 'donut', monthChart: 'bars', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -2796,8 +2890,8 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {},
-    ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {},
+    ach: {}, counters: { posted: 0, backups: 0, themes: 0, docsAdded: 0, gens: 0, syncs: 0, alliance: 0, wandemin: 0, thanks: 0, drawer: 0, night: 0, holiday: 0, f13: 0, changelog: 0, pwlong: 0 }
   };
 }
 
@@ -2809,7 +2903,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -2825,6 +2919,8 @@ function normalize(d) {
     out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
   }
   if (s.decoy) out.settings.decoy = true;
+  if (s.favicons === false) out.settings.favicons = false;
+  if (s.eggs) out.settings.eggs = true;
   if (s.holidays === false) out.settings.holidays = false;
   if (Array.isArray(s.hiddenHolidays)) out.settings.hiddenHolidays = s.hiddenHolidays.filter(x => /^\d{2}-\d{2}$/.test(x)).slice(0, 60);
   if (s.push) out.settings.push = true;
@@ -2973,6 +3069,13 @@ function normalize(d) {
       remind: !!x.remind, lead: [0, 1, 3, 7].indexOf(I(x.lead)) >= 0 ? I(x.lead) : 0, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : '09:00',
       note: S(x.note, 500), upd: Math.max(0, Number(x.upd) || 0) });
   });
+  A(d.docs).slice(0, 20000).forEach(x => {
+    const id = S(x && x.id, 40).replace(/[^\w-]/g, ''), name = S(x && x.name, 160).trim();
+    if (!id || !name) return;
+    const kind = ['image', 'video', 'audio', 'doc'].indexOf(x.kind) >= 0 ? x.kind : 'doc';
+    out.docs.push({ id, name, size: Math.max(0, I(x.size)), mime: S(x.mime, 80), kind, thumb: S(x.thumb, 40).replace(/[^\w-]/g, ''),
+      added: D(x.added) || todayStr(), fav: !!x.fav, upd: Math.max(0, Number(x.upd) || 0) });
+  });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {
@@ -2991,7 +3094,7 @@ function normalize(d) {
   A(d.log).slice(-300).forEach(x => { const t = Number(x && x.t); if (t > 0 && isFinite(t) && LOG_KINDS[x.kind]) out.log.push({ id: ID(x.id), t, dev: S(x.dev, 40), d: S(x.d, 12).replace(/[^\w]/g, ''), kind: x.kind, n: Math.max(0, I(x.n)) }); });
   out.log.sort((a, b) => a.t - b.t);
   if (d.worthLog && typeof d.worthLog === 'object') Object.keys(d.worthLog).sort().slice(-120).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) out.worthLog[k] = I(d.worthLog[k]); });
-  if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
+  if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 300).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
   return out;
 }
@@ -3200,6 +3303,7 @@ function usedFiles(st) {
   st.tx.concat(st.trash).forEach(t => t.receipts.forEach(r => { u[r] = 1; }));
   st.logins.concat(st.pwTrash, st.people, st.peopleTrash).forEach(x => x.files.forEach(f => { u[f.id] = 1; }));
   st.people.concat(st.peopleTrash).forEach(p => { if (p.photo) u[p.photo] = 1; });
+  (st.docs || []).forEach(d => { u[d.id] = 1; if (d.thumb) u[d.thumb] = 1; });
   return Object.keys(u);
 }
 const pendingFiles = {}; // вложения из ещё не сохранённой формы
@@ -3725,6 +3829,7 @@ function go(name, reset) {
   window.scrollTo(0, 0);
 }
 function back() {
+  if (drawerOpen()) { closeDrawer(); return true; }
   const v = document.querySelector('.viewer');
   if (v) { if (v.__close) v.__close(); else v.remove(); return true; }
   if (sheets.length) { sheets[sheets.length - 1](); return true; }
@@ -3735,8 +3840,13 @@ window.__back = back;
 function render() {
   const name = navStack[navStack.length - 1], view = $('view');
   view.textContent = '';
+  view.dataset.screen = name;
   screens[name](view);
-  document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === navStack[0]));
+  // на широком экране карточки идут в несколько колонок; единственная карточка-список растягивается на всю ширину
+  const cards = view.querySelectorAll(':scope > .card:not(.hero)');
+  if (cards.length === 1) cards[0].classList.add('wide');
+  drawNav();
+  fitGrid();
   if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
 /** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
@@ -3744,7 +3854,8 @@ const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
   return el('div', { class: 'head' },
-    navStack.length > 1 ? el('button', { class: 'back', 'aria-label': 'Назад', onclick: back }, '←') : null,
+    navStack.length > 1 ? el('button', { class: 'back', 'aria-label': 'Назад', onclick: back }, '←')
+      : el('button', { class: 'menubtn', 'aria-label': 'Разделы', title: 'Разделы', onclick: openDrawer }, '☰'),
     el('h1', null, title), extra);
 }
 function monthNav() {
@@ -3783,6 +3894,146 @@ function download(name, text, mime) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/* ---------- разделы: боковое меню и нижняя панель раздела ----------
+   Приложение состоит из разделов (бюджет, пароли, люди, файлы). Боковое меню (свайп вправо или кнопка ☰) переключает раздел,
+   нижняя панель — экраны внутри раздела. На широком экране (компьютер) меню всегда открыто слева, нижней панели нет. */
+const SECTIONS = {
+  budget: {
+    icon: '💰', name: 'Бюджет', sub: 'Счета, операции, аналитика',
+    tabs: [['home', '🏠', 'Главная'], ['tx', '📋', 'Операции'], '+', ['stats', '📊', 'Аналитика'], ['more', '⋯', 'Ещё']],
+    add: () => openTxForm(), addLabel: () => 'Новая операция',
+    screens: ['home', 'tx', 'stats', 'more', 'plans', 'forecast', 'whatif', 'subs', 'goals', 'debts', 'loans', 'worth', 'cards', 'splits', 'split',
+      'accounts', 'cats', 'tags', 'report', 'trash', 'profiles']
+  },
+  vault: {
+    icon: '🔑', name: 'Пароли', sub: 'Логины, 2FA, документы',
+    tabs: [['vault', '🔑', 'Записи'], ['pwhealth', '🛡️', 'Проверка'], '+', ['', '🎲', 'Генератор', () => { if (dek) openGenerator(); else go('vault', true); }], ['pwtrash', '🗑️', 'Корзина']],
+    add: () => newLogin(), addLabel: () => 'Новая запись',
+    screens: ['vault', 'pwhealth', 'pwtrash']
+  },
+  people: {
+    icon: '👥', name: 'Люди и даты', sub: 'Знакомые, календарь, напоминания',
+    tabs: [['people', '👥', 'Люди'], ['calendar', '📅', 'Календарь'], '+', ['pdates', '🎂', 'Даты'], ['remind', '🔔', 'Напоминания']],
+    add: () => { if (['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0) calEventForm(todayStr()); else openPersonForm(); },
+    addLabel: () => ['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0 ? 'Памятная дата' : 'Новый человек',
+    screens: ['people', 'person', 'pdates', 'ptrash', 'calendar', 'remind']
+  },
+  files: {
+    icon: '📁', name: 'Файлы', sub: 'Фото, музыка, видео, документы',
+    tabs: [['files', '📁', 'Все'], ['fmedia', '🖼️', 'Фото и видео'], '+', ['faudio', '🎵', 'Музыка'], ['fdocs', '📄', 'Документы']],
+    add: () => pickDocs(), addLabel: () => 'Добавить файлы',
+    screens: ['files', 'fmedia', 'faudio', 'fdocs']
+  }
+};
+/** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
+const MENU_EXTRA = [['ach', '🏆', 'Достижения'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
+  ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']];
+let section = 'budget', navDrawn = '';
+const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
+const sectionHome = k => SECTIONS[k].tabs[0][0];
+const wideScreen = () => window.matchMedia('(min-width: 960px)').matches;
+
+/** Нижняя панель текущего раздела и отметки в меню. Вызывается после каждой отрисовки экрана. */
+function drawNav() {
+  const top = navStack[0], name = navStack[navStack.length - 1];
+  section = sectionOf(name) || sectionOf(top) || section;   // раздел — по открытому экрану (пароли могли открыть плиткой с главной)
+  const S = SECTIONS[section], nav = $('nav');
+  if (navDrawn !== section) {
+    navDrawn = section;
+    nav.textContent = '';
+    S.tabs.forEach(t => {
+      if (t === '+') { nav.appendChild(el('button', { id: 'navAdd', 'aria-label': 'Добавить', title: S.addLabel(), onclick: () => SECTIONS[section].add() }, '＋')); return; }
+      const b = el('button', { 'data-go': t[0] || null, onclick: () => { if (t[3]) t[3](); else go(t[0], true); } }, el('span', null, t[1]), t[2]);
+      nav.appendChild(b);
+    });
+  }
+  const cur = S.tabs.some(t => t[0] === name) ? name : top;
+  nav.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === cur));
+  drawDrawer();
+}
+
+/** На компьютере экран — сетка колонок. Карточка без пары растягивается на свободное место в ряду, чтобы справа не оставалось пустоты. */
+function fitGrid() {
+  const v = $('view');
+  [].forEach.call(v.querySelectorAll(':scope > [data-span]'), c => { c.style.gridColumn = ''; c.removeAttribute('data-span'); });
+  if (!wideScreen()) return;
+  const cols = getComputedStyle(v).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+  if (cols < 2) return;
+  let run = [];
+  const flush = () => {
+    const r = run.length % cols;
+    if (r) { const last = run[run.length - 1]; last.style.gridColumn = 'span ' + (cols - r + 1); last.setAttribute('data-span', '1'); }
+    run = [];
+  };
+  [].forEach.call(v.children, c => {
+    if (c.matches('.card:not(.hero):not(.wide)')) run.push(c); else flush();
+  });
+  flush();
+}
+let fitTimer = 0;
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitGrid, 120); });
+
+/* ----- боковое меню ----- */
+function drawDrawer() {
+  const d = $('drawer');
+  if (!d) return;
+  const top = navStack[0];
+  d.textContent = '';
+  d.appendChild(el('div', { class: 'dhead' }, el('span', { class: 'dlogo', 'aria-hidden': 'true' }, '🛡️'),
+    el('span', { class: 't' }, el('b', null, APP_NAME), el('small', null, 'Версия ' + APP_VERSION)),
+    el('button', { class: 'ghost dclose', 'aria-label': 'Закрыть меню', onclick: closeDrawer }, '✕')));
+  const S = SECTIONS[section];
+  d.appendChild(el('button', { class: 'primary dadd', onclick: () => { closeDrawer(); S.add(); } }, '＋ ' + S.addLabel()));
+  Object.keys(SECTIONS).forEach(k => {
+    const X = SECTIONS[k], on = k === section && !!(sectionOf(top) || sectionOf(navStack[navStack.length - 1]));
+    d.appendChild(el('button', { class: 'ditem' + (on ? ' on' : ''), 'data-go': sectionHome(k), 'data-sec': k, onclick: () => { closeDrawer(); go(sectionHome(k), true); } },
+      el('span', { class: 'ic' }, X.icon), el('span', { class: 't' }, el('b', null, X.name), el('small', null, X.sub))));
+    if (k === section) {   // на компьютере под разделом — его экраны (на телефоне они в нижней панели)
+      const sub = el('div', { class: 'dsub' });
+      X.tabs.forEach(t => {
+        if (t === '+') return;
+        sub.appendChild(el('button', { class: t[0] && (t[0] === navStack[navStack.length - 1] || t[0] === top) ? 'on' : '', 'data-go': t[0] || null, onclick: () => { closeDrawer(); if (t[3]) t[3](); else go(t[0], true); } }, el('span', null, t[1]), t[2]));
+      });
+      d.appendChild(sub);
+    }
+  });
+  d.appendChild(el('div', { class: 'dsep' }));
+  MENU_EXTRA.forEach(x => d.appendChild(el('button', { class: 'ditem small' + (top === x[0] ? ' on' : ''), 'data-go': x[0], onclick: () => { closeDrawer(); go(x[0], true); } },
+    el('span', { class: 'ic' }, x[1]), el('span', { class: 't' }, el('b', null, x[2])))));
+  if (dek) d.appendChild(el('button', { class: 'ditem small dlock', onclick: () => { closeDrawer(); lockNow(); } }, el('span', { class: 'ic' }, '🔒'), el('span', { class: 't' }, el('b', null, 'Заблокировать'))));
+  if (typeof i18nApply === 'function') i18nApply(d);
+}
+function openDrawer() {
+  if (wideScreen()) return;
+  drawDrawer();
+  document.body.classList.add('drawer-open');
+  bump('drawer');
+  $('scrim').hidden = false;
+}
+function closeDrawer() {
+  document.body.classList.remove('drawer-open');
+  const s = $('scrim'); if (s) s.hidden = true;
+}
+const drawerOpen = () => document.body.classList.contains('drawer-open');
+
+/* ----- свайп: вправо — открыть меню, влево — закрыть ----- */
+(function swipe() {
+  let x0 = 0, y0 = 0, ok = false;
+  const blocked = t => !!(t.closest && t.closest('.hscroll,.sheetwrap,.viewer,input,textarea,select,.chart,.donut,svg,.cal,#lock,.consent'));
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    ok = e.touches.length === 1 && !blocked(e.target) && ($('app') && !$('app').hidden);
+    x0 = t.clientX; y0 = t.clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ok || wideScreen()) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    if (dx > 0 && !drawerOpen() && x0 < window.innerWidth * 0.45) openDrawer();
+    else if (dx < 0 && drawerOpen()) closeDrawer();
+  }, { passive: true });
+})();
 
 /* ---------- форма операции (и запланированной операции) ---------- */
 function blankOp() {
@@ -4655,6 +4906,7 @@ function meter(get) {
   return box;
 }
 function openGenerator(onUse) {
+  bump('gens');
   openSheet('Генератор паролей', (body, close) => {
     const out = el('div', { class: 'pwout' }), o = genOpts;
     let cur2 = '';
@@ -4675,8 +4927,8 @@ function openGenerator(onUse) {
     body.appendChild(out); body.appendChild(m);
     body.appendChild(el('div', { class: 'row', style: 'margin:10px 0 14px' },
       el('button', { type: 'button', class: 'grow', onclick: roll }, '🔄 Другой'),
-      el('button', { type: 'button', class: 'grow', onclick: () => copySecret(cur2, 'Пароль') }, '📋 Скопировать'),
-      onUse ? el('button', { type: 'button', class: 'primary grow', onclick: () => { onUse(cur2); close(); } }, 'Использовать') : null));
+      el('button', { type: 'button', class: 'grow', onclick: () => { copySecret(cur2, 'Пароль'); if (cur2.length >= 64) bump('pwlong', 1); } }, '📋 Скопировать'),
+      onUse ? el('button', { type: 'button', class: 'primary grow', onclick: () => { onUse(cur2); close(); if (cur2.length >= 64) bump('pwlong', 1); } }, 'Использовать') : null));
     body.appendChild(seg([{ value: 'chars', label: 'Случайный' }, { value: 'words', label: 'Запоминаемый' }], o.mode, v => { o.mode = v; draw(); roll(); }));
     body.appendChild(opts);
     draw(); roll();
@@ -4866,7 +5118,20 @@ function loginSub(x) {
   if (x.type === 'key') return 'Лицензия или ключ';
   return x.user || hostOf(x.urls.filter(u => !appOf(u))[0] || '') || '—';
 }
-const loginIcon = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
+/** Значок записи: у логина с сайтом — значок самого сайта (через сервис значков Яндекса), пока не загрузился или если его нет — первая буква. */
+const loginLetter = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
+const favFail = {};
+function loginIcon(x) {
+  const letter = loginLetter(x), host = x.type === 'login' && state.settings.favicons ? hostOf(x.urls.filter(u => !appOf(u))[0] || '') : '';
+  if (!host || favFail[host] || !/\./.test(host) || /^[\d.]+$/.test(host) || /^(localhost|.*\.local)$/i.test(host)) return el('span', { class: 'ic' }, letter);
+  const ic = el('span', { class: 'ic site' }, letter);
+  const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', draggable: false });
+  img.onload = () => { if (img.naturalWidth > 2) ic.classList.add('ok'); else { favFail[host] = 1; img.remove(); } };
+  img.onerror = () => { favFail[host] = 1; img.remove(); };
+  img.src = 'https://favicon.yandex.net/favicon/v2/' + encodeURIComponent(host) + '?size=32';
+  ic.appendChild(img);
+  return ic;
+}
 function needPassword(view, text) {
   view.appendChild(el('div', { class: 'card' }, el('p', { style: 'margin-top:0' }, text),
     subtle ? el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Поставить мастер-пароль') : el('p', { class: 'exp' }, 'В этом браузере шифрование недоступно.')));
@@ -4895,7 +5160,7 @@ screens.vault = view => {
   if (vpath && folders.indexOf(vpath) < 0) vpath = '';
   const list = el('div');
   const rowOf = x => el('div', { class: 'item' },
-    el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+    el('button', { class: 'rowbtn', onclick: () => showLogin(x) }, loginIcon(x),
       el('span', { class: 't' }, el('b', null, (x.fav ? '⭐ ' : '') + x.name + (x.files.length ? ' 📎' : '')), el('small', null, loginSub(x) + (x.folder && (vfilter !== 'tree' || vq.trim()) ? ' · 📁 ' + folderLabel(x.folder) : '')))),
     x.type === 'login' && x.user ? el('button', { class: 'small ghost', 'aria-label': 'Скопировать логин', title: 'Скопировать логин', onclick: () => copySecret(x.user, 'Логин') }, '👤') : null,
     x.type === 'wifi' ? el('button', { class: 'small', 'aria-label': 'Показать QR-код сети', title: 'QR-код для подключения', onclick: () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети') }, '▦') : null,
@@ -5205,7 +5470,7 @@ screens.pwtrash = view => {
   view.appendChild(header('Корзина паролей', state.pwTrash.length ? el('button', { class: 'small danger', onclick: () => { if (confirm('Удалить всё из корзины навсегда?')) { state.pwTrash = []; commit(); } } }, 'Очистить') : null));
   if (!state.pwTrash.length) { view.appendChild(el('div', { class: 'card empty' }, 'Корзина пуста. Удалённые пароли и заметки лежат здесь 30 дней — их можно вернуть.')); return; }
   const c = el('div', { class: 'card' });
-  state.pwTrash.slice().reverse().forEach(x => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, loginIcon(x)),
+  state.pwTrash.slice().reverse().forEach(x => c.appendChild(el('div', { class: 'item' }, loginIcon(x),
     el('span', { class: 't' }, el('b', null, x.name), el('small', null, loginSub(x) + ' · удалено ' + dayLabel(x.deletedAt).toLowerCase())),
     el('button', { class: 'small primary', onclick: () => {
       state.pwTrash = state.pwTrash.filter(i => i !== x);
@@ -5246,7 +5511,7 @@ screens.pwhealth = view => {
   if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся, старые и попавшие в утечки.')); return; }
   const block = (title, hint, list, extra) => {
     const c = el('div', { class: 'card' }, el('h2', null, title + ' — ' + list.length), el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, hint));
-    list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, el('span', { class: 'ic' }, loginIcon(x)),
+    list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, loginIcon(x),
       el('span', { class: 't' }, el('b', null, x.name), el('small', null, extra ? extra(x) : loginSub(x))), el('span', { class: 'muted' }, '›'))));
     if (list.length) view.appendChild(c);
   };
@@ -5347,6 +5612,242 @@ function exportLogins() {
     secureNote: x.type !== 'login' ? { type: 0 } : undefined }));
   download('passwords-' + todayStr() + '.json', JSON.stringify({ encrypted: false, folders, items }, null, 1), 'application/json');
 }
+
+/* ---------- файлы: любые файлы до 500 МБ — фото, видео, музыка, документы ----------
+   Содержимое лежит в том же хранилище, что и вложения паролей: кусками по 4 МБ, каждый кусок зашифрован ключом базы.
+   В базе (state.docs) — только название, размер, тип и ссылка на маленькую копию фото для сетки. */
+const MAX_DOC = 500 * 1048576;
+const DOC_EXT = {
+  image: /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|svg)$/i,
+  video: /\.(mp4|m4v|mov|mkv|webm|avi|3gp|wmv)$/i,
+  audio: /\.(mp3|m4a|aac|flac|wav|ogg|oga|opus|wma|amr)$/i
+};
+function docKind(name, mime) {
+  mime = mime || '';
+  if (/^image\//.test(mime) || DOC_EXT.image.test(name)) return 'image';
+  if (/^video\//.test(mime) || DOC_EXT.video.test(name)) return 'video';
+  if (/^audio\//.test(mime) || DOC_EXT.audio.test(name)) return 'audio';
+  return 'doc';
+}
+const DOC_ICON = { image: '🖼️', video: '🎬', audio: '🎵', doc: '📄' };
+function docIcon(d) {
+  if (d.kind !== 'doc') return DOC_ICON[d.kind];
+  if (/\.pdf$/i.test(d.name)) return '📕';
+  if (/\.(zip|rar|7z|tar|gz)$/i.test(d.name)) return '🗜️';
+  if (/\.(docx?|odt|rtf|txt|md)$/i.test(d.name)) return '📝';
+  if (/\.(xlsx?|ods|csv)$/i.test(d.name)) return '📊';
+  if (/\.(pptx?|odp|key)$/i.test(d.name)) return '📽️';
+  if (/\.(apk|exe|msi|dmg)$/i.test(d.name)) return '📦';
+  return '📄';
+}
+const DOC_VIEWS = { files: ['Все файлы', null], fmedia: ['Фото и видео', ['image', 'video']], faudio: ['Музыка', ['audio']], fdocs: ['Документы', ['doc']] };
+let dq = '';
+
+/** Маленькая копия фото для сетки (хранится отдельным зашифрованным файлом). */
+function thumbImage(file, size) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, size / Math.min(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    img.src = url;
+  });
+}
+
+/** Выбор файлов и добавление в раздел. */
+function pickDocs() {
+  if (!dek) { go('files', true); toast('Сначала поставьте мастер-пароль — файлы хранятся только зашифрованными'); return; }
+  const inp = el('input', { type: 'file', multiple: true, style: 'display:none' });
+  inp.addEventListener('change', () => { const list = [].slice.call(inp.files || []); inp.remove(); if (list.length) addDocs(list); });
+  document.body.appendChild(inp);
+  inp.click();
+}
+async function addDocs(list) {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* браузер не дал — не страшно */ }
+  let ok = 0, big = 0;
+  for (let n = 0; n < list.length; n++) {
+    const file = list[n];
+    if (file.size > MAX_DOC) { big++; continue; }
+    const id = uid(), kind = docKind(file.name, file.type), label = list.length > 1 ? ' (' + (n + 1) + ' из ' + list.length + ')' : '';
+    pendingFiles[id] = 1;
+    let thumb = '';
+    try {
+      toast('Добавляю «' + file.name + '»' + label + '…');
+      await putAttachment(id, file, file.size > 3 * 1048576 ? pct => toast('Добавляю «' + file.name + '»' + label + '… ' + Math.round(pct * 100) + '%') : null);
+      if (kind === 'image' && file.size < 60 * 1048576) {
+        const t = await thumbImage(file, 360);
+        if (t && DATA_RE.test(t)) { thumb = uid(); pendingFiles[thumb] = 1; await rput(thumb, t); }
+      }
+      state.docs.unshift(touch({ id, name: file.name.slice(0, 160) || 'файл', size: file.size, mime: (file.type || '').slice(0, 80), kind, thumb, added: todayStr(), fav: false }));
+      state.counters.docsAdded = (state.counters.docsAdded || 0) + 1;
+      ok++;
+    } catch (e) {
+      await delAttachment(id);
+      toast('Не получилось добавить «' + file.name + '»');
+    } finally { delete pendingFiles[id]; if (thumb) delete pendingFiles[thumb]; }
+  }
+  if (ok) { commit(); syncSoon(1500); }
+  toast((ok ? 'Добавлено файлов: ' + ok : 'Файлы не добавлены') + (big ? '. Больше 500 МБ — не поместились: ' + big : ''));
+}
+
+/* ----- просмотр ----- */
+const thumbCache = {};
+async function docThumbUrl(d) {
+  if (!d.thumb) return null;
+  if (thumbCache[d.thumb]) return thumbCache[d.thumb];
+  const v = await rget(d.thumb);
+  return v && DATA_RE.test(v) ? (thumbCache[d.thumb] = v) : null;
+}
+async function docBlob(d) {
+  toast(d.size > 8 * 1048576 ? 'Открываю «' + d.name + '»…' : 'Открываю…');
+  const b = await getAttachment(d.id);
+  if (!b) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return null; }
+  const t = $('toast'); if (t) t.hidden = true;
+  return d.mime && b.type !== d.mime ? new Blob([b], { type: d.mime }) : b;
+}
+async function openDoc(d) {
+  const blob = await docBlob(d);
+  if (!blob) return;
+  const url = URL.createObjectURL(blob), free = () => URL.revokeObjectURL(url);
+  if (d.kind === 'image') { viewImage(url, () => deleteDoc(d, true), free); return; }
+  if (d.kind === 'audio') { free(); playAudio([d], 0, blob); return; }
+  if (d.kind === 'video') {
+    const v = el('div', { class: 'viewer' }, el('video', { src: url, controls: true, autoplay: true, playsInline: true, class: 'vplay' }),
+      el('div', { class: 'bar2' }, el('button', { onclick: () => saveBlob(d.name, blob) }, '⬇ Сохранить'), el('button', { class: 'primary', onclick: () => v.__close() }, 'Закрыть')));
+    v.__close = () => { const vid = v.querySelector('video'); try { vid.pause(); } catch (e) { /* уже остановлено */ } v.remove(); free(); };
+    document.body.appendChild(v);
+    return;
+  }
+  if (/\.pdf$/i.test(d.name) && !window.AndroidBridge) {   // на телефоне встроенного просмотра PDF нет — там «Сохранить»
+    const v = el('div', { class: 'viewer' }, el('iframe', { src: url, class: 'vdoc', title: d.name }),
+      el('div', { class: 'bar2' }, el('button', { onclick: () => saveBlob(d.name, blob) }, '⬇ Сохранить'), el('button', { class: 'primary', onclick: () => v.__close() }, 'Закрыть')));
+    v.__close = () => { v.remove(); free(); };
+    document.body.appendChild(v);
+    return;
+  }
+  free();
+  saveBlob(d.name, blob);
+}
+
+/* ----- музыка: проигрыватель с очередью ----- */
+function playAudio(queue, start, firstBlob) {
+  let i = start, url = '', closed = false, audio = null;
+  openSheet('🎵 Плеер', (body, close) => {
+    const title = el('b', { class: 'ptitle' }), sub = el('small', { class: 'muted' });
+    audio = el('audio', { controls: true, autoplay: true, class: 'aplay' });
+    const list = el('div', { class: 'plist' });
+    const load = async (k, blob) => {
+      i = (k + queue.length) % queue.length;
+      const d = queue[i];
+      title.textContent = d.name.replace(/\.[^.]+$/, ''); sub.textContent = fileSize(d.size) + (queue.length > 1 ? ' · ' + (i + 1) + ' из ' + queue.length : '');
+      [].forEach.call(list.children, (r, n) => r.classList.toggle('on', n === i));
+      const b = blob || await getAttachment(d.id);
+      if (closed) return;
+      if (!b) { toast('«' + d.name + '» ещё не загрузился из облака'); return; }
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(d.mime && b.type !== d.mime ? new Blob([b], { type: d.mime }) : b);
+      audio.src = url;
+      audio.play().catch(() => { /* браузер ждёт нажатия — кнопка «▶» есть */ });
+    };
+    audio.addEventListener('ended', () => { if (queue.length > 1) load(i + 1); });
+    queue.forEach((d, n) => list.appendChild(el('button', { class: 'optrow', onclick: () => load(n) }, el('span', { class: 'grow' }, d.name.replace(/\.[^.]+$/, '')), el('small', { class: 'muted' }, fileSize(d.size)))));
+    body.appendChild(el('div', { class: 'player' }, el('div', { class: 'pcover' }, '🎵'), title, sub, audio,
+      queue.length > 1 ? el('div', { class: 'row', style: 'justify-content:center;margin-top:6px' },
+        el('button', { 'aria-label': 'Предыдущий трек', onclick: () => load(i - 1) }, '⏮'), el('button', { 'aria-label': 'Следующий трек', onclick: () => load(i + 1) }, '⏭')) : null));
+    if (queue.length > 1) body.appendChild(list);
+    load(start, firstBlob);
+  }, () => { closed = true; try { audio.pause(); } catch (e) { /* уже */ } if (url) URL.revokeObjectURL(url); });
+}
+
+/* ----- действия ----- */
+function deleteDoc(d, asked) {
+  if (!asked && !confirm('Удалить «' + d.name + '»? Файл удалится с этого устройства и из облака.')) return;
+  state.docs = state.docs.filter(x => x !== d);
+  delAttachment(d.id); if (d.thumb) delAttachment(d.thumb);
+  commit(); toast('Файл удалён');
+}
+function docMenu(d) {
+  openSheet(docIcon(d) + ' ' + d.name, (body, close) => {
+    const item = (ic, t, s, fn, cls) => el('button', { class: 'item', onclick: () => { close(); fn(); } }, el('span', { class: 'ic' }, ic), el('span', { class: 't' }, el('b', { class: cls || '' }, t), s ? el('small', null, s) : null));
+    body.appendChild(el('p', { class: 'muted', style: 'margin-top:0;font-size:13px' }, fileSize(d.size) + ' · добавлен ' + fmtDate(d.added) + (d.mime ? ' · ' + d.mime : '')));
+    body.appendChild(el('div', null,
+      item(d.kind === 'audio' ? '▶' : '👁', d.kind === 'audio' ? 'Слушать' : 'Открыть', null, () => openDoc(d)),
+      item('⬇', 'Сохранить на устройство', window.AndroidBridge && d.size > 45 * 1048576 ? 'Больше 45 МБ — сохраняется с компьютера' : 'Обычная копия, без шифрования', async () => { const b = await docBlob(d); if (b) saveBlob(d.name, b); }),
+      item(d.fav ? '★' : '☆', d.fav ? 'Убрать из избранного' : 'В избранное', null, () => { d.fav = !d.fav; touch(d); commit(); }),
+      item('✎', 'Переименовать', null, () => renameDoc(d)),
+      item('🗑️', 'Удалить', 'С этого устройства и из облака', () => deleteDoc(d), 'exp')));
+  });
+}
+function renameDoc(d) {
+  openSheet('Переименовать', (body, close) => {
+    const inp = el('input', { maxLength: 160, value: d.name });
+    body.appendChild(el('form', { onsubmit: e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; d.name = v; touch(d); close(); commit(); } },
+      field('Название', inp), el('button', { class: 'primary', style: 'width:100%' }, 'Сохранить')));
+    setTimeout(() => inp.focus(), 50);
+  });
+}
+
+/* ----- экраны ----- */
+function filesScreen(key) {
+  return view => {
+    const [title, kinds] = DOC_VIEWS[key];
+    view.appendChild(header(title, dek && state.docs.length ? el('button', { class: 'small primary', onclick: pickDocs }, '＋ Добавить') : null));
+    if (!dek) { needPassword(view, '📁 Здесь можно хранить любые файлы до 500 МБ: фото, видео, музыку, документы. Они шифруются тем же мастер-паролем, что и пароли, и синхронизируются через ваше облако. Придумайте мастер-пароль, чтобы начать.'); return; }
+    const all = state.docs.filter(d => !kinds || kinds.indexOf(d.kind) >= 0);
+    const total = all.reduce((s, d) => s + d.size, 0);
+    const info = el('div', { class: 'card fstat' }, el('div', { class: 'row' }, el('span', { class: 'ic' }, key === 'faudio' ? '🎵' : key === 'fmedia' ? '🖼️' : key === 'fdocs' ? '📄' : '📁'),
+      el('span', { class: 't grow' }, el('b', null, all.length ? 'Файлов: ' + all.length + ' · ' + fileSize(total) : 'Пока пусто'), el('small', { class: 'muted' }, 'Каждый файл — до 500 МБ, хранится зашифрованным')),
+      key === 'faudio' && all.length ? el('button', { class: 'primary', onclick: () => playAudio(all.slice(), 0) }, '▶ Слушать всё') : null));
+    view.appendChild(info);
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => {
+      if (s && s.quota) info.appendChild(el('small', { class: 'muted', style: 'display:block;margin-top:8px' }, 'Свободно для файлов на этом устройстве: около ' + fileSize(Math.max(0, s.quota - (s.usage || 0)))));
+    }).catch(() => {});
+    if (!all.length) {
+      view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, key === 'faudio' ? '🎵' : key === 'fmedia' ? '🖼️' : '📁'),
+        el('p', null, key === 'faudio' ? 'Добавьте музыку — она будет играть прямо здесь, по очереди.' : key === 'fmedia' ? 'Добавьте фото и видео — они будут видны сеткой, открываются на весь экран.' : 'Добавьте любые файлы: фото, видео, музыку, документы, архивы.'),
+        el('button', { class: 'primary', onclick: pickDocs }, '＋ Добавить файлы')));
+      return;
+    }
+    const search = el('input', { type: 'search', placeholder: '🔍 Поиск по названию', value: dq, 'aria-label': 'Поиск файлов', oninput: () => { dq = search.value; draw(); } });
+    view.appendChild(search);
+    const box = el('div', { class: key === 'fmedia' ? 'mgrid' : 'card' });
+    view.appendChild(box);
+    function draw() {
+      box.textContent = '';
+      const q = dq.trim().toLowerCase();
+      const rows = all.filter(d => !q || d.name.toLowerCase().indexOf(q) >= 0)
+        .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (a.added < b.added ? 1 : a.added > b.added ? -1 : 0));
+      if (!rows.length) { box.appendChild(el('div', { class: 'empty' }, 'Ничего не нашлось')); return; }
+      if (key === 'fmedia') {
+        rows.forEach(d => {
+          const t = el('button', { class: 'mtile', title: d.name, onclick: () => openDoc(d), oncontextmenu: e => { e.preventDefault(); docMenu(d); } },
+            el('span', { class: 'mi' }, docIcon(d)), d.kind === 'video' ? el('span', { class: 'mbadge' }, '▶') : null, d.fav ? el('span', { class: 'mfav' }, '★') : null);
+          docThumbUrl(d).then(u => { if (u) { t.style.backgroundImage = 'url(' + u + ')'; t.classList.add('has'); } });
+          box.appendChild(t);
+        });
+        return;
+      }
+      rows.forEach(d => {
+        const ic = el('span', { class: 'ic' }, docIcon(d));
+        if (d.thumb) docThumbUrl(d).then(u => { if (u) { ic.textContent = ''; ic.style.backgroundImage = 'url(' + u + ')'; ic.classList.add('thumb'); } });
+        box.appendChild(el('div', { class: 'item' },
+          el('button', { class: 'rowbtn', onclick: () => d.kind === 'audio' && key === 'faudio' ? playAudio(rows.filter(x => x.kind === 'audio'), rows.filter(x => x.kind === 'audio').indexOf(d)) : openDoc(d) }, ic,
+            el('span', { class: 't' }, el('b', null, (d.fav ? '★ ' : '') + d.name), el('small', null, fileSize(d.size) + ' · ' + fmtDate(d.added)))),
+          el('button', { class: 'small ghost', 'aria-label': 'Действия с файлом', onclick: () => docMenu(d) }, '⋯')));
+      });
+    }
+    draw();
+    view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Нажмите на файл, чтобы открыть; «⋯» — сохранить, переименовать, удалить. ' +
+      (key === 'fmedia' ? 'Долгое нажатие на плитку — те же действия. ' : '') + 'Крупные файлы уходят в облако кусками при синхронизации.'));
+  };
+}
+Object.keys(DOC_VIEWS).forEach(k => { screens[k] = filesScreen(k); });
 
 /* ---------- люди ----------
    Личная база знакомых: контакты, дни рождения, увлечения, привычки, идеи подарков, история общения.
@@ -6115,26 +6616,29 @@ screens.remind = view => {
 
 /* ---------- «Ещё» ---------- */
 screens.more = view => {
-  view.appendChild(header('Ещё'));
-  const all = [['calendar', '📅', 'Календарь', 'Дни рождения, праздники, памятные даты, напоминания'], ['plans', '🗓️', 'Планы', 'Запланированные и повторяющиеся операции'], ['vault', '🔑', 'Пароли', 'Логины, пароли, коды 2FA, заметки'], ['people', '👥', 'Люди', 'Личная база знакомых: контакты, увлечения, подарки, встречи'],
-    ['cloud', '☁️', 'Облако', syncLabel()], ['stats', '📊', 'Аналитика', 'Графики, диаграммы, отчёт по категориям'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
-    ['whatif', '🧮', 'Что будет, если…', 'Калькулятор целей, подписок, экономии, кредита'],
-    ['subs', '🔁', 'Подписки', 'Что списывается регулярно'], ['goals', '🎯', 'Цели', 'На что копим'], ['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'],
-    ['loans', '🏦', 'Кредиты и вклады', 'График платежей, переплата, проценты'], ['worth', '🏛️', 'Капитал', 'Счета, вклады, имущество минус долги'],
-    ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем'], ['splits', '🍕', 'Раздел счёта', 'Кто кому должен после поездки или ужина'],
-    ['ach', '🏆', 'Достижения и челленджи', 'Открыто ' + Object.keys(state.ach).length + ' из ' + ACH.length],
-    ['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
-    ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['report', '🖨️', 'Отчёт за месяц', 'Напечатать или сохранить в PDF'],
-    ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней'],
-    ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты'],
-    ['journal', '📜', 'Журнал входов', 'Когда и с какого устройства открывали базу'],
-    ['settings', '⚙️', 'Настройки', 'Темы, главный экран, формат сумм, пароль, копии'], ['feedback', '✉️', 'Обратная связь', 'Предложить идею или сообщить об ошибке'], ['about', 'ℹ️', 'О приложении', '' + APP_NAME + ' ' + APP_VERSION + ' · Wandemin Company'], ['changelog', '🆕', 'История версий', 'Что нового в версии ' + APP_VERSION]];
-  const kidOnly = ['about', 'feedback', 'privacy', 'terms', 'changelog', 'cloud', 'calendar', 'goals', 'ach', 'cats', 'trash', 'profiles', 'settings'];
-  const items = curProfile.kid ? all.filter(i => kidOnly.indexOf(i[0]) >= 0) : all;
-  const c = el('div', { class: 'card' });
-  items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
-    el('span', { class: 't' }, el('b', null, i[2]), el('small', null, i[3])), el('span', { class: 'muted' }, '›'))));
-  view.appendChild(c);
+  view.appendChild(header('Бюджет: ещё'));
+  // только бюджет: пароли, люди, файлы, облако и настройки — в боковом меню
+  const groups = [
+    ['Планы и цели', [['plans', '🗓️', 'Планы', 'Запланированные и повторяющиеся операции'], ['forecast', '🔮', 'Прогноз', 'Сколько денег будет через 1–6 месяцев'],
+      ['whatif', '🧮', 'Что будет, если…', 'Калькулятор целей, подписок, экономии, кредита'], ['subs', '🔁', 'Подписки', 'Что списывается регулярно'],
+      ['goals', '🎯', 'Цели', 'На что копим']]],
+    ['Долги и капитал', [['debts', '🤝', 'Долги', 'Кому должен я и кто должен мне'], ['loans', '🏦', 'Кредиты и вклады', 'График платежей, переплата, проценты'],
+      ['worth', '🏛️', 'Капитал', 'Счета, вклады, имущество минус долги'], ['splits', '🍕', 'Раздел счёта', 'Кто кому должен после поездки или ужина'],
+      ['cards', '💳', 'Мои карты', 'Бонусные со штрихкодом и банковские под паролем']]],
+    ['Настройка бюджета', [['accounts', '👛', 'Счета', 'Наличные, карты, кредитки, вклады'], ['cats', '🗂️', 'Категории и лимиты', 'Статьи доходов и расходов'],
+      ['tags', '🏷️', 'Метки', 'Импульсивные покупки, нежданные траты…'], ['profiles', '👥', 'Профили', 'Личный, семейный, детский — отдельные бюджеты']]],
+    ['Отчёты', [['report', '🖨️', 'Отчёт за месяц', 'Напечатать или сохранить в PDF'],
+      ['trash', '🗑️', 'Корзина', state.trash.length ? 'Операций: ' + state.trash.length : 'Удалённые операции за 30 дней']]]];
+  const kidOnly = ['goals', 'cats', 'trash', 'profiles'];
+  groups.forEach(g => {
+    const items = curProfile.kid ? g[1].filter(i => kidOnly.indexOf(i[0]) >= 0) : g[1];
+    if (!items.length) return;
+    const c = el('div', { class: 'card' }, el('h2', null, g[0]));
+    items.forEach(i => c.appendChild(el('button', { class: 'item', onclick: () => go(i[0]) }, el('span', { class: 'ic' }, i[1]),
+      el('span', { class: 't' }, el('b', null, i[2]), el('small', null, i[3])), el('span', { class: 'muted' }, '›'))));
+    view.appendChild(c);
+  });
+  if (!wideScreen()) view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, 'Пароли, люди, файлы, облако и настройки — в меню разделов: ☰ слева вверху или проведите пальцем вправо.'));
 };
 
 /* ---------- счета ---------- */
@@ -6642,76 +7146,214 @@ screens.stats = view => {
 
 /* ---------- достижения ---------- */
 function achStats() {
-  const now = todayStr().slice(0, 7), s = { tx: state.tx.length, receipts: 0, tagged: 0 };
+  const now = todayStr().slice(0, 7), s = { tx: state.tx.length, receipts: 0, tagged: 0, noted: 0, incomes: 0, transfers: 0, bigTx: 0, leet: 0 };
   const dates = {}, mon = {};
   state.tx.forEach(t => {
-    dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++;
-    if (t.type === 'transfer') return;
+    dates[t.date] = 1; s.receipts += t.receipts.length; if (t.tags.length) s.tagged++; if (t.note && t.note.trim()) s.noted++;
+    if (Math.abs(t.amount) === 133700) s.leet = 1;
+    if (t.type === 'transfer') { s.transfers++; return; }
+    if (t.type === 'income') s.incomes++;
+    if (bv(t) >= 10000000) s.bigTx++;
     const m = mon[t.date.slice(0, 7)] = mon[t.date.slice(0, 7)] || { inc: 0, exp: 0, by: {} };
     if (t.type === 'income') m.inc += bv(t); else { m.exp += bv(t); m.by[t.cat] = (m.by[t.cat] || 0) + bv(t); }
   });
   let best = 0, run = 0, prev = '';
-  Object.keys(dates).sort().forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
-  s.streak = best;
+  const days = Object.keys(dates).sort();
+  days.forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  s.streak = best; s.days = days.length; s.months = Object.keys(mon).length;
   const limits = state.cats.filter(c => c.type === 'expense' && c.limit);
-  s.plusMonths = 0; s.plusRun = 0; s.limitMonths = 0; s.rate20 = 0;
+  s.plusMonths = 0; s.plusRun = 0; s.limitMonths = 0; s.rate20 = 0; s.rate50 = 0;
   let pr = 0;
   Object.keys(mon).sort().forEach(k => {
     if (k >= now) return; // считаются только завершённые месяцы
     const m = mon[k];
     if (m.inc > m.exp) { s.plusMonths++; pr++; s.plusRun = Math.max(s.plusRun, pr); } else pr = 0;
     if (m.inc && (m.inc - m.exp) / m.inc >= 0.2) s.rate20++;
+    if (m.inc && (m.inc - m.exp) / m.inc >= 0.5) s.rate50++;
     if (limits.length && m.exp && limits.every(c => (m.by[c.id] || 0) <= c.limit)) s.limitMonths++;
   });
   s.goals = state.goals.length; s.goalsDone = state.goals.filter(g => g.target && goalSaved(g) >= g.target).length;
   s.debtsClosed = state.debts.filter(d => debtLeft(d) === 0).length;
   s.debtFree = state.debts.length && s.debtsClosed === state.debts.length ? 1 : 0;
   s.lock = state.settings.lock.enc ? 1 : 0;
-  s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length;
+  s.subs = state.subs.length; s.accounts = state.accounts.length; s.cards = state.cards.length; s.loyalty = state.loyalty.length;
+  s.plans = state.plans.length; s.deposits = state.deposits.length; s.assets = state.assets.length; s.splits = state.splits.length;
+  s.chals = state.challenges.length; s.limitsSet = limits.length; s.catsN = state.cats.length;
+  s.fx = state.accounts.some(a => a.cur) ? 1 : 0;
+  s.profiles = profs.list.length;
   const bal = balances();
   s.total = Math.floor(state.accounts.reduce((a, x) => a + toBase(bal[x.id], x.id), 0) / 100);
   s.chalWon = state.challenges.filter(c => chalStatus(c).state === 'won').length;
   s.loansPaid = state.loans.filter(l => l.balance === 0 && l.pays.length).length;
+  // пароли
+  const L = state.logins, creds = L.filter(x => x.type === 'login' && x.pass), byPw = {};
+  creds.forEach(x => { byPw[x.pass] = (byPw[x.pass] || 0) + 1; });
+  s.logins = L.length; s.totp = L.filter(x => x.totp).length; s.pwFav = L.filter(x => x.fav).length;
+  s.pwStrong = creds.filter(x => strength(x.pass).score >= 3).length;
+  s.pwClean = creds.length >= 10 && creds.every(x => strength(x.pass).score >= 2 && byPw[x.pass] === 1) ? 1 : 0;
+  ['note', 'doc', 'wifi', 'key'].forEach(t => { s['rec_' + t] = L.filter(x => x.type === t).length; });
+  s.pwFolders = state.pwFolders.length; s.pwFiles = L.reduce((a, x) => a + x.files.length, 0);
+  // люди и календарь
+  const P = state.people;
+  s.people = P.length; s.bdays = P.filter(x => x.bd).length; s.pphotos = P.filter(x => x.photo).length;
+  s.gifts = P.reduce((a, x) => a + x.gifts.length, 0); s.giftsDone = P.reduce((a, x) => a + x.gifts.filter(g => g.done).length, 0);
+  s.meets = P.reduce((a, x) => a + x.log.length, 0); s.rels = P.reduce((a, x) => a + x.rel.length, 0);
+  s.pgroups = new Set(P.map(x => x.group).filter(Boolean)).size;
+  s.events = state.events.length; s.reminds = state.events.filter(e => e.remind).length;
+  // файлы
+  const F = state.docs;
+  s.docs = F.length; s.docsMB = Math.floor(F.reduce((a, d) => a + d.size, 0) / 1048576);
+  ['image', 'video', 'audio', 'doc'].forEach(k => { s['f_' + k] = F.filter(d => d.kind === k).length; });
+  s.docFav = F.filter(d => d.fav).length;
+  // общее
+  s.unlocks = state.log.filter(o => o.kind !== 'fail').length;
+  const first = [days[0], ...L.map(x => x.created), ...P.map(x => x.created), ...F.map(d => d.added)].filter(Boolean).sort()[0];
+  s.age = first ? Math.max(0, daysBetween(first, todayStr())) : 0;
   Object.assign(s, state.counters);
+  s.achGot = ACH.filter(a => a.key !== 'achGot' && state.ach[a.id]).length;
   return s;
 }
-const ACH = [
+/* [id, значок, название, условие, показатель, порог]. Секретные (пасхалки) видны, только когда получены
+   или когда найден тайник: 10 нажатий на «Wandemin Company» внизу «О приложении» или «Истории версий». */
+const ACH_LIST = [
+  // — бюджет: операции и привычки
   ['first', '🌱', 'Начало положено', 'Записать первую операцию', 'tx', 1],
   ['tx10', '✍️', 'Вхожу во вкус', '10 операций', 'tx', 10],
+  ['tx50', '🗒️', 'Полтинник', '50 операций', 'tx', 50],
   ['tx100', '📒', 'Бухгалтер-любитель', '100 операций', 'tx', 100],
+  ['tx250', '🧮', 'Счетовод', '250 операций', 'tx', 250],
   ['tx500', '📚', 'Главбух', '500 операций', 'tx', 500],
   ['tx1000', '🏛️', 'Министр финансов', '1000 операций', 'tx', 1000],
+  ['tx2000', '🏦', 'Центробанк', '2000 операций', 'tx', 2000],
+  ['tx5000', '🗄️', 'Архивариус', '5000 операций', 'tx', 5000],
   ['streak3', '🔥', 'Три дня подряд', 'Записывать операции 3 дня подряд', 'streak', 3],
   ['streak7', '📆', 'Неделя дисциплины', '7 дней подряд с записями', 'streak', 7],
+  ['streak14', '🧱', 'Две недели', '14 дней подряд с записями', 'streak', 14],
   ['streak30', '🏅', 'Железная привычка', '30 дней подряд с записями', 'streak', 30],
+  ['streak100', '💯', 'Сотня дней', '100 дней подряд с записями', 'streak', 100],
+  ['streak365', '🌞', 'Год без пропусков', '365 дней подряд с записями', 'streak', 365],
+  ['days100', '📅', 'Сто дней учёта', 'Записи в 100 разных днях', 'days', 100],
+  ['days365', '🗓️', 'Летописец бюджета', 'Записи в 365 разных днях', 'days', 365],
+  ['months3', '🌿', 'Сезон', 'Вести учёт 3 месяца', 'months', 3],
+  ['months6', '🌳', 'Полгода', 'Вести учёт 6 месяцев', 'months', 6],
+  ['months12', '🎂', 'Год с бюджетом', 'Вести учёт 12 месяцев', 'months', 12],
+  ['months24', '🏰', 'Два года', 'Вести учёт 24 месяца', 'months', 24],
+  ['noted', '💬', 'С пояснениями', '50 операций с заметкой', 'noted', 50],
+  ['tags', '🏷️', 'Всё по полочкам', '20 операций с метками', 'tagged', 20],
+  ['receipts', '🧾', 'Собиратель чеков', 'Прикрепить 10 чеков', 'receipts', 10],
+  ['incomes', '💼', 'Зарплатный день', '12 записей о доходах', 'incomes', 12],
+  ['transfers', '🔄', 'Перекладыватель', '10 переводов между счетами', 'transfers', 10],
+  ['bigtx', '🐘', 'Крупная сделка', 'Операция на 100 000 или больше', 'bigTx', 1],
+  // — бюджет: результат
   ['plus1', '💚', 'Месяц в плюсе', 'Закончить месяц, потратив меньше, чем заработали', 'plusMonths', 1],
+  ['plus6', '🍀', 'Полгода в плюсе', '6 месяцев в плюсе', 'plusMonths', 6],
+  ['plus12', '🌈', 'Год в плюсе', '12 месяцев в плюсе', 'plusMonths', 12],
   ['plus3', '📈', 'Три месяца в плюсе', 'Три месяца подряд в плюсе', 'plusRun', 3],
+  ['plusrun6', '🚀', 'Полгода подряд', 'Шесть месяцев подряд в плюсе', 'plusRun', 6],
   ['rate20', '🐖', 'Копилка', 'Отложить за месяц 20% дохода или больше', 'rate20', 1],
+  ['rate20x6', '🏺', 'Бережливый', 'Откладывать 20% дохода в шести месяцах', 'rate20', 6],
+  ['rate50', '🦔', 'Спартанец', 'Отложить за месяц половину дохода', 'rate50', 1],
+  ['limitset', '🚧', 'Свои правила', 'Поставить лимиты на 3 категории', 'limitsSet', 3],
   ['limits', '🎯', 'В рамках', 'Месяц без превышения лимитов', 'limitMonths', 1],
+  ['limits3', '🧘', 'Самоконтроль', '3 месяца без превышения лимитов', 'limitMonths', 3],
+  ['limits12', '🗿', 'Кремень', '12 месяцев без превышения лимитов', 'limitMonths', 12],
+  ['k10', '🪙', 'Подушка', '10 000 на счетах', 'total', 10000],
+  ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
+  ['k500', '💵', 'Полмиллиона', '500 000 на счетах', 'total', 500000],
+  ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000],
+  ['m10', '👑', 'Мультимиллионер', '10 000 000 на счетах', 'total', 10000000],
+  // — бюджет: инструменты
+  ['accounts', '👛', 'Всё под контролем', 'Завести 3 счёта', 'accounts', 3],
+  ['accounts6', '🗃️', 'Финансовый портфель', 'Завести 6 счетов', 'accounts', 6],
+  ['fx', '💱', 'Валютчик', 'Завести счёт в другой валюте', 'fx', 1],
+  ['cats', '🧩', 'Своя система', '25 категорий', 'catsN', 25],
   ['goal', '🗺️', 'Есть цель', 'Поставить цель накопления', 'goals', 1],
+  ['goals5', '🧭', 'Мечтатель', 'Поставить 5 целей', 'goals', 5],
   ['goaldone', '🏆', 'Мечта сбылась', 'Накопить на цель полностью', 'goalsDone', 1],
   ['debt', '🤝', 'Долг платежом красен', 'Закрыть долг', 'debtsClosed', 1],
+  ['debts5', '📜', 'Человек слова', 'Закрыть 5 долгов', 'debtsClosed', 5],
   ['debtfree', '🕊️', 'Никому не должен', 'Закрыть все долги', 'debtFree', 1],
-  ['receipts', '🧾', 'Собиратель чеков', 'Прикрепить 10 чеков', 'receipts', 10],
-  ['tags', '🏷️', 'Всё по полочкам', '20 операций с метками', 'tagged', 20],
+  ['loan', '🎉', 'Свободен от кредита', 'Полностью погасить кредит', 'loansPaid', 1],
+  ['planner', '🗒️', 'Всё по плану', 'Завести 5 регулярных платежей', 'plans', 5],
   ['plans', '🗓️', 'Планировщик', 'Провести 5 запланированных операций', 'posted', 5],
+  ['plans50', '🤖', 'Автопилот', 'Провести 50 запланированных операций', 'posted', 50],
   ['subs', '🔁', 'Ревизор подписок', 'Внести 3 подписки', 'subs', 3],
-  ['accounts', '👛', 'Всё под контролем', 'Завести 3 счёта', 'accounts', 3],
-  ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
-  ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
-  ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['bankcard', '💳', 'Картхолдер', 'Сохранить банковскую карту', 'cards', 1],
+  ['loyalty', '🎟️', 'Скидочник', '5 бонусных карт', 'loyalty', 5],
+  ['deposit', '🏦', 'Вкладчик', 'Открыть вклад', 'deposits', 1],
+  ['asset', '🏠', 'Имущество', 'Добавить имущество в капитал', 'assets', 1],
+  ['split', '🍕', 'По-честному', 'Разделить общий счёт с друзьями', 'splits', 1],
+  ['chalstart', '🎲', 'Вызов принят', 'Начать челлендж', 'chals', 1],
   ['chal1', '💪', 'Сила воли', 'Выиграть челлендж', 'chalWon', 1],
   ['chal5', '🥇', 'Чемпион', 'Выиграть 5 челленджей', 'chalWon', 5],
-  ['loan', '🎉', 'Свободен от кредита', 'Полностью погасить кредит', 'loansPaid', 1],
-  ['k100', '💰', 'Первая сотня', '100 000 на счетах', 'total', 100000],
-  ['m1', '💎', 'Миллионер', '1 000 000 на счетах', 'total', 1000000]
-].map(a => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5] }));
+  ['profiles', '👨‍👩‍👧', 'Семейный бюджет', 'Завести второй профиль', 'profiles', 2],
+  // — пароли
+  ['lock', '🔐', 'Сейф', 'Поставить пароль и зашифровать базу', 'lock', 1],
+  ['pw1', '🔑', 'Первый ключ', 'Сохранить первую запись в паролях', 'logins', 1],
+  ['pw10', '🗝️', 'Связка ключей', '10 записей в паролях', 'logins', 10],
+  ['pw50', '🧰', 'Ключница', '50 записей в паролях', 'logins', 50],
+  ['pw100', '🏯', 'Хранитель ключей', '100 записей в паролях', 'logins', 100],
+  ['totp', '📲', 'Двойная защита', 'Подключить одноразовые коды 2FA', 'totp', 1],
+  ['totp10', '🛰️', 'Двухфакторный', '2FA на 10 записях', 'totp', 10],
+  ['strong', '🦾', 'Крепкие пароли', '10 надёжных паролей', 'pwStrong', 10],
+  ['pwclean', '🛡️', 'Без единой бреши', '10+ паролей, и ни одного слабого или повторяющегося', 'pwClean', 1],
+  ['recdoc', '🪪', 'Документы под замком', 'Сохранить документ', 'rec_doc', 1],
+  ['recwifi', '📶', 'Свой Wi‑Fi', 'Сохранить пароль от Wi‑Fi', 'rec_wifi', 1],
+  ['recnote', '📝', 'Тайные записи', 'Сохранить защищённую заметку', 'rec_note', 1],
+  ['folders', '📁', 'Порядок в сейфе', 'Разложить пароли по 3 папкам', 'pwFolders', 3],
+  ['gen', '🎲', 'Генератор случайностей', 'Открыть генератор паролей 10 раз', 'gens', 10],
+  // — люди и календарь
+  ['people1', '🙂', 'Первый знакомый', 'Добавить человека', 'people', 1],
+  ['people10', '👥', 'Свой круг', '10 человек в базе', 'people', 10],
+  ['people50', '🎪', 'Душа компании', '50 человек в базе', 'people', 50],
+  ['bdays', '🎂', 'Ничего не забуду', 'Дни рождения у 10 человек', 'bdays', 10],
+  ['gifts', '🎁', 'Тайный Санта', 'Подарить 5 подарков из списка идей', 'giftsDone', 5],
+  ['meets', '☕', 'На связи', '20 записей в истории общения', 'meets', 20],
+  ['events', '📌', 'Памятный день', 'Добавить памятную дату в календарь', 'events', 1],
+  ['events10', '🗓️', 'Насыщенная жизнь', '10 памятных дат', 'events', 10],
+  // — файлы
+  ['file1', '📁', 'Первый файл', 'Добавить файл в раздел «Файлы»', 'docs', 1],
+  ['files100', '🗄️', 'Файловый архив', '100 файлов', 'docs', 100],
+  ['photos', '🖼️', 'Фотоальбом', '50 фото', 'f_image', 50],
+  ['music', '🎧', 'Меломан', '20 треков', 'f_audio', 20],
+  ['gb', '💽', 'Гигабайт', 'Хранить файлов на 1 ГБ', 'docsMB', 1024],
+  // — общее
+  ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
+  ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
+  ['sync', '☁️', 'В облаках', 'Синхронизироваться с облаком', 'syncs', 1],
+  ['year', '🎖️', 'Ветеран', 'Пользоваться приложением год', 'age', 365],
+  ['ach50', '🌟', 'Коллекционер', 'Получить 50 достижений', 'achGot', 50]
+];
+const ACH_SECRET = [
+  ['egg_alliance', '🦁', 'За Альянс!', 'Найти пасхалку в щите на странице «О приложении»', 'alliance', 1],
+  ['egg_wandemin', '🏢', 'Секретный отдел', 'Найти тайник Wandemin Company', 'wandemin', 1],
+  ['egg_thanks', '🤝', 'Свои люди', 'Поблагодарить тех, кто помогал на старте', 'thanks', 1],
+  ['egg_night', '🦉', 'Ночной дозор', 'Открыть приложение между 3 и 4 часами ночи', 'night', 1],
+  ['egg_newyear', '🎄', 'Новогоднее чудо', 'Открыть приложение 31 декабря или 1 января', 'holiday', 1],
+  ['egg_f13', '🐈‍⬛', 'Пятница, 13-е', 'Открыть приложение в пятницу, 13-го', 'f13', 1],
+  ['egg_drawer', '🌀', 'Карусель', 'Открыть боковое меню 100 раз', 'drawer', 100],
+  ['egg_chameleon', '🦎', 'Хамелеон', 'Сменить тему 30 раз', 'themes', 30],
+  ['egg_paranoid', '🧬', 'Параноик', 'Скопировать пароль из генератора длиной 64 символа', 'pwlong', 1],
+  ['egg_leet', '🕹️', 'Элита', 'Записать операцию ровно на 1337', 'leet', 1],
+  ['egg_history', '📜', 'Хронист', 'Заглянуть в историю версий 10 раз', 'changelog', 10],
+  ['egg_42', '🌌', 'Ответ на главный вопрос', '42 человека в разделе «Люди»', 'people', 42]
+];
+const achOf = (a, secret) => ({ id: a[0], icon: a[1], name: a[2], desc: a[3], key: a[4], goal: a[5], secret: !!secret });
+const ACH = ACH_LIST.map(a => achOf(a)), ACH_EGGS = ACH_SECRET.map(a => achOf(a, true)), ACH_ALL = ACH.concat(ACH_EGGS);
 /** Проверяет, не открылись ли новые достижения. */
 function checkAch(silent) {
   const s = achStats(), fresh = [];
-  ACH.forEach(a => { if (!state.ach[a.id] && s[a.key] >= a.goal) { state.ach[a.id] = todayStr(); fresh.push(a); } });
-  if (fresh.length && !silent) toast('🏆 Достижение: ' + fresh[0].name + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
+  ACH_ALL.forEach(a => { if (!state.ach[a.id] && s[a.key] >= a.goal) { state.ach[a.id] = todayStr(); fresh.push(a); } });
+  // «Коллекционер» считается от уже выданных — проверяем ещё раз
+  if (fresh.length && !state.ach.ach50 && ACH.filter(a => state.ach[a.id] && a.id !== 'ach50').length >= 50) { state.ach.ach50 = todayStr(); fresh.push(ACH.find(a => a.id === 'ach50')); }
+  if (fresh.length && !silent) toast((fresh[0].secret ? '🤫 Секретное достижение: ' : '🏆 Достижение: ') + fresh[0].name + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
   return fresh.length > 0;
+}
+/** Счётчик для достижений: +1 (или не меньше v). Сохраняет базу, только если что-то открылось. */
+function bump(k, v) {
+  const c = state.counters;
+  c[k] = v == null ? (c[k] || 0) + 1 : Math.max(c[k] || 0, v);
+  if (!locked && checkAch()) save();
 }
 screens.ach = view => {
   view.appendChild(header(curProfile.kid ? 'Мои награды' : 'Достижения'));
@@ -6719,12 +7361,20 @@ screens.ach = view => {
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Открыто'), el('div', { class: 'big' }, got + ' из ' + ACH.length),
     el('div', { class: 'track', style: 'background:rgba(255,255,255,.3);margin-top:10px' }, el('div', { class: 'fill', style: 'background:var(--hero-text);width:' + got / ACH.length * 100 + '%' }))));
   if (!curProfile.kid || state.challenges.length) view.appendChild(challengesCard());
-  const grid = el('div', { class: 'achs' });
-  ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => {
+  const tile = a => {
     const done = state.ach[a.id], v = Math.max(0, Math.min(a.goal, s[a.key] || 0));
-    grid.appendChild(el('div', { class: 'card ach' + (done ? ' done' : '') }, el('div', { class: 'i' }, done ? a.icon : '🔒'), el('b', null, a.name), el('small', { class: 'muted' }, a.desc),
-      done ? el('small', { class: 'inc' }, '✓ ' + fmtDate(done)) : (a.goal > 1 ? [el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + v / a.goal * 100 + '%' })), el('small', { class: 'muted num' }, v + ' из ' + a.goal)] : null)));
-  });
+    return el('div', { class: 'card ach' + (done ? ' done' : '') + (a.secret ? ' egg' : '') }, el('div', { class: 'i' }, done ? a.icon : a.secret ? '❔' : '🔒'), el('b', null, a.name), el('small', { class: 'muted' }, a.desc),
+      done ? el('small', { class: 'inc' }, '✓ ' + fmtDate(done)) : (a.goal > 1 ? [el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + v / a.goal * 100 + '%' })), el('small', { class: 'muted num' }, v + ' из ' + a.goal)] : null));
+  };
+  const eggs = ACH_EGGS.filter(a => state.settings.eggs || state.ach[a.id]);
+  if (eggs.length) {
+    const eg = el('div', { class: 'achs' });
+    eggs.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => eg.appendChild(tile(a)));
+    view.appendChild(el('div', { class: 'card eggcard' }, el('div', { class: 'cardhead' }, el('h2', null, '🤫 Секретные'),
+      el('small', { class: 'muted' }, ACH_EGGS.filter(a => state.ach[a.id]).length + ' из ' + ACH_EGGS.length)), eg));
+  }
+  const grid = el('div', { class: 'achs' });
+  ACH.slice().sort((a, b) => (state.ach[b.id] ? 1 : 0) - (state.ach[a.id] ? 1 : 0)).forEach(a => grid.appendChild(tile(a)));
   view.appendChild(grid);
 };
 
@@ -6755,6 +7405,7 @@ async function enterApp() {
   const logged = logUnlock();
   if (checkAch(true) || purged || logged) save();
   render();
+  if (eggOnOpen() && checkAch()) save();
   autofillSync(); autofillLinks();
   applySecure();
   syncInit();
@@ -6926,7 +7577,10 @@ function decoyBlock() {
 /* ---------- копии ---------- */
 async function exportBackup() {
   const receipts = {};
-  for (const k of await files.keys()) { const v = await rget(k); if (v) receipts[k] = v; }
+  for (const k of await files.keys()) {
+    if (String(k).indexOf('#') >= 0) continue;            // куски крупных файлов в копию не кладём
+    const v = await rget(k); if (typeof v === 'string' && DATA_RE.test(v)) receipts[k] = v;
+  }
   state.counters.backups++; addLog('backup');
   const data = clone(state);
   delete data.settings.lock;
@@ -7031,7 +7685,7 @@ screens.settings = view => {
 
   const tcard = el('div', { class: 'card' }, el('h2', null, 'Тема оформления'));
   const groups = {};
-  [['auto', { name: 'Как в системе', bg: '#f3f4f7', accent: '#12151c' }]].concat(Object.keys(THEMES).map(k => [k, THEMES[k]])).forEach(p => {
+  [['auto', { name: 'Как в системе', bg: '#f3f4f7', accent: '#12151c' }]].concat(Object.keys(THEMES).filter(k => !THEMES[k].secret || state.counters.alliance || st.theme === k).map(k => [k, THEMES[k]])).forEach(p => {
     const g = p[1].group || 'Обычные';
     (groups[g] = groups[g] || []).push(p);
   });
@@ -7063,6 +7717,9 @@ screens.settings = view => {
     sec.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, '🔐 База зашифрована (AES-256). Приложение блокируется при запуске и после паузы в фоне.'));
     sec.appendChild(field('Блокировать в фоне', selectOf(Object.keys(LOCK_OPTS).map(k => [k, LOCK_OPTS[k]]), String(st.autoLock), v => set('autoLock', +v))));
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
+    const fv = el('input', { type: 'checkbox', checked: st.favicons, onchange: () => set('favicons', fv.checked) });
+    sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:4px' }, fv, 'Показывать значки сайтов в паролях'));
+    sec.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:0 0 12px 30px' }, 'Значок берётся по адресу сайта у сервиса значков Яндекса — туда уходит только адрес сайта (например, vk.com), без логинов и паролей.'));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
     if (bridge && bridge.bioEnroll && !decoyMode) {
@@ -7084,7 +7741,7 @@ screens.settings = view => {
 
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в «Ещё → Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
+    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в меню: ☰ → «Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
       + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
@@ -7165,7 +7822,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -7491,6 +8148,7 @@ async function syncNow(manual) {
     }
     if (!ok && !sheets.length) throw new Error('busy');
     syncMeta.last = new Date().toISOString();
+    bump('syncs');
   } catch (e) { err = syncErrorText(e); }
   syncBusy = false;
   const changed = err !== syncMeta.err;
@@ -7654,7 +8312,7 @@ screens.cloud = view => {
     } }, 'Отключить')));
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как это работает'),
     el('div', { class: 'dline' }, el('span', null, '🔁'), el('div', null, 'Изменения отправляются сами через несколько секунд и при каждом входе. Без интернета всё работает как обычно — отправится позже.')),
-    el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте «Ещё → Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
+    el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте меню ☰ → «Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
     el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, 'Если меняли на двух устройствах сразу — изменения сливаются по записям. Когда одну и ту же запись изменили в двух местах, остаётся одна правка (у паролей — более свежая).')),
     el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Файл в облаке зашифрован AES-256 вашим мастер-паролем. Забудете пароль — расшифровать базу не сможет никто.'))));
 };
@@ -7803,7 +8461,7 @@ function updateBanner(view) {
   if (!cur || cur.v !== APP_VERSION) { markSeen(); return; }
   const b = el('div', { class: 'banner', style: 'align-items:flex-start' },
     el('div', { class: 'grow' }, el('b', null, '🎉 Обновление ' + APP_VERSION), el('div', { class: 'muted', style: 'font-size:13px' }, cur.items.slice(0, 2).join(' · ') + (cur.items.length > 2 ? '…' : ''))),
-    el('button', { class: 'small primary', onclick: () => { markSeen(); go('changelog'); } }, 'Что нового'),
+    el('button', { class: 'small primary', onclick: () => { markSeen(); bump('changelog'); go('changelog'); } }, 'Что нового'),
     el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { markSeen(); render(); } }, '✕'));
   view.appendChild(b);
 }
@@ -7816,19 +8474,21 @@ screens.changelog = view => {
     r.items.forEach(it => c.appendChild(el('div', { class: 'dline' }, el('span', null, '•'), el('div', null, it))));
     view.appendChild(c);
   });
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© 2026 Wandemin Company'));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© 2026 ', wandeminTap()));
 };
 
 /* ---------- о приложении ---------- */
 screens.about = view => {
   view.appendChild(header('О приложении'));
-  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, '🛡️ ' + APP_NAME + ''), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
+  view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'big' }, el('span', { class: 'eggtap', role: 'presentation', onclick: tapper(10, allianceEgg, n => '⚔️ ' + n + '…') }, '🛡️'), ' ' + APP_NAME), el('div', { class: 'l', style: 'margin-top:4px' }, 'Версия ' + APP_VERSION + ' · ' + APP_DATE),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Автор'), el('b', null, 'wandemin')), el('div', null, el('span', { class: 'l' }, 'Компания'), el('b', null, 'Wandemin Company')))));
   const sec = (title, ...lines) => view.appendChild(el('div', { class: 'card' }, el('h2', null, title), lines.map(l => typeof l === 'string' ? el('p', { style: 'margin:0 0 8px' }, l) : l)));
   const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
   sec('Что это',
-    '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов и личную базу знакомых. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
-    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.');
+    '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов, личную базу знакомых и зашифрованное хранилище файлов. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
+    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.',
+    el('p', { class: 'vkline' }, 'Я ВКонтакте: ', el('a', { href: 'https://vk.com/warderss', onclick: e => { e.preventDefault(); openUrl('https://vk.com/warderss'); } }, 'vk.com/warderss')));
+  view.appendChild(thanksCard());
   sec('💰 Деньги',
     li('📋', 'Операции', 'доходы, расходы и переводы между счетами, с категориями, метками, заметками и фото чеков'),
     li('👛', 'Счета и валюты', 'наличные, карты, кредитки, вклады; у счёта может быть своя валюта'),
@@ -7853,7 +8513,7 @@ screens.about = view => {
     li('🎂', 'Дни рождения и праздники', 'подтягиваются из «Людей» и встроенного списка праздников'),
     li('🔔', 'Напоминания', 'на телефоне — системные push; текст можно обезличить, чтобы названия не были видны на блокировке'));
   sec('👥 Люди',
-    'Личная база знакомых — третья программа внутри «Моего сейфа». О каждом человеке можно записать всё, что обычно забывается.',
+    'Личная база знакомых — третья программа внутри «' + APP_NAME + '». О каждом человеке можно записать всё, что обычно забывается.',
     li('📇', 'Контакты', 'телефоны, почта, Telegram, WhatsApp, ВКонтакте, адрес — открываются одним нажатием'),
     li('💡', 'Что за человек', 'увлечения, привычки, характер, что любит и чего не любит, аллергии, еда, размеры одежды'),
     li('🎂', 'Даты', 'дни рождения с возрастом и знаком зодиака, годовщины, календарь на год и напоминания на главном экране'),
@@ -7861,6 +8521,11 @@ screens.about = view => {
     li('🕓', 'История общения', 'встречи, звонки, переписка с заметками; напоминание, если давно не связывались'),
     li('🔗', 'Связи', 'кто кому жена, брат или начальник; долги этого человека из бюджета'),
     li('📥', 'Перенос', 'импорт и экспорт телефонной книги в формате vCard (.vcf)'));
+  sec('📁 Файлы',
+    'Любые файлы до 500 МБ: фото, видео, музыка, документы, архивы. Каждый файл шифруется тем же мастер-паролем и уходит в ваше облако вместе с базой.',
+    li('🖼️', 'Фото и видео', 'сеткой, с превью; открываются на весь экран'),
+    li('🎵', 'Музыка', 'встроенный плеер с очередью — слушайте прямо в приложении'),
+    li('📄', 'Документы', 'PDF, таблицы, архивы — открыть или сохранить обычную копию на устройство'));
   sec('☁️ Облако и устройства',
     'Синхронизация идёт через ваше собственное облако: Яндекс Диск, любой сервер WebDAV (Nextcloud, Облако Mail.ru, домашний NAS) или приватный репозиторий GitHub. Туда попадает только зашифрованный файл.',
     'Можно работать без интернета: изменения отправятся позже. Если база менялась на двух устройствах, правки сливаются по отдельным записям.',
@@ -7874,14 +8539,134 @@ screens.about = view => {
     li('🌐', 'Сеть', 'приложение обращается только к вашему облаку и, по вашей кнопке, к базе утечек Have I Been Pwned (туда уходят 5 символов хеша, не пароль)'));
   sec('Если что-то случилось',
     li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
-    li('📱', 'Новый телефон', 'установите приложение, откройте «Ещё → Облако», подключите то же облако и введите мастер-пароль'),
+    li('📱', 'Новый телефон', 'установите приложение, откройте меню ☰ → «Облако», подключите то же облако и введите мастер-пароль'),
     li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
-  view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => go('changelog') }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
+  view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => { bump('changelog'); go('changelog'); } }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›'))));
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' Wandemin Company · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (onDesktop ? ' · приложение для Windows' : bridge ? ' · приложение для Android' : ' · версия для браузера')));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' ', wandeminTap(), ' · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (onDesktop ? ' · приложение для Windows' : bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };
+
+/* ---------- пасхалки ----------
+   Щит на странице «О приложении» (10 нажатий) — привет Альянсу; «Wandemin Company» внизу «О приложении» или «Истории версий» (10 нажатий) —
+   открывает секретные достижения. Картинки и звук — свои, нарисованы и синтезированы прямо здесь. */
+
+/** Отметки «открыл приложение в особый момент» — для секретных достижений. true — если появилось что-то новое. */
+function eggOnOpen() {
+  const d = new Date(), md = todayStr().slice(5), c = state.counters;
+  let any = false;
+  const hit = k => { if (!c[k]) { c[k] = 1; any = true; } };
+  if (d.getHours() === 3) hit('night');
+  if (md === '12-31' || md === '01-01') hit('holiday');
+  if (d.getDate() === 13 && d.getDay() === 5) hit('f13');
+  return any;
+}
+
+/** n быстрых нажатий подряд (паузы меньше 1,5 с) — вызвать fn; на последних трёх — подсказка hint(сколько осталось). */
+function tapper(n, fn, hint) {
+  let k = 0, t = 0;
+  return e => {
+    const now = Date.now();
+    k = now - t < 1500 ? k + 1 : 1; t = now;
+    const left = n - k;
+    if (hint && left > 0 && left <= 3) toast(hint(left));
+    if (left <= 0) { k = 0; fn(e); }
+  };
+}
+
+/* ----- тайник Wandemin Company ----- */
+function wandeminTap() {
+  return el('span', { class: 'eggtap', role: 'presentation', onclick: tapper(10, wandeminEgg, n => '🤫 ' + n + '…') }, 'Wandemin Company');
+}
+function wandeminEgg() {
+  const first = !state.settings.eggs;
+  state.settings.eggs = true;
+  state.counters.wandemin = Math.max(1, state.counters.wandemin || 0);
+  commit();
+  if (!first) toast('🤫 Секретные достижения уже открыты');
+  go('ach');
+  setTimeout(() => { const c = document.querySelector('.eggcard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+}
+
+/* ----- благодарности ----- */
+const THANKS = [
+  ['Алексей Т', 'За поддержку с самого первого дня, честные советы и веру в то, что из идеи получится настоящее приложение.'],
+  ['Сергей Т', 'За помощь на старте, свежий взгляд со стороны и тёплые слова именно тогда, когда они были нужнее всего.']
+];
+function thanksCard() {
+  const c = el('div', { class: 'card thanks' }, el('h2', null, '💛 Спасибо'),
+    el('p', { style: 'margin-top:0' }, 'У каждого приложения есть люди, без которых оно бы не случилось. Эти ребята были рядом, когда ' + APP_NAME + ' был ещё парой экранов и большой мечтой.'));
+  THANKS.forEach(p => c.appendChild(el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, el('b', null, p[0]), ' — ', p[1]))));
+  c.appendChild(el('p', { class: 'muted', style: 'margin:10px 0' }, 'Друзья, в этом сейфе есть и ваша частица. Спасибо, что верили. 🛡️'));
+  c.appendChild(el('button', { class: 'small', onclick: e => { hearts(e.currentTarget); bump('thanks', 1); } }, '❤️ Сказать спасибо'));
+  return c;
+}
+function hearts(from) {
+  const r = from.getBoundingClientRect();
+  for (let i = 0; i < 14; i++) {
+    const h = el('span', { class: 'heart', 'aria-hidden': 'true', style: 'left:' + (r.left + r.width / 2 + (i - 7) * 9) + 'px;top:' + (r.top - 4) + 'px;animation-delay:' + (i % 7) * 0.07 + 's' }, ['❤️', '💛', '💙'][i % 3]);
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1900);
+  }
+}
+
+/* ----- Альянс ----- */
+const ALLIANCE_SVG = '<svg viewBox="0 0 200 250" width="168" height="210" aria-hidden="true">' +
+  '<defs><linearGradient id="ab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a51c9"/><stop offset="1" stop-color="#0b1a52"/></linearGradient>' +
+  '<linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b3"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#a8790f"/></linearGradient></defs>' +
+  '<rect x="22" y="4" width="156" height="11" rx="5.5" fill="url(#ag)"/><circle cx="22" cy="9.5" r="8" fill="url(#ag)"/><circle cx="178" cy="9.5" r="8" fill="url(#ag)"/>' +
+  '<path d="M38 15H162V214L100 186 38 214Z" fill="url(#ab)" stroke="url(#ag)" stroke-width="6" stroke-linejoin="round"/>' +
+  '<path d="M50 27H150V198L100 175 50 198Z" fill="none" stroke="#f2c14e" stroke-opacity=".55" stroke-width="1.5"/>' +
+  '<g stroke="url(#ag)" stroke-width="6" stroke-linecap="round"><line x1="60" y1="152" x2="140" y2="54"/><line x1="140" y1="152" x2="60" y2="54"/></g>' +
+  '<g stroke="#f2c14e" stroke-width="4" stroke-linecap="round"><line x1="52" y1="143" x2="68" y2="159"/><line x1="148" y1="143" x2="132" y2="159"/></g>' +
+  '<circle cx="100" cy="100" r="38" fill="#0b1a4a" stroke="url(#ag)" stroke-width="5"/>' +
+  '<text x="100" y="115" text-anchor="middle" font-size="42">🦁</text>' +
+  '<g fill="#f2c14e"><path d="M100 36l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M66 172l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M134 172l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg>';
+function allianceEgg() {
+  const first = !state.counters.alliance;
+  state.counters.alliance = (state.counters.alliance || 0) + 1;
+  fanfare();
+  const sparks = el('div', { class: 'sparks', 'aria-hidden': 'true' });
+  for (let i = 0; i < 40; i++) sparks.appendChild(el('i', { style: 'left:' + (i * 37 + 11) % 100 + '%;animation-delay:' + (i % 13) * 0.23 + 's;animation-duration:' + (2.4 + (i % 5) * 0.55) + 's' }));
+  const close = () => { o.classList.add('out'); setTimeout(() => o.remove(), 260); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  const wear = () => { if (state.settings.theme !== 'alliance') state.counters.themes++; state.settings.theme = 'alliance'; applyTheme(); close(); commit(); toast('🦁 Тема «Альянс» включена — сменить можно в настройках'); };
+  const o = el('div', { class: 'egg-alliance', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'За Альянс!' }, sparks,
+    el('div', { class: 'eab', innerHTML: ALLIANCE_SVG }),
+    el('h1', null, 'ЗА АЛЬЯНС!'),
+    el('p', null, 'Сейф под охраной стражи. Ни один разведчик Орды не узнает ваших паролей.'),
+    el('p', { class: 'eas' }, 'Свет, честь и AES-256.'),
+    first ? el('div', { class: 'eau' }, '🦁 Открыта секретная тема «Альянс»') : null,
+    el('div', { class: 'row', style: 'justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap' },
+      el('button', { class: 'primary', onclick: wear }, '🛡️ Надеть цвета Альянса'), el('button', { onclick: close }, 'Закрыть')));
+  o.addEventListener('click', e => { if (e.target === o) close(); });
+  document.addEventListener('keydown', esc);
+  document.body.appendChild(o);
+  commit();
+}
+/** Короткий призыв трубы — синтезируется на лету, без файлов. */
+function fanfare() {
+  try {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    const ac = new A(), t0 = ac.currentTime + 0.06, out = ac.createGain();
+    out.gain.value = 0.14; out.connect(ac.destination);
+    const horn = (t, f, d) => [1, 1.5].forEach((k, n) => {
+      if (n && d < 0.6) return;                                   // на долгих нотах — квинта сверху, как у пары труб
+      const o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = 'sawtooth'; o.frequency.value = f * k;
+      lp.type = 'lowpass'; lp.Q.value = 2;
+      lp.frequency.setValueAtTime(500, t0 + t); lp.frequency.linearRampToValueAtTime(2600, t0 + t + 0.08); lp.frequency.exponentialRampToValueAtTime(1100, t0 + t + d);
+      g.gain.setValueAtTime(0.0001, t0 + t); g.gain.exponentialRampToValueAtTime(n ? 0.5 : 1, t0 + t + 0.05);
+      g.gain.setValueAtTime(n ? 0.5 : 1, t0 + t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + d);
+      o.connect(lp); lp.connect(g); g.connect(out);
+      o.start(t0 + t); o.stop(t0 + t + d + 0.05);
+    });
+    [[0, 392, 0.16], [0.19, 392, 0.12], [0.33, 523.25, 0.42], [0.8, 659.25, 0.26], [1.1, 783.99, 1.2]].forEach(n => horn(n[0], n[1], n[2]));
+    setTimeout(() => { try { ac.close(); } catch (e) { /* уже */ } }, 3200);
+  } catch (e) { /* без звука — тоже праздник */ }
+}
 
 /* ---------- согласие, политика, условия, обратная связь ---------- */
 const CONSENT_KEY = 'my-safe-consent', CONSENT_VER = '1';
@@ -8652,15 +9437,10 @@ function ratesCard() {
 }
 
 /* ---------- запуск ---------- */
-document.querySelectorAll('#nav [data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go, true)));
-/** Кнопка ＋ добавляет то, что относится к открытому экрану: запись в паролях, человека в людях, иначе операцию. */
-$('navAdd').addEventListener('click', () => {
-  const scr = navStack[navStack.length - 1];
-  if (['vault', 'pwhealth', 'pwtrash'].indexOf(scr) >= 0) newLogin();
-  else if (['people', 'person', 'pdates', 'ptrash'].indexOf(scr) >= 0) openPersonForm();
-  else if (['calendar', 'remind'].indexOf(scr) >= 0) calEventForm(todayStr());
-  else openTxForm();
-});
+// нижняя панель и боковое меню рисуются в drawNav() — у каждого раздела свои кнопки и своя ＋
+$('scrim').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerOpen()) closeDrawer(); });
+window.matchMedia('(min-width: 960px)').addEventListener('change', () => { closeDrawer(); if (!$('app').hidden) render(); });
 cleanLang();
 try { document.title = APP_NAME; } catch (e) { /* ignore */ }
 applyTheme();

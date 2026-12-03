@@ -2,10 +2,11 @@
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '1.8.1';
-const APP_DATE = '2 декабря 2026';
+const APP_VERSION = '1.9';
+const APP_DATE = '3 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '1.9', date: '3 декабря 2026', items: ['Новый раздел «Файлы»: фото, видео, музыка и документы до 500 МБ — шифруются мастер-паролем и синхронизируются через облако', 'Встроенный плеер: музыка играет прямо в приложении, по очереди', 'Боковое меню разделов — Бюджет, Пароли, Люди, Файлы: свайп вправо от края экрана или кнопка ☰. Внизу — экраны текущего раздела', 'Полноценная версия для компьютера: меню всегда слева, экраны на всю ширину в несколько колонок, окно открывается широким', 'Значки сайтов в паролях вместо букв (можно выключить в настройках)', 'Достижений теперь 100 — за пароли, людей, календарь и файлы. А ещё где-то спрятаны секреты 🤫', '«О приложении»: благодарности тем, кто помогал на старте, и ссылка на автора ВКонтакте'] },
   { v: '1.8.1', date: '2 декабря 2026', items: ['Версия для компьютера (Windows): установщик и переносная версия', 'На компьютере работает облако — Яндекс Диск и WebDAV', 'На компьютере буфер обмена очищается после копирования пароля, даже если окно свёрнуто', 'Меню «Вырезать / Копировать / Вставить» по правой кнопке мыши'] },
   { v: '1.8', date: '1 декабря 2026', items: ['Аналитика: переключение вида графика', 'Структура по категориям: кольцо, круг, полосы, столбцы, плитки (treemap), радар', 'Доходы и расходы: столбцы, линии, области, разница', 'Выбранный вид запоминается', 'Значок на рабочем столе больше не обрезается; сумма в центре кольца и подписи осей на графиках всегда помещаются'] },
   { v: '1.7.3', date: '1 декабря 2026', items: ['Новое имя и значок — Warden', 'Подготовлена поддержка языков интерфейса (добавляются полностью переведёнными)', 'Кнопка «Предложить идею или сообщить об ошибке» автору', 'Политика конфиденциальности и Условия использования, согласие при первом запуске'] },
@@ -85,6 +86,7 @@ Object.assign(THEMES, {
   arena:    mkTheme({ name: 'Арена', group: 'Киберспорт', light: 0, glow: 1, bg: '#06070a', card: '#10131a', text: '#eef3f0', muted: '#8a94a6', line: '#1d2230', accent: '#a6ff3d', accentText: '#0a1400', hero: 'linear-gradient(135deg,#a6ff3d,#18c98b)', heroText: '#06140a', deco: '🎮', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(166,255,61,.14),transparent 60%)' }),
   arenamag: mkTheme({ name: 'Турнир', group: 'Киберспорт', light: 0, glow: 1, bg: '#0a0713', card: '#15101f', text: '#f1ecfb', muted: '#9b90b4', line: '#271d38', accent: '#b57bff', accentText: '#1a0033', hero: 'linear-gradient(135deg,#b57bff,#ff4fa3)', heroText: '#1a0012', deco: '🏆', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(181,123,255,.16),transparent 60%)' }),
   neoncyan: mkTheme({ name: 'Неон', group: 'Киберспорт', light: 0, glow: 1, bg: '#04090d', card: '#0c141b', text: '#e6f6fb', muted: '#8097a6', line: '#15232e', accent: '#22d3ee', accentText: '#002430', hero: 'linear-gradient(135deg,#22d3ee,#3b82f6)', heroText: '#001a26', deco: '⚡', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(34,211,238,.14),transparent 60%)' }),
+  alliance: mkTheme({ name: 'Альянс', group: 'Секретные', secret: 1, light: 0, glow: 1, bg: '#060c1d', card: '#0e1830', text: '#eef2ff', muted: '#909cc0', line: '#1b2950', accent: '#f2c14e', accentText: '#1a1200', hero: 'linear-gradient(135deg,#1d3d9a,#0b1c4f 60%,#b8901f)', heroText: '#fff6dc', deco: '🦁', bgImage: 'radial-gradient(120% 70% at 50% -20%,rgba(242,193,78,.16),transparent 60%)' }),
   pitblack: mkTheme({ name: 'Хищник', group: 'Киберспорт', light: 0, glow: 1, bg: '#080808', card: '#121212', text: '#f4f4f5', muted: '#8f8f96', line: '#232326', accent: '#ff5a1f', accentText: '#1a0400', hero: 'linear-gradient(135deg,#ff5a1f,#ff2d55)', heroText: '#1a0400', deco: '🔥', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(255,90,31,.13),transparent 60%)' })
 });
 
@@ -184,7 +186,7 @@ function defaults() {
   const c = (name, icon, type) => ({ id: uid(), name, icon, type, limit: 0 });
   return {
     v: 2,
-    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, catChart: 'donut', monthChart: 'bars', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
+    settings: { clip: 30, autoLock: 1, secure: true, theme: 'auto', numFmt: 'space-comma', kop: 'auto', currency: '₽', rates: {}, home: Object.keys(HOME_SECTIONS).map(id => ({ id, on: true })), decoy: false, favicons: true, eggs: false, holidays: true, hiddenHolidays: [], push: false, pushDetails: false, catChart: 'donut', monthChart: 'bars', lock: { enabled: false, enc: false, bio: false, salt: '', hash: '' } },
     accounts: [
       { id: uid(), name: 'Наличные', icon: '💵', type: 'cash', initial: 0, archived: false, cur: '' },
       { id: uid(), name: 'Карта', icon: '💳', type: 'card', initial: 0, archived: false, cur: '' }
@@ -201,8 +203,8 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {},
-    ach: {}, counters: { posted: 0, backups: 0, themes: 0 }
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {},
+    ach: {}, counters: { posted: 0, backups: 0, themes: 0, docsAdded: 0, gens: 0, syncs: 0, alliance: 0, wandemin: 0, thanks: 0, drawer: 0, night: 0, holiday: 0, f13: 0, changelog: 0, pwlong: 0 }
   };
 }
 
@@ -214,7 +216,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -230,6 +232,8 @@ function normalize(d) {
     out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
   }
   if (s.decoy) out.settings.decoy = true;
+  if (s.favicons === false) out.settings.favicons = false;
+  if (s.eggs) out.settings.eggs = true;
   if (s.holidays === false) out.settings.holidays = false;
   if (Array.isArray(s.hiddenHolidays)) out.settings.hiddenHolidays = s.hiddenHolidays.filter(x => /^\d{2}-\d{2}$/.test(x)).slice(0, 60);
   if (s.push) out.settings.push = true;
@@ -378,6 +382,13 @@ function normalize(d) {
       remind: !!x.remind, lead: [0, 1, 3, 7].indexOf(I(x.lead)) >= 0 ? I(x.lead) : 0, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : '09:00',
       note: S(x.note, 500), upd: Math.max(0, Number(x.upd) || 0) });
   });
+  A(d.docs).slice(0, 20000).forEach(x => {
+    const id = S(x && x.id, 40).replace(/[^\w-]/g, ''), name = S(x && x.name, 160).trim();
+    if (!id || !name) return;
+    const kind = ['image', 'video', 'audio', 'doc'].indexOf(x.kind) >= 0 ? x.kind : 'doc';
+    out.docs.push({ id, name, size: Math.max(0, I(x.size)), mime: S(x.mime, 80), kind, thumb: S(x.thumb, 40).replace(/[^\w-]/g, ''),
+      added: D(x.added) || todayStr(), fav: !!x.fav, upd: Math.max(0, Number(x.upd) || 0) });
+  });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {
@@ -396,7 +407,7 @@ function normalize(d) {
   A(d.log).slice(-300).forEach(x => { const t = Number(x && x.t); if (t > 0 && isFinite(t) && LOG_KINDS[x.kind]) out.log.push({ id: ID(x.id), t, dev: S(x.dev, 40), d: S(x.d, 12).replace(/[^\w]/g, ''), kind: x.kind, n: Math.max(0, I(x.n)) }); });
   out.log.sort((a, b) => a.t - b.t);
   if (d.worthLog && typeof d.worthLog === 'object') Object.keys(d.worthLog).sort().slice(-120).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) out.worthLog[k] = I(d.worthLog[k]); });
-  if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 100).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
+  if (d.ach && typeof d.ach === 'object') Object.keys(d.ach).slice(0, 300).forEach(k => { if (/^\w{1,30}$/.test(k) && D(d.ach[k])) out.ach[k] = d.ach[k]; });
   if (d.counters && typeof d.counters === 'object') Object.keys(out.counters).forEach(k => { out.counters[k] = Math.max(0, I(d.counters[k])); });
   return out;
 }
@@ -605,6 +616,7 @@ function usedFiles(st) {
   st.tx.concat(st.trash).forEach(t => t.receipts.forEach(r => { u[r] = 1; }));
   st.logins.concat(st.pwTrash, st.people, st.peopleTrash).forEach(x => x.files.forEach(f => { u[f.id] = 1; }));
   st.people.concat(st.peopleTrash).forEach(p => { if (p.photo) u[p.photo] = 1; });
+  (st.docs || []).forEach(d => { u[d.id] = 1; if (d.thumb) u[d.thumb] = 1; });
   return Object.keys(u);
 }
 const pendingFiles = {}; // вложения из ещё не сохранённой формы

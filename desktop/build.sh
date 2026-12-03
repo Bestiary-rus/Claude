@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8   # без UTF-8 makensis падает на русском тексте
 VER=$(node -p "require('./app/package.json').version")
 APPVER=$(sed -n "s/^const APP_VERSION = '\(.*\)';/\1/p" ../src/js/00-core.js)
-[ "$VER" = "$APPVER" ] || { echo "версии не совпадают: app/package.json $VER, приложение $APPVER"; exit 1; }
+[ "$VER" = "$APPVER" ] || [ "$VER" = "$APPVER.0" ] || { echo "версии не совпадают: app/package.json $VER, приложение $APPVER"; exit 1; }
 
 python3 ../src/build.py >/dev/null
 cp ../safe.html app/safe.html
