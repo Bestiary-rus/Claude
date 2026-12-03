@@ -3,110 +3,168 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Червячная ферма — тестовая версия</title>
-<meta name="theme-color" content="#0d1f1a">
+<title>Ферма Митяй Live — Русская Рыбалка 4</title>
+<meta name="description" content="Червячная ферма Митяй Live для игроков Русской Рыбалки 4: копай червей и меняй их на наживку в игре.">
+<meta name="theme-color" content="#ffffff">
 <style>
 :root{
-  --bg:#0d1f1a; --bg2:#132b24; --card:#183630; --line:#24493f;
-  --text:#e8f3ee; --muted:#93b3a6; --accent:#f2b33d; --accent2:#4fc38a;
-  --danger:#e5604f; --blue:#4aa8e0; --radius:14px;
+  --bg:#f4f6fa; --card:#fff; --line:#e4e8ef; --line2:#eef1f6;
+  --text:#1b2230; --muted:#6b7280; --primary:#1f6feb; --primary-d:#1758c0; --primary-l:#e8f0fe;
+  --gold:#f59e0b; --gold-l:#fff6e0; --green:#16a34a; --green-l:#e7f7ed; --danger:#dc2626; --danger-l:#fdecec;
+  --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px rgba(16,24,40,.06);
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-  background:radial-gradient(1200px 600px at 50% -200px,#1d4a3d 0%,var(--bg) 60%) fixed,var(--bg);
-  color:var(--text);min-height:100vh;line-height:1.4;-webkit-tap-highlight-color:transparent;
-}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;line-height:1.45;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
-.wrap{max-width:980px;margin:0 auto;padding:0 14px 90px}
-header{position:sticky;top:0;z-index:20;background:rgba(13,31,26,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.hdr{max-width:980px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
-.logo{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.logo span{font-size:24px}
+a{color:var(--primary)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 14px 40px}
+.demo-bar{background:var(--gold-l);color:#8a5a00;text-align:center;font-size:12px;padding:5px 10px;border-bottom:1px solid #f6e2b3}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hdr{max-width:1000px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--primary),#43a0ff);display:grid;place-items:center;flex:0 0 auto}
+.logo-mark svg{width:24px;height:24px}
+.logo-t{min-width:0}
+.logo-t b{display:block;font-size:16px;white-space:nowrap;line-height:1.15}
+.logo-t small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
 .spacer{flex:1}
-.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;white-space:nowrap}
-.chip.worms{color:var(--accent)}
-.iconbtn{background:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;color:var(--muted)}
-.demo-bar{background:#3b2f12;color:#f6d58b;text-align:center;font-size:12px;padding:5px 10px}
-nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chip{background:var(--gold-l);color:#9a6400;border:1px solid #f6e2b3;border-radius:999px;padding:6px 12px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.chip.admin{background:var(--primary-l);color:var(--primary-d);border-color:#cfe0fd}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--primary-l);color:var(--primary-d);border:none;font-weight:800;cursor:pointer;flex:0 0 auto}
+.iconbtn{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer;color:var(--muted)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;color:var(--muted);font-weight:600;position:relative}
-.tab.active{background:var(--accent2);border-color:var(--accent2);color:#06231a}
-.badge{background:var(--danger);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;margin-left:4px}
-h1{font-size:22px;margin:16px 0 4px}
-h2{font-size:18px;margin:18px 0 8px}
+.tab{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;color:#384152;font-weight:600}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.badge{background:var(--danger);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;margin-left:5px}
+h1{font-size:23px;margin:16px 0 4px}
+h2{font-size:18px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
 .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
-.card h3{margin:0 0 4px;font-size:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 3px;font-size:16px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.big-emoji{font-size:34px;line-height:1}
+.nowrap{flex-wrap:nowrap}
+.ico{width:56px;height:56px;border-radius:14px;background:var(--line2);display:grid;place-items:center;flex:0 0 auto;font-size:30px;overflow:hidden}
+.ico svg{width:46px;height:46px}
+.ico img{width:100%;height:100%;object-fit:cover}
+.ico.gn{background:linear-gradient(135deg,#fff3cf,#ffe08a);box-shadow:inset 0 0 0 2px #f6c24a}
 .muted{color:var(--muted);font-size:13px}
-.price{color:var(--accent);font-weight:800}
-.btn{border:none;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--accent2);color:#06231a;transition:transform .05s,opacity .2s}
+.worm-n{color:#b26b00;font-weight:800}
+.rub{color:var(--text);font-weight:800}
+.btn{border:none;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--primary);color:#fff;transition:background .15s,transform .05s}
+.btn:hover{background:var(--primary-d)}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.gold{background:var(--accent);color:#2a1d00}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
-.btn.red{background:var(--danger);color:#fff}
-.btn.blue{background:var(--blue);color:#04202f}
+.btn.gold{background:var(--gold);color:#3a2500}
+.btn.gold:hover{background:#e08e00}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+.btn.ghost:hover{background:var(--line2)}
+.btn.red{background:var(--danger)}
+.btn.green{background:var(--green)}
 .btn.full{width:100%}
-.btn.sm{padding:6px 10px;font-size:13px}
-.progress{height:10px;background:var(--bg);border-radius:999px;overflow:hidden;margin:10px 0 6px;border:1px solid var(--line)}
-.progress>div{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0;transition:width .5s}
-.field{display:block;margin-bottom:10px}
-.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-input,select,textarea{font-size:16px;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--accent2)}
-textarea{min-height:60px;resize:vertical}
-.auth{max-width:400px;margin:30px auto}
-.hero{text-align:center;padding:20px 0 6px}
-.hero .worm{font-size:56px}
-.hero p{color:var(--muted)}
-.steps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:14px 0}
-.step{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;text-align:center}
-.step b{display:block;font-size:22px}
-.status{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
-.st-new{background:#3b2f12;color:var(--accent)}
-.st-sent{background:#123b28;color:var(--accent2)}
-.st-rejected{background:#3d1a16;color:var(--danger)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.link{background:none;border:none;color:var(--primary);cursor:pointer;padding:0;font-weight:600}
+.progress{height:9px;background:var(--line2);border-radius:999px;overflow:hidden;margin:12px 0 7px}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--primary),#43a0ff);width:0;transition:width .5s;border-radius:999px}
+.progress.goldp>div{background:linear-gradient(90deg,#f5b300,#f59e0b)}
+.field{display:block;margin-bottom:11px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;font-weight:600}
+input,select,textarea{font-size:16px;width:100%;background:#fff;border:1px solid #d6dbe4;border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+textarea{min-height:70px;resize:vertical}
+.hero{margin:16px 0;border-radius:20px;padding:26px 20px;color:#fff;background:linear-gradient(135deg,#1758c0 0%,#1f6feb 50%,#43a0ff 100%);position:relative;overflow:hidden}
+.hero h1{margin:0 0 8px;font-size:26px;line-height:1.2}
+.hero p{margin:0;opacity:.92;max-width:520px}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;margin-bottom:10px}
+.hero-shovel{position:absolute;right:-10px;bottom:-14px;width:150px;opacity:.25}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(2,1fr);margin:14px 0}
+.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;box-shadow:var(--shadow)}
+.step b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--primary-l);color:var(--primary-d);margin-bottom:6px}
+.landing{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:820px){.landing{grid-template-columns:1.1fr .9fr;align-items:start}}
+.status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.st-new{background:var(--gold-l);color:#9a6400}
+.st-sent{background:var(--green-l);color:var(--green)}
+.st-rejected{background:var(--danger-l);color:var(--danger)}
 .list>.card{margin-bottom:10px}
 .toast-box{pointer-events:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
-.toast{background:#0a1814;border:1px solid var(--accent2);border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:up .25s}
-.toast.err{border-color:var(--danger)}
-@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:flex;align-items:flex-end;justify-content:center}
-.modal{background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:480px;max-height:90vh;overflow:auto;animation:up .2s}
+.toast{background:#1b2230;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:up .25s}
+.toast.err{background:var(--danger)}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;border-radius:18px 18px 0 0;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow:auto;animation:up .2s}
+.modal h2{margin-top:0}
 @media(min-width:600px){.modal-bg{align-items:center}.modal{border-radius:18px}}
+.demo-note{background:var(--gold-l);border:1px dashed #f0c86a;border-radius:10px;padding:10px 12px;font-size:13px;color:#7a4e00;margin:8px 0 12px}
+.demo-note b{font-size:20px;letter-spacing:3px;color:#3a2500}
 .table{width:100%;border-collapse:collapse;font-size:14px}
-.table td,.table th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.table td,.table th{padding:9px 6px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
 .table th{color:var(--muted);font-weight:600;font-size:12px}
-.edit-grid{display:grid;grid-template-columns:60px 1fr;gap:8px}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .edit-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .check{display:flex;align-items:center;gap:8px;font-size:14px}
-.check input{width:auto}
-@media(max-width:480px){.logo-text{display:none}.hdr .chip{padding:5px 10px;font-size:14px}}
-body{overflow-x:hidden}
-footer{color:var(--muted);font-size:12px;text-align:center;padding:30px 10px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.check input{width:auto;box-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
 .stat b{display:block;font-size:22px}
-.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.empty{text-align:center;color:var(--muted);padding:34px 10px}
 .seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.section-gn{background:linear-gradient(180deg,#fff8e6,#fff 70%);border:1px solid #f6e2b3;border-radius:18px;padding:14px;margin-bottom:8px}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fde68a;color:#7a4e00;vertical-align:middle}
+.pill.blue{background:var(--primary-l);color:var(--primary-d)}
+.credits{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.credit{display:flex;gap:12px;align-items:center}
+.credit .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;flex:0 0 auto}
+footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;padding:22px 14px;text-align:center}
+footer b{color:var(--text)}
+@media(max-width:480px){.logo-t small{display:none}.logo-t b{font-size:15px}.hdr .chip{padding:5px 9px;font-size:14px}.hide-sm{display:none}}
 </style>
 </head>
 <body>
-<div class="demo-bar">🧪 Тестовая версия: данные хранятся только на этом устройстве, оплата не подключена</div>
+<div class="demo-bar">🧪 Тестовая версия: данные хранятся только на этом устройстве, оплата и письма не подключены</div>
 <header><div class="hdr" id="hdr"></div></header>
 <div class="wrap" id="app"></div>
-<footer>Фанатский проект для игроков «Русской Рыбалки 4». Не связан с разработчиками игры.</footer>
+<footer>
+  <div><b>Ферма Митяй Live</b> · фанатский проект для игроков «Русской Рыбалки 4»</div>
+  <div style="margin-top:6px">Идея и концепция — <b>Митяй Live</b> · Разработчик — <b>Усатый нянь (Wandemin)</b></div>
+  <div style="margin-top:6px;font-size:12px">Проект не связан с разработчиками игры «Русская Рыбалка 4».</div>
+</footer>
 <div class="toast-box" id="toasts"></div>
 
 <script>
+/* ================== ИКОНКИ ЛОПАТ (SVG) ================== */
+const SKINS = {
+  wood:    { label:'Деревянная', grip:'#7a4a22', shaft:'#a86a35', b1:'#d39a5c', b2:'#9c6430', edge:'#6e421c', collar:'#5b3517' },
+  iron:    { label:'Железная',   grip:'#3b3f47', shaft:'#8a5a2b', b1:'#c9ced6', b2:'#7d8590', edge:'#5b626c', collar:'#4b5058' },
+  steel:   { label:'Стальная',   grip:'#1e3a5f', shaft:'#2f4f78', b1:'#d7e6f7', b2:'#6f94c0', edge:'#3d6694', collar:'#1e3a5f' },
+  gold:    { label:'Золотая',    grip:'#7a4e00', shaft:'#8a5a2b', b1:'#ffe27a', b2:'#e0a100', edge:'#a87400', collar:'#7a4e00' },
+  diamond: { label:'Алмазная',   grip:'#4c1d95', shaft:'#5b21b6', b1:'#e0f7ff', b2:'#5ec8f2', edge:'#2b8fc0', collar:'#4c1d95' },
+};
+function shovelSvg(skin){
+  const c = SKINS[skin] || SKINS.wood, id = 'g' + skin;
+  const sparkle = (skin === 'gold' || skin === 'diamond')
+    ? `<path d="M50 8l1.6 3.6L55 13l-3.4 1.4L50 18l-1.6-3.6L45 13l3.4-1.4z" fill="${skin==='gold'?'#ffd84d':'#7fdcff'}"/>
+       <path d="M12 46l1 2.2 2.2 1-2.2 1L12 52.4l-1-2.2-2.2-1 2.2-1z" fill="${skin==='gold'?'#ffd84d':'#7fdcff'}"/>` : '';
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.b1}"/><stop offset="1" stop-color="${c.b2}"/></linearGradient></defs>
+    ${sparkle}
+    <g transform="rotate(38 32 32)">
+      <path d="M23 3.5h18a3.5 3.5 0 0 1 0 7H23a3.5 3.5 0 0 1 0-7z" fill="${c.grip}"/>
+      <rect x="29.3" y="8" width="5.4" height="26" rx="2.2" fill="${c.shaft}"/>
+      <rect x="27" y="31" width="10" height="5" rx="1.5" fill="${c.collar}"/>
+      <path d="M23.5 35.5h17v7c0 9.5-3.6 16.5-8.5 21-4.9-4.5-8.5-11.5-8.5-21z" fill="url(#${id})" stroke="${c.edge}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M28 40v9" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>
+    </g></svg>`;
+}
+const WORM_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path d="M4 16c2-4 5 2 8-2s5-6 8-3" fill="none" stroke="#e0789a" stroke-width="3.2" stroke-linecap="round"/><circle cx="19.8" cy="11" r="1" fill="#5b2135"/></svg>`;
+const W = n => `<span class="worm-n">${fmt(n)}</span> ${WORM_SVG}`;
+
 /* ================== ХРАНИЛИЩЕ (тестовое, localStorage) ================== */
-const DB_KEY = 'wormfarm_db_v1';
-const SES_KEY = 'wormfarm_session';
+const DB_KEY = 'mitya_farm_db_v2';
+const SES_KEY = 'mitya_farm_session';
 const HOUR = 3600 * 1000;
 
 function defaultDB(){
@@ -114,17 +172,19 @@ function defaultDB(){
     users: [], orders: [], timeShift: 0,
     admin: { login: 'admin', pass: 'admin' },
     shovelTypes: [
-      { id:'s1', name:'Деревянная лопата', emoji:'🪵', yield:100,  hours:10, price:0,   free:true },
-      { id:'s2', name:'Железная лопата',   emoji:'⛏️', yield:250,  hours:10, price:99  },
-      { id:'s3', name:'Стальная лопата',   emoji:'🛠️', yield:600,  hours:10, price:199 },
-      { id:'s4', name:'Золотая лопата',    emoji:'🏆', yield:1500, hours:10, price:449 },
+      { id:'s1', name:'Деревянная лопата', skin:'wood',    yield:100,  hours:10, price:0,    free:true },
+      { id:'s2', name:'Железная лопата',   skin:'iron',    yield:300,  hours:10, price:990  },
+      { id:'s3', name:'Стальная лопата',   skin:'steel',   yield:800,  hours:10, price:2490 },
+      { id:'s4', name:'Золотая лопата',    skin:'gold',    yield:1800, hours:10, price:4990 },
+      { id:'s5', name:'Алмазная лопата',   skin:'diamond', yield:4000, hours:10, price:9990 },
     ],
     items: [
-      { id:'i1', name:'Опарыш',   emoji:'🐛', price:1000, desc:'Пример позиции — название и количество меняются в админке', active:true },
-      { id:'i2', name:'Мотыль',   emoji:'🪱', price:1500, desc:'Пример позиции', active:true },
-      { id:'i3', name:'Кукуруза', emoji:'🌽', price:2000, desc:'Пример позиции', active:true },
-      { id:'i4', name:'Бойлы',    emoji:'🟤', price:5000, desc:'Пример позиции', active:true },
-      { id:'i5', name:'Живец',    emoji:'🐟', price:8000, desc:'Пример позиции', active:true },
+      { id:'g1', cat:'gn', name:'ГН — позиция 1', emoji:'⭐', img:'', price:5000,  desc:'Замените на реальную голд наживку в админке', active:true },
+      { id:'g2', cat:'gn', name:'ГН — позиция 2', emoji:'⭐', img:'', price:8000,  desc:'Замените на реальную голд наживку в админке', active:true },
+      { id:'g3', cat:'gn', name:'ГН — позиция 3', emoji:'⭐', img:'', price:12000, desc:'Замените на реальную голд наживку в админке', active:true },
+      { id:'i1', cat:'regular', name:'Опарыш',   emoji:'🐛', img:'', price:1000, desc:'Пример позиции', active:true },
+      { id:'i2', cat:'regular', name:'Мотыль',   emoji:'🪱', img:'', price:1500, desc:'Пример позиции', active:true },
+      { id:'i3', cat:'regular', name:'Кукуруза', emoji:'🌽', img:'', price:2000, desc:'Пример позиции', active:true },
     ]
   };
 }
@@ -133,22 +193,27 @@ function load(){
   try { const d = JSON.parse(localStorage.getItem(DB_KEY)); if (d && d.users) return d; } catch(e){}
   const d = defaultDB(); localStorage.setItem(DB_KEY, JSON.stringify(d)); return d;
 }
-function save(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+function save(){
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+  catch(e){ toast('Не хватает памяти браузера — уменьшите картинки', true); }
+}
 const now = () => Date.now() + (db.timeShift || 0);
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-// Простой хэш — только для демо. В настоящей версии пароли хранит сервер.
+// Упрощённый хэш — только для демо. В настоящей версии пароли хранит сервер.
 function hash(s){ let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'h' + (h >>> 0).toString(16); }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n).toLocaleString('ru-RU');
-const fmtDate = t => new Date(t).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const fmtDate = t => new Date(t).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 function fmtLeft(ms){
   if (ms <= 0) return 'Готово!';
   const s = Math.ceil(ms/1000), h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60;
   return (h ? h + 'ч ' : '') + String(m).padStart(2,'0') + 'м ' + String(sec).padStart(2,'0') + 'с';
 }
+const code6 = () => String(Math.floor(100000 + Math.random() * 900000));
 
 /* ================== СЕССИЯ ================== */
-let session = localStorage.getItem(SES_KEY); // id пользователя или 'admin'
+let session = localStorage.getItem(SES_KEY);
 let tab = null;
 const me = () => db.users.find(u => u.id === session);
 const isAdmin = () => session === 'admin';
@@ -156,17 +221,18 @@ function setSession(s){ session = s; s ? localStorage.setItem(SES_KEY, s) : loca
 
 /* ================== UI-ХЕЛПЕРЫ ================== */
 function toast(msg, err){
+  const box = document.getElementById('toasts'); while (box.children.length >= 2) box.firstChild.remove();
   const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.textContent = msg;
-  const box=document.getElementById('toasts'); while(box.children.length>=2) box.firstChild.remove(); box.appendChild(el); setTimeout(() => el.remove(), 3200);
+  box.appendChild(el); setTimeout(() => el.remove(), 3200);
 }
 function modal(html){
   closeModal();
   const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal';
   bg.innerHTML = `<div class="modal">${html}</div>`;
   bg.addEventListener('click', e => { if (e.target === bg) closeModal(); });
-  document.body.appendChild(bg); document.body.style.overflow='hidden';
+  document.body.appendChild(bg); document.body.style.overflow = 'hidden';
 }
-function closeModal(){ document.getElementById('modal')?.remove(); document.body.style.overflow=''; }
+function closeModal(){ document.getElementById('modal')?.remove(); document.body.style.overflow = ''; }
 function beep(){
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -178,6 +244,8 @@ function beep(){
     });
   } catch(e){}
 }
+const itemIcon = i => `<div class="ico ${i.cat==='gn'?'gn':''}">${i.img ? `<img src="${esc(i.img)}" alt="">` : esc(i.emoji || '🎣')}</div>`;
+const shovelIcon = t => `<div class="ico">${shovelSvg(t.skin)}</div>`;
 
 /* ================== РЕНДЕР ================== */
 function render(){
@@ -185,7 +253,7 @@ function render(){
   if (session && session !== 'admin' && !me()) { session = null; localStorage.removeItem(SES_KEY); }
   renderHeader();
   const app = document.getElementById('app');
-  if (!session) return app.innerHTML = viewAuth();
+  if (!session) { app.innerHTML = viewAuth(); return; }
   if (isAdmin()) { tab = tab || 'orders'; app.innerHTML = adminTabs() + adminView(); }
   else { tab = tab || 'farm'; app.innerHTML = userTabs() + userView(); }
   tick();
@@ -193,10 +261,13 @@ function render(){
 function renderHeader(){
   const u = me();
   document.getElementById('hdr').innerHTML = `
-    <div class="logo"><span>🪱</span><b class="logo-text">Червячная ферма</b></div><div class="spacer"></div>
-    ${u ? `<div class="chip worms" id="balance">🪱 ${fmt(u.worms)}</div>` : ''}
-    ${isAdmin() ? `<div class="chip">👑 Админ</div>` : ''}
-    ${session ? `<button class="iconbtn" onclick="logout()">Выйти</button>` : ''}`;
+    <div class="logo" onclick="${session ? (isAdmin() ? "go('orders')" : "go('farm')") : ''}">
+      <div class="logo-mark">${shovelSvg('gold')}</div>
+      <div class="logo-t"><b>Ферма Митяй Live</b><small>Русская Рыбалка 4</small></div></div>
+    <div class="spacer"></div>
+    ${u ? `<div class="chip" id="balance">${WORM_SVG} ${fmt(u.worms)}</div>
+           <button class="avatar" title="Профиль" onclick="go('profile')">${esc(u.nick.slice(0,1).toUpperCase())}</button>` : ''}
+    ${isAdmin() ? `<div class="chip admin">👑 <span class="hide-sm">Админ</span></div><button class="iconbtn" onclick="logout()">Выйти</button>` : ''}`;
 }
 function tabsHtml(list){
   return `<nav class="tabs">${list.map(([id, label, badge]) =>
@@ -205,75 +276,130 @@ function tabsHtml(list){
 function go(t){ tab = t; render(); window.scrollTo({top:0}); }
 function logout(){ authMode = 'login'; setSession(null); }
 
-/* ---------- Вход / регистрация ---------- */
+/* ---------- Главная: вход / регистрация ---------- */
 let authMode = 'login';
+function creditsHtml(){
+  return `<div class="credits">
+    <div class="credit"><div class="av" style="background:var(--gold-l)">💡</div><div><b>Митяй Live</b><div class="muted">Идея и концепция проекта</div></div></div>
+    <div class="credit"><div class="av" style="background:var(--primary-l)">🧔</div><div><b>Усатый нянь (Wandemin)</b><div class="muted">Разработка сайта</div></div></div>
+  </div>`;
+}
 function viewAuth(){
-  const min = Math.min(...db.items.filter(i=>i.active).map(i=>i.price), 1000);
+  const act = db.items.filter(i => i.active), min = act.length ? Math.min(...act.map(i => i.price)) : 1000;
   return `
   <div class="hero">
-    <div class="worm">🪱🎣</div>
-    <h1>Копай червей — получай наживку</h1>
-    <p>Бесплатная лопата каждому. Заходи раз в 10 часов, собирай червей и меняй их на наживку в игре.</p>
+    <span class="tag">🎣 Для игроков «Русской Рыбалки 4»</span>
+    <h1>Ферма Митяй Live</h1>
+    <p>Копай червей и меняй их на наживку, в том числе на голд наживку (ГН). Бесплатная лопата каждому, собирать урожай можно раз в 10 часов.</p>
+    <div class="hero-shovel">${shovelSvg('gold')}</div>
   </div>
-  <div class="steps">
-    <div class="step"><b>1</b>Регистрируйся и получи бесплатную лопату</div>
-    <div class="step"><b>2</b>Каждые 10 часов собирай червей</div>
-    <div class="step"><b>3</b>Накопи от ${fmt(min)} 🪱 и оставь заявку</div>
-    <div class="step"><b>4</b>Получи наживку в игре</div>
-  </div>
-  <div class="auth card">
-    <div class="seg">
-      <button class="tab ${authMode==='login'?'active':''}" onclick="authMode='login';render()">Вход</button>
-      <button class="tab ${authMode==='reg'?'active':''}" onclick="authMode='reg';render()">Регистрация</button>
+  <div class="landing">
+    <div>
+      <div class="steps">
+        <div class="step"><b>1</b>Зарегистрируйся и получи бесплатную лопату</div>
+        <div class="step"><b>2</b>Каждые 10 часов собирай червей</div>
+        <div class="step"><b>3</b>Накопи от ${fmt(min)} червей и оставь заявку</div>
+        <div class="step"><b>4</b>Получи наживку в игре на свой ник</div>
+      </div>
+      <div class="card" style="margin-top:4px"><h3 style="margin-bottom:10px">Команда проекта</h3>${creditsHtml()}</div>
     </div>
-    ${authMode === 'login' ? `
-      <form onsubmit="doLogin(event)">
-        <label class="field"><span>Логин</span><input name="login" required autocomplete="username"></label>
-        <label class="field"><span>Пароль</span><input name="pass" type="password" required autocomplete="current-password"></label>
-        <button class="btn full">Войти</button>
-      </form>
-      <p class="muted" style="margin-top:12px">Тест: админ-аккаунт — логин <b>admin</b>, пароль <b>admin</b>.</p>
-    ` : `
-      <form onsubmit="doRegister(event)">
-        <label class="field"><span>Логин (для входа на сайт)</span><input name="login" required minlength="3" maxlength="24" autocomplete="username"></label>
-        <label class="field"><span>Ник в «Русской Рыбалке 4» (куда отправлять наживку)</span><input name="nick" required maxlength="32"></label>
-        <label class="field"><span>Пароль</span><input name="pass" type="password" required minlength="4" autocomplete="new-password"></label>
-        <label class="field"><span>Пароль ещё раз</span><input name="pass2" type="password" required autocomplete="new-password"></label>
-        <button class="btn full">Создать аккаунт</button>
-      </form>`}
+    <div class="card">
+      <div class="seg">
+        <button class="tab ${authMode==='login'?'active':''}" onclick="authMode='login';render()">Вход</button>
+        <button class="tab ${authMode==='reg'?'active':''}" onclick="authMode='reg';render()">Регистрация</button>
+      </div>
+      ${authMode === 'login' ? `
+        <form onsubmit="doLogin(event)">
+          <label class="field"><span>Логин или почта</span><input name="login" required autocomplete="username"></label>
+          <label class="field"><span>Пароль</span><input name="pass" type="password" required autocomplete="current-password"></label>
+          <button class="btn full">Войти</button>
+        </form>
+        <div style="text-align:center;margin-top:12px"><button class="link" onclick="forgotStart()">Забыли пароль?</button></div>
+        <p class="muted" style="margin-top:12px">🧪 Тест: админ-аккаунт — логин <b>admin</b>, пароль <b>admin</b>.</p>
+      ` : `
+        <form onsubmit="doRegister(event)">
+          <label class="field"><span>Логин (для входа на сайт)</span><input name="login" required minlength="3" maxlength="24" autocomplete="username"></label>
+          <label class="field"><span>Ник в «Русской Рыбалке 4»</span><input name="nick" required maxlength="32" placeholder="Куда отправлять наживку"></label>
+          <label class="field"><span>Почта (для восстановления пароля, можно позже)</span><input name="email" type="email" autocomplete="email"></label>
+          <label class="field"><span>Пароль</span><input name="pass" type="password" required minlength="6" autocomplete="new-password"></label>
+          <label class="field"><span>Пароль ещё раз</span><input name="pass2" type="password" required autocomplete="new-password"></label>
+          <button class="btn full">Создать аккаунт</button>
+        </form>`}
+    </div>
   </div>`;
+}
+function findByLoginOrEmail(v){
+  v = v.trim().toLowerCase();
+  return db.users.find(u => u.login.toLowerCase() === v || (u.email && u.email.toLowerCase() === v));
 }
 function doLogin(e){
   e.preventDefault(); const f = new FormData(e.target);
   const login = f.get('login').trim(), pass = f.get('pass');
   if (login.toLowerCase() === db.admin.login.toLowerCase() && pass === db.admin.pass) return setSession('admin');
-  const u = db.users.find(u => u.login.toLowerCase() === login.toLowerCase());
+  const u = findByLoginOrEmail(login);
   if (!u || u.pass !== hash(pass)) return toast('Неверный логин или пароль', true);
   setSession(u.id); toast('С возвращением, ' + u.nick + '!');
 }
 function doRegister(e){
   e.preventDefault(); const f = new FormData(e.target);
-  const login = f.get('login').trim(), nick = f.get('nick').trim(), pass = f.get('pass');
+  const login = f.get('login').trim(), nick = f.get('nick').trim(), email = f.get('email').trim(), pass = f.get('pass');
   if (pass !== f.get('pass2')) return toast('Пароли не совпадают', true);
   if (!/^[a-zA-Z0-9_а-яА-ЯёЁ.-]+$/.test(login)) return toast('Логин: только буквы, цифры, _ . -', true);
   if (login.toLowerCase() === db.admin.login.toLowerCase() || db.users.some(u => u.login.toLowerCase() === login.toLowerCase()))
     return toast('Такой логин уже занят', true);
+  if (email && !validEmail(email)) return toast('Проверьте адрес почты', true);
+  if (email && db.users.some(u => (u.email || '').toLowerCase() === email.toLowerCase())) return toast('Эта почта уже привязана к другому аккаунту', true);
   const free = db.shovelTypes.find(s => s.free) || db.shovelTypes[0];
-  const u = { id: uid(), login, nick, pass: hash(pass), worms: 0, created: now(),
-              shovels: [{ id: uid(), typeId: free.id, last: now() - free.hours * HOUR }] }; // первая копка доступна сразу
+  const u = { id: uid(), login, nick, email: email || '', emailOk: false, pass: hash(pass), worms: 0, totalDug: 0, created: now(),
+              shovels: [{ id: uid(), typeId: free.id, last: now() - free.hours * HOUR }] };
   db.users.push(u); save(); setSession(u.id);
   toast('Аккаунт создан! Держи бесплатную лопату 🎁');
+  if (email) setTimeout(() => emailVerify(email), 400);
+}
+
+/* ---------- Восстановление пароля ---------- */
+let pending = null; // { kind, userId, email, code }
+function forgotStart(){
+  modal(`<h2>Восстановление пароля</h2>
+    <p class="muted">Укажите почту, привязанную к аккаунту. Мы пришлём код для смены пароля.</p>
+    <form onsubmit="forgotSend(event)">
+      <label class="field"><span>Почта</span><input name="email" type="email" required autocomplete="email"></label>
+      <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Отмена</button><div class="spacer"></div>
+      <button class="btn">Получить код</button></div>
+    </form>`);
+}
+function forgotSend(e){
+  e.preventDefault(); const email = new FormData(e.target).get('email').trim();
+  const u = db.users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
+  if (!u) return toast('Аккаунт с такой почтой не найден. Если почта не привязана — напишите администрации.', true);
+  pending = { kind: 'reset', userId: u.id, email, code: code6() };
+  modal(`<h2>Новый пароль</h2>
+    <p class="muted">Код отправлен на <b>${esc(email)}</b>.</p>
+    <div class="demo-note">🧪 Тестовая версия: письма пока не отправляются. Ваш код: <b>${pending.code}</b></div>
+    <form onsubmit="forgotFinish(event)">
+      <label class="field"><span>Код из письма</span><input name="code" inputmode="numeric" maxlength="6" required></label>
+      <label class="field"><span>Новый пароль</span><input name="pass" type="password" minlength="6" required autocomplete="new-password"></label>
+      <label class="field"><span>Новый пароль ещё раз</span><input name="pass2" type="password" required autocomplete="new-password"></label>
+      <button class="btn full">Сменить пароль</button>
+    </form>`);
+}
+function forgotFinish(e){
+  e.preventDefault(); const f = new FormData(e.target);
+  if (!pending || pending.kind !== 'reset' || f.get('code').trim() !== pending.code) return toast('Неверный код', true);
+  if (f.get('pass') !== f.get('pass2')) return toast('Пароли не совпадают', true);
+  const u = db.users.find(x => x.id === pending.userId); u.pass = hash(f.get('pass')); u.emailOk = true; save();
+  pending = null; closeModal(); toast('Пароль изменён — войдите с новым паролем');
 }
 
 /* ---------- Пользователь ---------- */
 function userTabs(){
   const ready = me().shovels.filter(s => shovelLeft(s) <= 0).length;
-  return tabsHtml([['farm','🌱 Ферма',ready||''],['shop','🛒 Лопаты'],['exchange','🎣 Обмен'],['orders','📋 Мои заявки']]);
+  return tabsHtml([['farm','🌱 Ферма',ready||''],['shop','🛒 Лопаты'],['exchange','🎣 Обмен'],['orders','📋 Заявки'],['profile','👤 Профиль']]);
 }
 function userView(){
-  return ({farm:viewFarm, shop:viewShop, exchange:viewExchange, orders:viewMyOrders}[tab] || viewFarm)();
+  return ({farm:viewFarm, shop:viewShop, exchange:viewExchange, orders:viewMyOrders, profile:viewProfile}[tab] || viewFarm)();
 }
-const stype = id => db.shovelTypes.find(s => s.id === id) || {name:'Удалённая лопата',emoji:'❔',yield:0,hours:10};
+const stype = id => db.shovelTypes.find(s => s.id === id) || {name:'Удалённая лопата',skin:'wood',yield:0,hours:10};
 const shovelLeft = s => s.last + stype(s.typeId).hours * HOUR - now();
 
 function viewFarm(){
@@ -281,56 +407,56 @@ function viewFarm(){
   const perDay = u.shovels.reduce((a, s) => a + stype(s.typeId).yield * 24 / stype(s.typeId).hours, 0);
   return `
   <h1>Твоя ферма</h1>
-  <p class="sub">Лопат: <b>${u.shovels.length}</b> · Добыча ≈ <b class="price">${fmt(Math.round(perDay))} 🪱</b> в сутки</p>
+  <p class="sub">Лопат: <b>${u.shovels.length}</b> · Добыча ≈ ${W(Math.round(perDay))} в сутки</p>
   <button class="btn gold full" id="collectAll" onclick="collectAll()" style="margin-bottom:12px">Собрать всё готовое</button>
   <div class="grid">
     ${u.shovels.map(s => { const t = stype(s.typeId); return `
       <div class="card">
-        <div class="row"><div class="big-emoji">${t.emoji}</div>
-          <div><h3>${esc(t.name)}</h3><div class="muted">${fmt(t.yield)} 🪱 каждые ${t.hours} ч</div></div></div>
+        <div class="row nowrap">${shovelIcon(t)}
+          <div><h3>${esc(t.name)}</h3><div class="muted">${fmt(t.yield)} червей каждые ${t.hours} ч</div></div></div>
         <div class="progress"><div data-prog="${s.id}"></div></div>
         <div class="row"><div class="muted" data-left="${s.id}"></div><div class="spacer"></div>
           <button class="btn sm" data-dig="${s.id}" onclick="dig('${s.id}')">Копать</button></div>
       </div>`; }).join('')}
-    <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-style:dashed">
-      <div class="big-emoji">➕</div><p class="muted">Больше лопат — больше червей</p>
-      <button class="btn ghost" onclick="go('shop')">В магазин лопат</button>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-style:dashed;box-shadow:none;background:transparent">
+      <p class="muted" style="margin-top:0">Больше лопат — больше червей</p>
+      <button class="btn ghost" onclick="go('shop')">➕ В магазин лопат</button>
     </div>
   </div>`;
 }
 function dig(sid){
   const u = me(), s = u.shovels.find(x => x.id === sid); if (!s || shovelLeft(s) > 0) return;
-  const t = stype(s.typeId); u.worms += t.yield; s.last = now(); save();
-  toast(`+${fmt(t.yield)} 🪱 накопано!`); render();
+  const t = stype(s.typeId); u.worms += t.yield; u.totalDug = (u.totalDug||0) + t.yield; s.last = now(); save();
+  toast(`+${fmt(t.yield)} червей накопано!`); render();
 }
 function collectAll(){
   const u = me(); let sum = 0;
   u.shovels.forEach(s => { if (shovelLeft(s) <= 0) { sum += stype(s.typeId).yield; s.last = now(); } });
   if (!sum) return toast('Пока нечего собирать — лопаты ещё копают', true);
-  u.worms += sum; save(); toast(`+${fmt(sum)} 🪱 собрано!`); render();
+  u.worms += sum; u.totalDug = (u.totalDug||0) + sum; save(); toast(`+${fmt(sum)} червей собрано!`); render();
 }
 
 function viewShop(){
   const u = me();
   return `
   <h1>Магазин лопат</h1>
-  <p class="sub">Лопата работает бессрочно и приносит червей каждые N часов.</p>
+  <p class="sub">Лопата работает бессрочно и приносит червей каждые ${db.shovelTypes[0]?.hours || 10} часов.</p>
   <div class="grid">
     ${db.shovelTypes.map(t => { const have = u.shovels.filter(s => s.typeId === t.id).length; return `
       <div class="card">
-        <div class="row"><div class="big-emoji">${t.emoji}</div>
+        <div class="row nowrap">${shovelIcon(t)}
           <div><h3>${esc(t.name)}</h3><div class="muted">У тебя: ${have} шт.</div></div></div>
-        <p>🪱 <b>${fmt(t.yield)}</b> каждые ${t.hours} ч<br><span class="muted">≈ ${fmt(Math.round(t.yield*24/t.hours))} в сутки</span></p>
-        ${t.free ? `<button class="btn ghost full" disabled>Бесплатная — выдаётся при регистрации</button>`
+        <p style="margin:12px 0">${W(t.yield)} каждые ${t.hours} ч<br><span class="muted">≈ ${fmt(Math.round(t.yield*24/t.hours))} в сутки · ${fmt(Math.round(t.yield*24*30/t.hours))} в месяц</span></p>
+        ${t.free ? `<button class="btn ghost full" disabled>Бесплатно при регистрации</button>`
                  : `<button class="btn gold full" onclick="buyShovel('${t.id}')">Купить за ${fmt(t.price)} ₽</button>`}
       </div>`; }).join('')}
   </div>`;
 }
 function buyShovel(id){
   const t = db.shovelTypes.find(x => x.id === id);
-  modal(`<h2>${t.emoji} ${esc(t.name)}</h2>
-    <p>Цена: <b class="price">${fmt(t.price)} ₽</b></p>
-    <p class="muted">🧪 В тестовой версии оплата не подключена: лопата выдаётся сразу, чтобы проверить механику.</p>
+  modal(`<div class="row nowrap">${shovelIcon(t)}<h2 style="margin:0">${esc(t.name)}</h2></div>
+    <p>Цена: <span class="rub">${fmt(t.price)} ₽</span></p>
+    <div class="demo-note">🧪 В тестовой версии оплата не подключена: лопата выдаётся сразу, чтобы проверить механику.</div>
     <div class="row"><button class="btn ghost" onclick="closeModal()">Отмена</button><div class="spacer"></div>
     <button class="btn gold" onclick="confirmBuy('${id}')">Получить (тест)</button></div>`);
 }
@@ -340,25 +466,31 @@ function confirmBuy(id){
   toast(`${t.name} добавлена на ферму!`); go('farm');
 }
 
+function itemCard(i, u){
+  const pct = Math.min(100, u.worms / i.price * 100);
+  return `<div class="card">
+    <div class="row nowrap">${itemIcon(i)}
+      <div><h3>${esc(i.name)} ${i.cat==='gn'?'<span class="pill">ГН</span>':''}</h3><div>${W(i.price)}</div></div></div>
+    ${i.desc ? `<p class="muted" style="margin:10px 0 0">${esc(i.desc)}</p>` : ''}
+    <div class="progress ${i.cat==='gn'?'goldp':''}"><div style="width:${pct}%"></div></div>
+    <div class="muted" style="margin-bottom:9px">${u.worms >= i.price ? '✅ Хватает!' : `Не хватает ${fmt(i.price - u.worms)} червей`}</div>
+    <button class="btn full ${i.cat==='gn'?'gold':''}" ${u.worms < i.price ? 'disabled' : ''} onclick="orderItem('${i.id}')">Обменять</button>
+  </div>`;
+}
 function viewExchange(){
   const u = me(), items = db.items.filter(i => i.active);
+  const gn = items.filter(i => i.cat === 'gn'), reg = items.filter(i => i.cat !== 'gn');
   return `
   <h1>Обмен червей на наживку</h1>
-  <p class="sub">Выбери наживку и оставь заявку — мы отправим её в игре на твой ник <b>${esc(u.nick)}</b>.</p>
-  ${items.length ? `<div class="grid">${items.map(i => { const pct = Math.min(100, u.worms / i.price * 100); return `
-    <div class="card">
-      <div class="row"><div class="big-emoji">${esc(i.emoji)}</div>
-        <div><h3>${esc(i.name)}</h3><div class="price">${fmt(i.price)} 🪱</div></div></div>
-      ${i.desc ? `<p class="muted">${esc(i.desc)}</p>` : ''}
-      <div class="progress"><div style="width:${pct}%"></div></div>
-      <div class="muted" style="margin-bottom:8px">${u.worms >= i.price ? 'Хватает!' : `Не хватает ${fmt(i.price - u.worms)} 🪱`}</div>
-      <button class="btn full" ${u.worms < i.price ? 'disabled' : ''} onclick="orderItem('${i.id}')">Обменять</button>
-    </div>`; }).join('')}</div>` : `<div class="empty">Наживки пока нет — загляни позже</div>`}`;
+  <p class="sub">Выбери наживку — мы отправим её в игре на ник <b>${esc(u.nick)}</b>.</p>
+  ${gn.length ? `<div class="section-gn"><h2 style="margin-top:2px">⭐ Голд наживка (ГН)</h2><div class="grid">${gn.map(i => itemCard(i, u)).join('')}</div></div>` : ''}
+  ${reg.length ? `<h2>🎣 Обычная наживка</h2><div class="grid">${reg.map(i => itemCard(i, u)).join('')}</div>` : ''}
+  ${!items.length ? `<div class="empty">Наживки пока нет — загляни позже</div>` : ''}`;
 }
 function orderItem(id){
   const u = me(), i = db.items.find(x => x.id === id);
-  modal(`<h2>Заявка: ${esc(i.emoji)} ${esc(i.name)}</h2>
-    <p>Спишется: <b class="price">${fmt(i.price)} 🪱</b> (останется ${fmt(u.worms - i.price)})</p>
+  modal(`<div class="row nowrap">${itemIcon(i)}<h2 style="margin:0">${esc(i.name)}</h2></div>
+    <p>Спишется: ${W(i.price)} <span class="muted">(останется ${fmt(u.worms - i.price)})</span></p>
     <form onsubmit="confirmOrder(event,'${id}')">
       <label class="field"><span>Ник в игре, куда отправить</span><input name="nick" value="${esc(u.nick)}" required maxlength="32"></label>
       <label class="field"><span>Комментарий (необязательно)</span><textarea name="comment" maxlength="300"></textarea></label>
@@ -373,7 +505,7 @@ function confirmOrder(e, id){
   if (u.worms < i.price) return toast('Не хватает червей', true);
   u.worms -= i.price;
   db.orders.unshift({ id: uid(), userId: u.id, login: u.login, nick: f.get('nick').trim(), comment: f.get('comment').trim(),
-    itemId: i.id, itemName: i.name, emoji: i.emoji, price: i.price, status: 'new', created: now() });
+    itemId: i.id, itemName: i.name, cat: i.cat, emoji: i.emoji, img: i.img, price: i.price, status: 'new', created: now() });
   save(); closeModal(); toast('Заявка отправлена! Ждите наживку в игре 🎣'); go('orders');
 }
 const ST = { new:['🕓 В обработке','st-new'], sent:['✅ Отправлено','st-sent'], rejected:['❌ Отклонено','st-rejected'] };
@@ -381,13 +513,77 @@ function viewMyOrders(){
   const list = db.orders.filter(o => o.userId === session);
   return `<h1>Мои заявки</h1>
   ${list.length ? `<div class="list">${list.map(o => `
-    <div class="card"><div class="row">
-      <div class="big-emoji">${esc(o.emoji)}</div>
-      <div><h3>${esc(o.itemName)}</h3><div class="muted">${fmtDate(o.created)} · ${fmt(o.price)} 🪱 · ник: ${esc(o.nick)}</div></div>
-      <div class="spacer"></div><span class="status ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
-      ${o.adminNote ? `<p class="muted">Ответ: ${esc(o.adminNote)}</p>` : ''}
-      ${o.status==='rejected' ? `<p class="muted">Черви возвращены на баланс.</p>` : ''}
+    <div class="card"><div class="row nowrap">
+      ${itemIcon(o)}
+      <div style="min-width:0"><h3>${esc(o.itemName)}</h3><div class="muted">${fmtDate(o.created)} · ${fmt(o.price)} червей · ник: ${esc(o.nick)}</div>
+        <span class="status ${ST[o.status][1]}" style="margin-top:6px">${ST[o.status][0]}</span></div></div>
+      ${o.adminNote ? `<p class="muted" style="margin-bottom:0">Ответ администрации: ${esc(o.adminNote)}</p>` : ''}
+      ${o.status==='rejected' ? `<p class="muted" style="margin-bottom:0">Черви возвращены на баланс.</p>` : ''}
     </div>`).join('')}</div>` : `<div class="empty">Заявок пока нет.<br><br><button class="btn" onclick="go('exchange')">Обменять червей</button></div>`}`;
+}
+
+/* ---------- Профиль ---------- */
+function viewProfile(){
+  const u = me(), orders = db.orders.filter(o => o.userId === u.id);
+  return `<h1>Профиль</h1>
+  <div class="stats">
+    <div class="stat"><span class="muted">Баланс</span><b>${W(u.worms)}</b></div>
+    <div class="stat"><span class="muted">Накопано всего</span><b>${fmt(u.totalDug||0)}</b></div>
+    <div class="stat"><span class="muted">Лопат</span><b>${u.shovels.length}</b></div>
+    <div class="stat"><span class="muted">Получено наживок</span><b>${orders.filter(o=>o.status==='sent').length}</b></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">
+    <div class="card"><h3>Аккаунт</h3>
+      <p class="muted" style="margin:4px 0 12px">Логин: <b style="color:var(--text)">${esc(u.login)}</b> · с ${fmtDate(u.created).split(',')[0]}</p>
+      <form onsubmit="saveNick(event)">
+        <label class="field"><span>Ник в «Русской Рыбалке 4»</span><input name="nick" value="${esc(u.nick)}" required maxlength="32"></label>
+        <button class="btn">Сохранить ник</button></form></div>
+    <div class="card"><h3>Почта</h3>
+      <p class="muted" style="margin:4px 0 12px">Нужна, чтобы восстановить пароль, если вы его забудете.</p>
+      ${u.email ? `<p style="margin:0 0 12px">${esc(u.email)} ${u.emailOk ? '<span class="status st-sent">подтверждена</span>' : '<span class="status st-new">не подтверждена</span>'}</p>` : ''}
+      <form onsubmit="saveEmail(event)">
+        <label class="field"><span>${u.email ? 'Сменить почту' : 'Привязать почту'}</span><input name="email" type="email" value="${esc(u.email||'')}" required autocomplete="email"></label>
+        <div class="row"><button class="btn">${u.email ? 'Сохранить и подтвердить' : 'Привязать'}</button>
+        ${u.email && !u.emailOk ? `<button type="button" class="btn ghost" onclick="emailVerify('${esc(u.email)}')">Подтвердить</button>` : ''}</div></form></div>
+    <div class="card"><h3>Смена пароля</h3>
+      <form onsubmit="savePass(event)" style="margin-top:10px">
+        <label class="field"><span>Текущий пароль</span><input name="old" type="password" required autocomplete="current-password"></label>
+        <label class="field"><span>Новый пароль</span><input name="pass" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label class="field"><span>Новый пароль ещё раз</span><input name="pass2" type="password" required autocomplete="new-password"></label>
+        <button class="btn">Сменить пароль</button></form></div>
+  </div>
+  <div style="margin-top:16px"><button class="btn ghost full" onclick="logout()">Выйти из аккаунта</button></div>`;
+}
+function saveNick(e){ e.preventDefault(); const u = me(); u.nick = new FormData(e.target).get('nick').trim(); save(); toast('Ник обновлён'); render(); }
+function saveEmail(e){
+  e.preventDefault(); const u = me(), email = new FormData(e.target).get('email').trim();
+  if (!validEmail(email)) return toast('Проверьте адрес почты', true);
+  if (db.users.some(x => x.id !== u.id && (x.email||'').toLowerCase() === email.toLowerCase())) return toast('Эта почта уже привязана к другому аккаунту', true);
+  if (email.toLowerCase() !== (u.email||'').toLowerCase()) { u.email = email; u.emailOk = false; save(); }
+  emailVerify(email);
+}
+function emailVerify(email){
+  pending = { kind: 'verify', userId: session, email, code: code6() };
+  modal(`<h2>Подтверждение почты</h2>
+    <p class="muted">Мы отправили код на <b>${esc(email)}</b>.</p>
+    <div class="demo-note">🧪 Тестовая версия: письма пока не отправляются. Ваш код: <b>${pending.code}</b></div>
+    <form onsubmit="emailConfirm(event)">
+      <label class="field"><span>Код из письма</span><input name="code" inputmode="numeric" maxlength="6" required></label>
+      <div class="row"><button type="button" class="btn ghost" onclick="closeModal();render()">Позже</button><div class="spacer"></div>
+      <button class="btn">Подтвердить</button></div>
+    </form>`);
+}
+function emailConfirm(e){
+  e.preventDefault();
+  if (!pending || pending.kind !== 'verify' || new FormData(e.target).get('code').trim() !== pending.code) return toast('Неверный код', true);
+  const u = db.users.find(x => x.id === pending.userId); u.email = pending.email; u.emailOk = true; save();
+  pending = null; closeModal(); toast('Почта подтверждена ✅'); render();
+}
+function savePass(e){
+  e.preventDefault(); const u = me(), f = new FormData(e.target);
+  if (u.pass !== hash(f.get('old'))) return toast('Текущий пароль неверный', true);
+  if (f.get('pass') !== f.get('pass2')) return toast('Пароли не совпадают', true);
+  u.pass = hash(f.get('pass')); save(); e.target.reset(); toast('Пароль изменён');
 }
 
 /* ---------- Админка ---------- */
@@ -401,28 +597,28 @@ function adminView(){
 }
 function admOrders(){
   const all = db.orders, list = orderFilter === 'all' ? all : all.filter(o => o.status === orderFilter);
-  const totalWorms = db.users.reduce((a,u)=>a+u.worms,0);
   return `
   <h1>Заявки</h1>
   <div class="stats">
-    <div class="stat"><span class="muted">Новые</span><b style="color:var(--accent)">${all.filter(o=>o.status==='new').length}</b></div>
-    <div class="stat"><span class="muted">Отправлено</span><b style="color:var(--accent2)">${all.filter(o=>o.status==='sent').length}</b></div>
+    <div class="stat"><span class="muted">Новые</span><b style="color:#b26b00">${all.filter(o=>o.status==='new').length}</b></div>
+    <div class="stat"><span class="muted">Отправлено</span><b style="color:var(--green)">${all.filter(o=>o.status==='sent').length}</b></div>
     <div class="stat"><span class="muted">Игроков</span><b>${db.users.length}</b></div>
-    <div class="stat"><span class="muted">Червей у игроков</span><b>${fmt(totalWorms)}</b></div>
+    <div class="stat"><span class="muted">Червей у игроков</span><b>${fmt(db.users.reduce((a,u)=>a+u.worms,0))}</b></div>
   </div>
   ${notifyBlock()}
   <div class="seg">${[['new','Новые'],['sent','Отправленные'],['rejected','Отклонённые'],['all','Все']].map(([k,l]) =>
     `<button class="tab ${orderFilter===k?'active':''}" onclick="orderFilter='${k}';render()">${l}</button>`).join('')}</div>
   ${list.length ? `<div class="list">${list.map(o => `
     <div class="card">
-      <div class="row"><div class="big-emoji">${esc(o.emoji)}</div>
-        <div><h3>${esc(o.itemName)}</h3><div class="muted">${fmtDate(o.created)} · ${fmt(o.price)} 🪱 · аккаунт: ${esc(o.login)}</div></div>
-        <div class="spacer"></div><span class="status ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
-      <p style="margin:10px 0">Ник в игре: <b style="font-size:17px">${esc(o.nick)}</b>
-        <button class="btn ghost sm" onclick="copyText('${esc(o.nick).replace(/'/g,"\\'")}')">📋 Копировать</button></p>
+      <div class="row nowrap">${itemIcon(o)}
+        <div style="min-width:0"><h3>${esc(o.itemName)} ${o.cat==='gn'?'<span class="pill">ГН</span>':''}</h3>
+        <div class="muted">${fmtDate(o.created)} · ${fmt(o.price)} червей · аккаунт: ${esc(o.login)}</div>
+        <span class="status ${ST[o.status][1]}" style="margin-top:6px">${ST[o.status][0]}</span></div></div>
+      <p style="margin:12px 0">Ник в игре: <b style="font-size:17px">${esc(o.nick)}</b>
+        <button class="btn ghost sm" data-t="${esc(o.nick)}" onclick="copyText(this.dataset.t)">📋 Копировать</button></p>
       ${o.comment ? `<p class="muted">💬 ${esc(o.comment)}</p>` : ''}
       ${o.status === 'new' ? `<div class="row">
-        <button class="btn" onclick="setOrder('${o.id}','sent')">✅ Отправил в игре</button>
+        <button class="btn green" onclick="setOrder('${o.id}','sent')">✅ Отправил в игре</button>
         <button class="btn red" onclick="rejectOrder('${o.id}')">Отклонить</button></div>` :
         `<div class="row"><span class="muted">${o.adminNote ? 'Комментарий: ' + esc(o.adminNote) : ''}</span><div class="spacer"></div>
          <button class="btn ghost sm" onclick="setOrder('${o.id}','new')">Вернуть в «новые»</button></div>`}
@@ -431,9 +627,7 @@ function admOrders(){
 function copyText(t){ navigator.clipboard?.writeText(t).then(() => toast('Ник скопирован')).catch(() => toast(t)); }
 function setOrder(id, status){
   const o = db.orders.find(x => x.id === id); if (!o) return;
-  if (o.status === 'rejected' && status !== 'rejected') { // повторно списываем, если отменяем отказ
-    const u = db.users.find(u => u.id === o.userId); if (u) u.worms -= o.price;
-  }
+  if (o.status === 'rejected' && status !== 'rejected') { const u = db.users.find(u => u.id === o.userId); if (u) u.worms -= o.price; }
   o.status = status; save(); toast(status === 'sent' ? 'Отмечено как отправленное' : 'Статус обновлён'); render();
 }
 function rejectOrder(id){
@@ -450,37 +644,82 @@ function doReject(e, id){
 }
 
 function admItems(){
-  return `<h1>Наживка (каталог обмена)</h1><p class="sub">Изменения сразу видны игрокам.</p>
-  <div class="list">${db.items.map(i => `
-    <div class="card"><form onsubmit="saveItem(event,'${i.id}')">
-      <div class="edit-grid">
-        <label class="field"><span>Иконка</span><input name="emoji" value="${esc(i.emoji)}" maxlength="4"></label>
-        <label class="field"><span>Название</span><input name="name" value="${esc(i.name)}" required></label>
-      </div>
-      <label class="field"><span>Цена в червях</span><input name="price" type="number" min="1" value="${i.price}" required></label>
-      <label class="field"><span>Описание</span><input name="desc" value="${esc(i.desc)}"></label>
-      <div class="row"><label class="check"><input type="checkbox" name="active" ${i.active?'checked':''}> Показывать игрокам</label>
-        <div class="spacer"></div><button type="button" class="btn red sm" onclick="delItem('${i.id}')">Удалить</button>
-        <button class="btn sm">Сохранить</button></div>
-    </form></div>`).join('')}</div>
-  <button class="btn gold full" onclick="addItem()">➕ Добавить наживку</button>`;
+  const block = (cat, title) => {
+    const list = db.items.filter(i => (i.cat || 'regular') === cat);
+    return `<h2>${title} <span class="muted">(${list.length})</span></h2>
+    <div class="list">${list.map(i => `
+      <div class="card"><form onsubmit="saveItem(event,'${i.id}')">
+        <div class="row nowrap" style="margin-bottom:12px">${itemIcon(i)}
+          <div class="row" style="gap:6px">
+            <label class="btn ghost sm" style="margin:0">🖼 Картинка<input type="file" accept="image/*" hidden onchange="uploadImg(event,'${i.id}')"></label>
+            ${i.img ? `<button type="button" class="btn ghost sm" onclick="clearImg('${i.id}')">Убрать</button>` : ''}
+          </div></div>
+        <div class="edit-grid">
+          <label class="field"><span>Название</span><input name="name" value="${esc(i.name)}" required></label>
+          <label class="field"><span>Цена в червях</span><input name="price" type="number" min="1" value="${i.price}" required></label>
+        </div>
+        <div class="edit-grid">
+          <label class="field"><span>Раздел</span><select name="cat">
+            <option value="gn" ${i.cat==='gn'?'selected':''}>⭐ Голд наживка (ГН)</option>
+            <option value="regular" ${i.cat!=='gn'?'selected':''}>Обычная наживка</option></select></label>
+          <label class="field"><span>Эмодзи (если нет картинки)</span><input name="emoji" value="${esc(i.emoji)}" maxlength="4"></label>
+        </div>
+        <label class="field"><span>Описание</span><input name="desc" value="${esc(i.desc)}"></label>
+        <div class="row"><label class="check"><input type="checkbox" name="active" ${i.active?'checked':''}> Показывать игрокам</label>
+          <div class="spacer"></div><button type="button" class="btn red sm" onclick="delItem('${i.id}')">Удалить</button>
+          <button class="btn sm">Сохранить</button></div>
+      </form></div>`).join('') || '<div class="empty">Пусто</div>'}</div>
+    <button class="btn ghost full" onclick="addItem('${cat}')">➕ Добавить в «${cat==='gn'?'ГН':'Обычная'}»</button>`;
+  };
+  return `<h1>Наживка</h1><p class="sub">Каталог обмена. Изменения сразу видны игрокам. Картинку можно взять скриншотом из игры.</p>
+  <div class="card"><h3>⚡ Быстрое добавление списком</h3>
+    <p class="muted">Каждая строка — одна позиция в формате <b>Название — цена</b>. Например: <i>Название наживки — 7000</i></p>
+    <form onsubmit="bulkAdd(event)">
+      <textarea name="list" placeholder="Название — 5000&#10;Другое название — 9000"></textarea>
+      <div class="row" style="margin-top:8px"><select name="cat" style="width:auto"><option value="gn">⭐ в раздел ГН</option><option value="regular">в обычную наживку</option></select>
+      <div class="spacer"></div><button class="btn">Добавить</button></div></form></div>
+  ${block('gn','⭐ Голд наживка (ГН)')}
+  ${block('regular','🎣 Обычная наживка')}`;
 }
 function saveItem(e, id){
   e.preventDefault(); const f = new FormData(e.target), i = db.items.find(x => x.id === id);
-  Object.assign(i, { emoji: f.get('emoji') || '🎣', name: f.get('name').trim(), price: Math.max(1, +f.get('price')), desc: f.get('desc').trim(), active: !!f.get('active') });
+  Object.assign(i, { emoji: f.get('emoji') || '🎣', name: f.get('name').trim(), price: Math.max(1, +f.get('price')),
+    cat: f.get('cat'), desc: f.get('desc').trim(), active: !!f.get('active') });
   save(); toast('Сохранено'); render();
 }
-function addItem(){ db.items.push({ id: uid(), name: 'Новая наживка', emoji: '🎣', price: 1000, desc: '', active: false }); save(); render(); window.scrollTo({top: document.body.scrollHeight}); }
+function addItem(cat){ db.items.push({ id: uid(), cat, name: 'Новая наживка', emoji: cat==='gn'?'⭐':'🎣', img:'', price: cat==='gn'?5000:1000, desc: '', active: false }); save(); render(); toast('Добавлено (скрыто, пока не отметите «Показывать»)'); }
 function delItem(id){ if (!confirm('Удалить позицию?')) return; db.items = db.items.filter(i => i.id !== id); save(); render(); }
+function bulkAdd(e){
+  e.preventDefault(); const f = new FormData(e.target), cat = f.get('cat'); let n = 0;
+  f.get('list').split('\n').forEach(line => {
+    const m = line.trim().match(/^(.+?)\s*[—–\-:|;]\s*(\d[\d\s]*)$/); if (!m) return;
+    db.items.push({ id: uid(), cat, name: m[1].trim(), emoji: cat==='gn'?'⭐':'🎣', img:'', price: +m[2].replace(/\s/g,''), desc:'', active: true }); n++;
+  });
+  if (!n) return toast('Не нашёл строк формата «Название — цена»', true);
+  save(); toast(`Добавлено позиций: ${n}`); render();
+}
+function uploadImg(e, id){
+  const file = e.target.files[0]; if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const S = 160, c = document.createElement('canvas'); c.width = c.height = S;
+    const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
+    c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+    db.items.find(x => x.id === id).img = c.toDataURL('image/jpeg', .85); URL.revokeObjectURL(url);
+    save(); toast('Картинка загружена'); render();
+  };
+  img.src = url;
+}
+function clearImg(id){ db.items.find(x => x.id === id).img = ''; save(); render(); }
 
 function admShovels(){
   return `<h1>Лопаты</h1><p class="sub">Цена в рублях, добыча и период. Лопата с отметкой «бесплатная» выдаётся при регистрации.</p>
   <div class="list">${db.shovelTypes.map(t => `
     <div class="card"><form onsubmit="saveShovel(event,'${t.id}')">
-      <div class="edit-grid">
-        <label class="field"><span>Иконка</span><input name="emoji" value="${esc(t.emoji)}" maxlength="4"></label>
-        <label class="field"><span>Название</span><input name="name" value="${esc(t.name)}" required></label>
-      </div>
+      <div class="row nowrap" style="margin-bottom:12px">${shovelIcon(t)}
+        <label class="field" style="flex:1;margin:0"><span>Название</span><input name="name" value="${esc(t.name)}" required></label></div>
+      <label class="field"><span>Вид иконки</span><select name="skin">${Object.entries(SKINS).map(([k,v]) =>
+        `<option value="${k}" ${t.skin===k?'selected':''}>${v.label}</option>`).join('')}</select></label>
       <div class="edit-grid-3">
         <label class="field"><span>Червей</span><input name="yield" type="number" min="1" value="${t.yield}"></label>
         <label class="field"><span>Каждые, ч</span><input name="hours" type="number" min="0.1" step="0.1" value="${t.hours}"></label>
@@ -494,31 +733,32 @@ function admShovels(){
 function saveShovel(e, id){
   e.preventDefault(); const f = new FormData(e.target), t = db.shovelTypes.find(x => x.id === id);
   if (f.get('free')) db.shovelTypes.forEach(s => s.free = false);
-  Object.assign(t, { emoji: f.get('emoji') || '⛏️', name: f.get('name').trim(), yield: Math.max(1, +f.get('yield')),
+  Object.assign(t, { skin: f.get('skin'), name: f.get('name').trim(), yield: Math.max(1, +f.get('yield')),
     hours: Math.max(0.1, +f.get('hours')), price: Math.max(0, +f.get('price')), free: !!f.get('free') });
   save(); toast('Сохранено'); render();
 }
-function addShovel(){ db.shovelTypes.push({ id: uid(), name: 'Новая лопата', emoji: '⛏️', yield: 100, hours: 10, price: 99 }); save(); render(); }
+function addShovel(){ db.shovelTypes.push({ id: uid(), name: 'Новая лопата', skin: 'iron', yield: 300, hours: 10, price: 990 }); save(); render(); }
 
 function admUsers(){
   return `<h1>Игроки</h1><p class="sub">Всего: ${db.users.length}</p>
-  ${db.users.length ? `<div class="card" style="overflow-x:auto"><table class="table">
+  ${db.users.length ? `<div class="card" style="overflow-x:auto;padding:8px 12px"><table class="table">
     <tr><th>Логин / ник</th><th>Лопат</th><th>Червей</th><th></th></tr>
     ${db.users.map(u => `<tr>
-      <td><b>${esc(u.login)}</b><br><span class="muted">🎮 ${esc(u.nick)}</span></td>
-      <td>${u.shovels.length}</td><td class="price">${fmt(u.worms)}</td>
+      <td><b>${esc(u.login)}</b><br><span class="muted">🎮 ${esc(u.nick)}${u.email ? ' · ✉️' : ''}</span></td>
+      <td>${u.shovels.length}</td><td class="worm-n">${fmt(u.worms)}</td>
       <td style="text-align:right"><button class="btn ghost sm" onclick="editUser('${u.id}')">Изменить</button></td></tr>`).join('')}
   </table></div>` : `<div class="empty">Пока никто не зарегистрировался</div>`}`;
 }
 function editUser(id){
   const u = db.users.find(x => x.id === id);
   modal(`<h2>${esc(u.login)}</h2>
+    <p class="muted">Почта: ${u.email ? esc(u.email) + (u.emailOk ? ' (подтверждена)' : ' (не подтверждена)') : 'не привязана'} · с ${fmtDate(u.created)}</p>
     <form onsubmit="saveUser(event,'${id}')">
       <label class="field"><span>Ник в игре</span><input name="nick" value="${esc(u.nick)}" required></label>
       <label class="field"><span>Баланс червей</span><input name="worms" type="number" min="0" value="${u.worms}"></label>
       <label class="field"><span>Выдать лопату</span><select name="give"><option value="">— не выдавать —</option>
-        ${db.shovelTypes.map(t => `<option value="${t.id}">${t.emoji} ${esc(t.name)}</option>`).join('')}</select></label>
-      <p class="muted">Лопаты: ${u.shovels.map(s => stype(s.typeId).emoji).join(' ') || 'нет'} · зарегистрирован ${fmtDate(u.created)}</p>
+        ${db.shovelTypes.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Задать новый пароль (если игрок забыл)</span><input name="pass" type="text" minlength="6" placeholder="оставьте пустым, чтобы не менять"></label>
       <div class="row"><button type="button" class="btn red sm" onclick="delUser('${id}')">Удалить игрока</button><div class="spacer"></div>
         <button class="btn">Сохранить</button></div>
     </form>`);
@@ -526,6 +766,7 @@ function editUser(id){
 function saveUser(e, id){
   e.preventDefault(); const f = new FormData(e.target), u = db.users.find(x => x.id === id);
   u.nick = f.get('nick').trim(); u.worms = Math.max(0, +f.get('worms'));
+  if (f.get('pass')) u.pass = hash(f.get('pass'));
   const g = f.get('give'); if (g) { const t = stype(g); u.shovels.push({ id: uid(), typeId: g, last: now() - t.hours * HOUR }); }
   save(); closeModal(); toast('Игрок обновлён'); render();
 }
@@ -535,34 +776,34 @@ function notifyBlock(){
   const p = ('Notification' in window) ? Notification.permission : 'unsupported';
   if (p === 'granted') return `<p class="muted">🔔 Уведомления о новых заявках включены (пока открыта эта страница).</p>`;
   return `<div class="card" style="margin-bottom:12px"><div class="row"><div>🔔 <b>Уведомления о новых заявках</b>
-    <div class="muted">${p==='unsupported'?'Браузер не поддерживает уведомления — будет звуковой сигнал.':'Звук + системное уведомление, пока открыта админка.'}</div></div>
-    <div class="spacer"></div>${p!=='unsupported'?`<button class="btn blue sm" onclick="askNotify()">Включить</button>`:''}</div></div>`;
+    <div class="muted">${p==='unsupported'?'Браузер не поддерживает уведомления — будет звуковой сигнал.':'Звук и системное уведомление, пока открыта админка.'}</div></div>
+    <div class="spacer"></div>${p!=='unsupported'?`<button class="btn sm" onclick="askNotify()">Включить</button>`:''}</div></div>`;
 }
 function askNotify(){ Notification.requestPermission().then(() => { beep(); render(); }); }
 
 function admSettings(){
   return `<h1>Настройки</h1>
-  <div class="card"><h3>Пароль администратора</h3>
-    <form onsubmit="saveAdmin(event)">
+  <div class="card"><h3>Данные администратора</h3>
+    <form onsubmit="saveAdmin(event)" style="margin-top:10px">
       <label class="field"><span>Логин</span><input name="login" value="${esc(db.admin.login)}" required></label>
       <label class="field"><span>Новый пароль</span><input name="pass" type="password" required minlength="4"></label>
       <button class="btn">Сохранить</button></form></div>
   <h2>🧪 Инструменты теста</h2>
   <div class="card">
-    <p class="muted">Чтобы не ждать 10 часов, можно «промотать» время для всех лопат. Сдвиг сейчас: <b>${(db.timeShift/HOUR).toFixed(1)} ч</b></p>
+    <p class="muted" style="margin-top:0">«Промотать» время для всех лопат, чтобы не ждать. Сдвиг сейчас: <b>${(db.timeShift/HOUR).toFixed(1)} ч</b></p>
     <div class="row"><button class="btn sm" onclick="shift(1)">+1 час</button><button class="btn sm" onclick="shift(10)">+10 часов</button>
       <button class="btn ghost sm" onclick="db.timeShift=0;save();render()">Сбросить</button></div>
-    <p class="muted" style="margin-top:14px">Тестовый вход за игрока: создай аккаунт в соседней вкладке или выйди и зарегистрируйся.</p>
-    <button class="btn ghost sm" onclick="fakeOrder()">Создать тестовую заявку</button>
-    <button class="btn red sm" onclick="resetAll()">Стереть все данные</button>
-  </div>`;
+    <div class="row" style="margin-top:14px"><button class="btn ghost sm" onclick="fakeOrder()">Создать тестовую заявку</button>
+      <button class="btn red sm" onclick="resetAll()">Стереть все данные</button></div>
+  </div>
+  <h2>О проекте</h2><div class="card">${creditsHtml()}</div>`;
 }
 function saveAdmin(e){ e.preventDefault(); const f = new FormData(e.target); db.admin = { login: f.get('login').trim(), pass: f.get('pass') }; save(); toast('Данные админа обновлены'); render(); }
 function shift(h){ db.timeShift += h * HOUR; save(); toast(`Время сдвинуто на +${h} ч`); render(); }
 function fakeOrder(){
-  const i = db.items[0] || {id:'x',name:'Тест',emoji:'🎣',price:1000};
+  const i = db.items[0] || {id:'x',name:'Тест',emoji:'🎣',price:1000,cat:'regular'};
   db.orders.unshift({ id: uid(), userId: 'demo', login: 'demo_player', nick: 'Рыбак_' + Math.floor(Math.random()*900+100), comment: 'Тестовая заявка',
-    itemId: i.id, itemName: i.name, emoji: i.emoji, price: i.price, status: 'new', created: now() });
+    itemId: i.id, itemName: i.name, cat: i.cat, emoji: i.emoji, img: i.img, price: i.price, status: 'new', created: now() });
   save(); render();
 }
 function resetAll(){ if (!confirm('Стереть ВСЕ данные (игроков, заявки, настройки)?')) return; localStorage.removeItem(DB_KEY); db = load(); setSession(null); }
