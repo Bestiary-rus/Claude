@@ -130,6 +130,24 @@ textarea{min-height:70px;resize:vertical}
 a.soc{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--text);text-decoration:none;font-weight:700;font-size:14px}
 a.soc:hover{background:var(--line2)}
 .social{display:flex;gap:8px;flex-wrap:wrap}
+.live{background:linear-gradient(90deg,#e11d48,#9146ff);color:#fff}
+.live-in{max-width:1000px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.live a{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#1b2230;border-radius:999px;padding:5px 11px;font-weight:800;font-size:13px;text-decoration:none}
+.live a svg{width:16px;height:16px}
+.live-in{flex-wrap:nowrap}
+@media(max-width:480px){.live a span{display:none}.live a{padding:6px}.live-in b{font-size:14px}}
+.live-dot{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.8);animation:pulse 1.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.stats-card{margin-top:16px}
+.farm-side .stats-card{margin-top:0}
+.srow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.srow:last-child{border-bottom:none}.srow b{font-size:16px}
+.gift{display:flex;gap:10px;align-items:center;background:#fff;border:1px dashed #f0c86a;border-radius:12px;padding:10px;margin-bottom:12px}
+.gift.today{border:2px solid var(--gold);background:var(--gold-l)}
+.gift b{font-size:14px}
+.gdots{display:flex;gap:5px;margin-top:6px}
+.gdots i{width:18px;height:6px;border-radius:3px;background:var(--line)}
+.gdots i.on{background:var(--gold)}
 .social.on-hero{margin-top:14px;position:relative;z-index:1}
 .social.on-hero a.soc{background:rgba(255,255,255,.95);border-color:transparent}
 #foot-social .social{justify-content:center}
@@ -178,7 +196,9 @@ footer b{color:var(--text)}
 <body>
 <div class="demo-bar">🧪 Тестовая версия: данные хранятся только на этом устройстве, оплата и письма не подключены</div>
 <header><div class="hdr" id="hdr"></div></header>
+<div id="live-banner"></div>
 <div class="wrap" id="app"></div>
+<div id="tw_probe" aria-hidden="true" style="position:absolute;left:-10000px;top:0;width:320px;height:180px;overflow:hidden"></div>
 <footer>
   <div><b>Ферма Митяй Live</b> · фанатский проект для игроков «Русской Рыбалки 4»</div>
   <div id="foot-social" style="margin:12px 0"></div>
@@ -201,13 +221,19 @@ const GN_IMG = {
 };
 
 /* ================== ССЫЛКИ НА СОЦСЕТИ ================== */
-const LINKS = { vk: 'https://vk.ru/mityailive', yt: 'https://youtube.com/@mut9i_pyjlut' };
+const LINKS = { vk: 'https://vk.ru/mityailive', yt: 'https://youtube.com/@mut9i_pyjlut',
+  vkv: 'https://live.vkvideo.ru/mit9l_live', tw: 'https://www.twitch.tv/mutay_live' };
+const TWITCH_CHANNEL = 'mutay_live';
+const VKV_ICON = `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="6" fill="#0077ff"/><circle cx="12" cy="12" r="6.5" fill="#fff"/><path d="M10.3 9.2v5.6l4.6-2.8z" fill="#0077ff"/></svg>`;
+const TW_ICON = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4.3 2 3 5.4V20h4.8v2.6h2.7l2.6-2.6h3.9l5.2-5.2V2z" fill="#9146ff"/><path d="M19.4 13.5l-3 3h-4.8l-2.6 2.6v-2.6H5.1V3.9h14.3z" fill="#fff"/><path d="M11.1 7.4h1.8v5.2h-1.8zM15.9 7.4h1.8v5.2h-1.8z" fill="#9146ff"/></svg>`;
 const VK_GROUP_ID = '243221554';
 const VK_ICON = `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="6" fill="#0077ff"/><path d="M12.8 17c-5 0-7.9-3.4-8-9.1h2.5c.1 4.2 1.9 5.9 3.4 6.3V7.9h2.4v3.6c1.4-.2 2.9-1.8 3.4-3.6h2.3c-.4 2.2-2 3.8-3.1 4.5 1.1.5 2.9 1.9 3.6 4.6h-2.6c-.5-1.7-1.9-3.1-3.6-3.2V17z" fill="#fff"/></svg>`;
 const YT_ICON = `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0000"/><path d="M10 8.5v7l6-3.5z" fill="#fff"/></svg>`;
 const socialHtml = cls => `<div class="social ${cls||''}">
-  <a class="soc" href="${LINKS.vk}" target="_blank" rel="noopener">${VK_ICON}<span>Группа ВКонтакте</span></a>
-  <a class="soc" href="${LINKS.yt}" target="_blank" rel="noopener">${YT_ICON}<span>YouTube-канал</span></a></div>`;
+  <a class="soc" href="${LINKS.vk}" target="_blank" rel="noopener">${VK_ICON}<span>ВКонтакте</span></a>
+  <a class="soc" href="${LINKS.yt}" target="_blank" rel="noopener">${YT_ICON}<span>YouTube</span></a>
+  <a class="soc" href="${LINKS.vkv}" target="_blank" rel="noopener">${VKV_ICON}<span>VK Видео</span></a>
+  <a class="soc" href="${LINKS.tw}" target="_blank" rel="noopener">${TW_ICON}<span>Twitch</span></a></div>`;
 
 /* ================== ИКОНКИ (SVG) ================== */
 const SKINS = {
@@ -301,14 +327,22 @@ function defaultDB(){
       { id:'gn_tea',       cat:'gn', name:'Термос с чаем',         qty:'10 порций', emoji:'🍵', img:GN_IMG.tea,       price:2500,  forSale:false, active:true },
       { id:'gn_coffee',    cat:'gn', name:'Термос с кофе',         qty:'10 порций', emoji:'☕', img:GN_IMG.coffee,    price:2500,  forSale:false, active:true },
       { id:'gn_samogon',   cat:'gn', name:'Самогон картофельный',  qty:'1 порция',  emoji:'🍶', img:GN_IMG.samogon,   price:10000, forSale:false, active:true },
+      BONUS_ITEM(),
     ]
   };
+}
+const BONUS_ITEM = () => ({ id:'bonus_mayskiy', cat:'gn', name:'Личинка майского жука (бонус)', qty:'15 шт', emoji:'🎁', img:GN_IMG.mayskiy, price:5000, forSale:false, active:true });
+function migrate(d){ // дополняет старые данные новыми полями
+  if (!d.items.some(i => i.id === 'bonus_mayskiy')) d.items.push(BONUS_ITEM());
+  if (!d.bonusGift) d.bonusGift = { every: 5, itemId: 'bonus_mayskiy', count: 1 };
+  if (d.liveManual === undefined) d.liveManual = false;
+  return d;
 }
 function hash(s){ let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'h' + (h >>> 0).toString(16); } // только для демо
 let db = load();
 function load(){
-  try { const d = JSON.parse(localStorage.getItem(DB_KEY)); if (d && d.users) return d; } catch(e){}
-  const d = defaultDB(); localStorage.setItem(DB_KEY, JSON.stringify(d)); return d;
+  try { const d = JSON.parse(localStorage.getItem(DB_KEY)); if (d && d.users) return migrate(d); } catch(e){}
+  const d = migrate(defaultDB()); localStorage.setItem(DB_KEY, JSON.stringify(d)); return d;
 }
 function save(){
   try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
@@ -377,6 +411,8 @@ function render(){
   db = load();
   if (session && !me()) { session = null; localStorage.removeItem(SES_KEY); }
   if (!isAdmin()) adminMode = false;
+  const cu = me(); if (cu && dayKey(cu.lastSeen || 0) !== dayKey(now())) { cu.lastSeen = now(); save(); }
+  renderLive();
   renderHeader();
   const app = document.getElementById('app');
   if (!session) { app.innerHTML = viewAuth(); initVkFeed(); return; }
@@ -454,12 +490,22 @@ function viewAuth(){
           <button class="btn full">Создать аккаунт</button>
         </form>`}
     </div>
+    ${statsCard()}
     ${vkFeedHtml()}
     </div>
   </div>`;
 }
 
 /* ---------- Лента постов ВК (официальный виджет сообщества) ---------- */
+function statsCard(){
+  const players = db.users.filter(u => u.role !== 'admin'), today = dayKey(now());
+  const active = players.filter(u => dayKey(u.lastSeen || 0) === today).length;
+  const paid = db.orders.filter(o => o.status === 'sent').reduce((a, o) => a + orderLines(o).reduce((s, l) => s + l.count, 0), 0);
+  return `<div class="card stats-card"><h3 style="margin-bottom:10px">📊 Статистика</h3>
+    <div class="srow"><span>👥 Всего игроков</span><b>${fmt(players.length)}</b></div>
+    <div class="srow"><span>🟢 Активны сегодня</span><b>${fmt(active)}</b></div>
+    <div class="srow"><span>🎣 Выплачено товаров</span><b>${fmt(paid)}</b></div></div>`;
+}
 function vkFeedHtml(){
   return `<div class="card vk-feed"><div class="row" style="margin-bottom:10px">${VK_ICON}<h3 style="margin:0">Новости группы</h3><div class="spacer"></div>
     <a class="muted" href="${LINKS.vk}" target="_blank" rel="noopener">Открыть ВК →</a></div><div id="vk_feed"></div></div>`;
@@ -578,7 +624,14 @@ function bonusState(u){
   const b = u.bonus || {}, today = dayKey(now()), yest = dayKey(now() - DAY);
   const claimed = b.last === today, streak = (claimed || b.last === yest) ? (b.streak || 0) : 0;
   const L = db.bonus.length, done = claimed ? ((streak - 1) % L) + 1 : streak % L; // отмечено дней в текущем круге
-  return { claimed, streak, done, todayIdx: claimed ? done - 1 : done };
+  const g = db.bonusGift || { every: 5 }, total = b.total || 0;
+  const giftToday = !claimed && (total + 1) % g.every === 0;
+  const giftIn = claimed ? g.every - (total % g.every) : (g.every - ((total + 1) % g.every)) % g.every; // 0 = сегодня
+  return { claimed, streak, done, todayIdx: claimed ? done - 1 : done, total, giftToday, giftIn };
+}
+function giftName(){
+  const g = db.bonusGift, it = g && itemById(g.itemId); if (!it) return '';
+  return `${g.count > 1 ? g.count + ' × ' : ''}${it.name.replace(' (бонус)', '')}${it.qty ? ' (' + it.qty + ')' : ''}`;
 }
 function bonusCard(){
   const u = me(), s = bonusState(u), L = db.bonus.length;
@@ -588,15 +641,24 @@ function bonusCard(){
       <div class="muted">${s.streak ? `Серия: ${s.streak} ${plural(s.streak,'день','дня','дней')} подряд` : 'Заходи каждый день — награда растёт'}</div></div></div>
     <div class="days">${db.bonus.map((v, i) => `<div class="day ${i < s.done ? 'got' : ''} ${i === s.todayIdx && !s.claimed ? 'now' : ''}">
       <small>День ${i + 1}</small><b>${i < s.done ? '✓' : '+' + fmt(v)}</b></div>`).join('')}</div>
+    ${db.bonusGift && itemById(db.bonusGift.itemId) ? (() => { const g = db.bonusGift, k = s.total % g.every;
+      return `<div class="gift ${s.giftToday ? 'today' : ''}">${thumb(itemById(g.itemId))}
+        <div class="hmain"><b>Каждый ${g.every}-й вход: ${esc(giftName())}</b>
+        <div class="muted">${s.giftToday ? 'Подарок — сегодня! 🎉' : s.giftIn === 0 ? 'Подарок получен — следующий через ' + g.every + ' ' + plural(g.every,'вход','входа','входов')
+          : 'До подарка: ' + s.giftIn + ' ' + plural(s.giftIn,'вход','входа','входов')}</div>
+        <div class="gdots">${Array.from({ length: g.every }, (_, i) => `<i class="${i < (s.claimed && k === 0 ? g.every : k) ? 'on' : ''}"></i>`).join('')}</div></div></div>`; })() : ''}
     ${s.claimed ? `<button class="btn ghost full" disabled>Получено! Завтра: +${fmt(next)} червей</button>`
-                : `<button class="btn gold full" onclick="claimBonus()">Забрать +${fmt(next)} червей</button>`}
+                : `<button class="btn gold full" onclick="claimBonus()">Забрать +${fmt(next)} червей${s.giftToday ? ' + 🎁 подарок' : ''}</button>`}
   </div>`;
 }
 function claimBonus(){
   const u = me(), s = bonusState(u); if (s.claimed) return;
   const amount = db.bonus[s.todayIdx];
-  u.worms += amount; u.bonus = { last: dayKey(now()), streak: s.streak + 1 }; save();
-  toast(`🎁 +${fmt(amount)} червей! Серия: ${s.streak + 1}`); render();
+  u.worms += amount; u.bonus = { last: dayKey(now()), streak: s.streak + 1, total: s.total + 1 };
+  const g = db.bonusGift;
+  if (s.giftToday && itemById(g.itemId)) { u.inv[g.itemId] = (u.inv[g.itemId] || 0) + g.count; save();
+    toast(`🎉 +${fmt(amount)} червей и подарок: ${giftName()} — в инвентаре!`); return render(); }
+  save(); toast(`🎁 +${fmt(amount)} червей! Серия: ${s.streak + 1}`); render();
 }
 
 /* ---------- Ферма ---------- */
@@ -627,7 +689,7 @@ function viewFarm(){
       <button class="btn ghost" onclick="go('donate')">💎 В донат-магазин</button>
     </div>
   </div></div>
-  <aside class="farm-side">${vkFeedHtml()}</aside></div>`;
+  <aside class="farm-side">${statsCard()}${vkFeedHtml()}</aside></div>`;
 }
 function setPick(oid, pid){ const o = me().owned.find(x => x.id === oid); o.pick = pid; save(); render(); }
 function produce(u, o){
@@ -1052,6 +1114,21 @@ function admSettings(){
       <label class="field"><span>Награды по дням серии (через запятую)</span><input name="bonus" value="${db.bonus.join(', ')}"></label>
       <p class="muted" style="margin-top:0">Пропустил день — серия начинается заново. После последнего дня круг повторяется.</p>
       <button class="btn">Сохранить</button></form></div>
+  <div class="card" style="margin-top:12px"><h3>🎁 Подарок за каждый N-й вход</h3>
+    <form onsubmit="saveGift(event)" style="margin-top:10px">
+      <div class="edit-grid-3">
+        <label class="field"><span>Каждый N-й вход</span><input name="every" type="number" min="1" value="${db.bonusGift.every}"></label>
+        <label class="field" style="grid-column:span 2"><span>Что дарить</span><select name="itemId"><option value="">— без подарка —</option>
+          ${db.items.map(i => `<option value="${i.id}" ${i.id===db.bonusGift.itemId?'selected':''}>${esc(i.name)}${i.qty?' ('+esc(i.qty)+')':''}</option>`).join('')}</select></label></div>
+      <label class="field"><span>Сколько штук</span><input name="count" type="number" min="1" value="${db.bonusGift.count}"></label>
+      <p class="muted" style="margin-top:0">Считаются все дни, когда игрок забирал бонус, даже если серия прерывалась.</p>
+      <button class="btn">Сохранить</button></form></div>
+  <h2>🔴 Стрим</h2>
+  <div class="card">
+    <p class="muted" style="margin-top:0">Эфир на Twitch определяется сам, когда сайт выложен на хостинг. Для VK Видео (или если автоопределение не сработало) включите плашку вручную.</p>
+    <label class="check"><input type="checkbox" ${db.liveManual?'checked':''} onchange="db.liveManual=this.checked;save();render();toast(this.checked?'Плашка «Митяй стримит» включена':'Плашка выключена')"> Сейчас идёт стрим — показать плашку всем</label>
+    <p class="muted" style="margin-bottom:0">Twitch сейчас: <b>${twLive ? '🔴 в эфире' : location.hostname ? 'не в эфире' : 'проверяется только на хостинге'}</b></p>
+  </div>
   <h2>Лента ВКонтакте</h2>
   <div class="card">
     <form onsubmit="saveVk(event)">
@@ -1067,6 +1144,11 @@ function admSettings(){
   </div>
   <h2>О проекте</h2><div class="card">${creditsHtml()}</div>`;
 }
+function saveGift(e){
+  e.preventDefault(); const f = new FormData(e.target);
+  db.bonusGift = { every: Math.max(1, Math.floor(+f.get('every') || 5)), itemId: f.get('itemId'), count: Math.max(1, Math.floor(+f.get('count') || 1)) };
+  save(); toast('Подарок сохранён'); render();
+}
 function saveBonus(e){
   e.preventDefault(); const arr = new FormData(e.target).get('bonus').split(/[,;\s]+/).map(Number).filter(n => n > 0).map(Math.floor);
   if (!arr.length) return toast('Укажите хотя бы одно число', true);
@@ -1075,6 +1157,29 @@ function saveBonus(e){
 function saveVk(e){ e.preventDefault(); db.vkGroupId = ((new FormData(e.target).get('gid') || '').match(/\d+/) || [''])[0]; save(); toast(db.vkGroupId ? 'ID группы сохранён' : 'Лента отключена'); render(); }
 function shift(h){ db.timeShift += h * HOUR; save(); toast(`Время сдвинуто на +${h} ч`); render(); }
 function resetAll(){ if (!confirm('Стереть ВСЕ данные (игроков, заявки, настройки)?')) return; localStorage.removeItem(DB_KEY); db = load(); setSession(null); }
+
+/* ================== СТРИМ: ОТСЛЕЖИВАНИЕ ЭФИРА ================== */
+// Twitch: скрытый официальный плеер сообщает, онлайн канал или нет (работает на сайте с адресом, не из файла).
+// VK Видео открытого способа проверки нет — для него переключатель «Сейчас стрим» в настройках админки.
+let twLive = false;
+function renderLive(){
+  const el = document.getElementById('live-banner'); if (!el) return;
+  const on = twLive || db.liveManual;
+  el.innerHTML = on ? `<div class="live"><div class="live-in"><span class="live-dot"></span><b>Митяй сейчас стримит!</b>
+    <span class="spacer"></span>
+    <a href="${LINKS.tw}" target="_blank" rel="noopener">${TW_ICON}<span>Twitch</span></a>
+    <a href="${LINKS.vkv}" target="_blank" rel="noopener">${VKV_ICON}<span>VK Видео</span></a></div></div>` : '';
+}
+function initTwitch(){
+  if (!/^https?:$/.test(location.protocol) || !location.hostname) return; // из файла на телефоне Twitch не отвечает
+  const sc = document.createElement('script'); sc.src = 'https://player.twitch.tv/js/embed/v1.js';
+  sc.onload = () => { try {
+    const pl = new Twitch.Player('tw_probe', { channel: TWITCH_CHANNEL, width: 320, height: 180, muted: true, autoplay: false, parent: [location.hostname] });
+    pl.addEventListener(Twitch.Player.ONLINE, () => { twLive = true; renderLive(); });
+    pl.addEventListener(Twitch.Player.OFFLINE, () => { twLive = false; renderLive(); });
+  } catch(e){} };
+  document.head.appendChild(sc);
+}
 
 /* ================== ТАЙМЕРЫ И УВЕДОМЛЕНИЯ ================== */
 function tick(){
@@ -1104,6 +1209,7 @@ setInterval(tick, 1000);
 setInterval(checkNewOrders, 3000);
 window.addEventListener('storage', e => { if (e.key === DB_KEY) { checkNewOrders(); if (!document.querySelector('#modal') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); } });
 document.getElementById('foot-social').innerHTML = socialHtml();
+initTwitch();
 render();
 </script>
 </body>
