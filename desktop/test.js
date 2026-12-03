@@ -50,7 +50,7 @@ const more = (p, t) => nav(p, MENU[t]);
   assert(await win.title() === 'Warden', 'окно открылось, заголовок «Warden»');
   assert(await app.evaluate(({ app }) => app.getPath('userData')) === D1, 'данные — в заданной папке');
   const api = await win.evaluate(() => ({ keys: Object.keys(window.DesktopBridge || {}).sort().join(','), node: typeof require + '/' + typeof process }));
-  assert(api.keys === 'copy,http,openUrl,platform', 'на странице есть DesktopBridge: ' + api.keys);
+  assert(api.keys === 'copy,http,openUrl,platform,screenShots', 'на странице есть DesktopBridge: ' + api.keys);
   assert(api.node === 'undefined/undefined', 'у страницы нет доступа к Node.js');
   await win.evaluate(() => { localStorage.setItem('my-safe-consent', '1'); location.reload(); });
   await win.waitForSelector('#view .head');
@@ -61,6 +61,27 @@ const more = (p, t) => nav(p, MENU[t]);
   const lay = await win.evaluate(() => ({ drawer: document.querySelector('#drawer').getBoundingClientRect().width, nav: getComputedStyle(document.querySelector('#nav')).display,
     view: document.querySelector('#view').getBoundingClientRect().width }));
   assert(lay.drawer > 200 && lay.nav === 'none' && lay.view > 700, 'раскладка для ПК: меню слева, экран во всю ширину, без нижней панели ' + JSON.stringify(lay));
+
+  // 0.1 QR-код 2FA на экране: Warden на миг прячется, снимает экран и находит код (снимок никуда не уходит)
+  const qrUrl = await win.evaluate(() => { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, 'M'); q.addData('otpauth://totp/Почта:me?secret=JBSWY3DPEHPK3PXP'); q.make(); return q.createDataURL(6, 24); });
+  await app.evaluate(({ BrowserWindow }, u) => new Promise(ok => {
+    global.__qrWin = new BrowserWindow({ x: 20, y: 20, width: 420, height: 420, show: true, frame: false });
+    global.__qrWin.loadURL('data:text/html,' + encodeURIComponent('<body style="margin:0;background:#fff"><img src="' + u + '">')).then(() => setTimeout(ok, 500));
+  }), qrUrl);
+  const found = await win.evaluate(async () => {
+    const shots = await window.DesktopBridge.screenShots();
+    for (const s of shots) {
+      const i = new Image(); await new Promise(r => { i.onload = r; i.src = s; });
+      const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (r) return { n: shots.length, text: r.data };
+    }
+    return { n: shots.length, text: '' };
+  });
+  const shown = await app.evaluate(({ BrowserWindow }) => { global.__qrWin.destroy(); return BrowserWindow.getAllWindows().every(w => w.isVisible()); });
+  assert(found.n >= 1 && found.text === 'otpauth://totp/Почта:me?secret=JBSWY3DPEHPK3PXP', 'снимок экрана: QR-код 2FA найден (экранов: ' + found.n + ')');
+  assert(shown, 'после снимка окно Warden снова на месте');
 
   // 1. мост запросов: облако без CORS (как Яндекс Диск) отвечает, UTF-8 и заголовки целы
   // (для справки: Electron и сам не применяет CORS к страницам file:// — мост нужен, чтобы не зависеть от этой особенности

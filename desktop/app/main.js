@@ -1,6 +1,6 @@
 // Warden для Windows: окно Electron вокруг safe.html и «оболочка» DesktopBridge (как AndroidBridge на телефоне):
 // запросы в облако без ограничений браузера, буфер обмена с автоочисткой, ссылки во внешнем браузере.
-const { app, BrowserWindow, Menu, shell, ipcMain, clipboard, net, screen, session } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, clipboard, net, screen, session, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -168,12 +168,32 @@ ipcMain.on('warden:open', (e, url) => {
   if (/^https?:\/\//i.test(url)) shell.openExternal(url);
 });
 
+// снимок экрана для поиска QR-кода 2FA: окно на миг прячется, чтобы не закрывать код; снимки не сохраняются и никуда не уходят
+ipcMain.handle('warden:screens', async e => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const ds = screen.getAllDisplays();
+  const width = Math.max(...ds.map(d => Math.round(d.size.width * d.scaleFactor)));
+  const height = Math.max(...ds.map(d => Math.round(d.size.height * d.scaleFactor)));
+  const hide = !!win && win.isVisible();
+  if (hide) { win.hide(); await new Promise(r => setTimeout(r, 450)); }
+  try {
+    const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+    return src.map(s => s.thumbnail).filter(t => !t.isEmpty()).map(t => t.toDataURL());
+  } catch (err) {
+    return [];
+  } finally {
+    if (hide) { win.show(); win.focus(); }
+  }
+});
+
 // ---------- запуск ----------
 function start() {
   Menu.setApplicationMenu(null);
   const ses = session.defaultSession;
   // разрешаем только то, что нужно приложению
-  ses.setPermissionRequestHandler((wc, perm, cb) => cb(['clipboard-sanitized-write', 'clipboard-read', 'fullscreen'].includes(perm)));
+  // камера — только видео, для сканера QR-кодов 2FA
+  ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['clipboard-sanitized-write', 'clipboard-read', 'fullscreen'].includes(perm)
+    || (perm === 'media' && !!d && Array.isArray(d.mediaTypes) && d.mediaTypes.length > 0 && d.mediaTypes.every(t => t === 'video'))));
   // сохранение копий и вложений — через обычное окно «Сохранить как»
   ses.on('will-download', (e, item) => {
     item.setSaveDialogOptions({ title: 'Сохранить файл', buttonLabel: 'Сохранить', defaultPath: path.join(app.getPath('downloads'), item.getFilename()) });

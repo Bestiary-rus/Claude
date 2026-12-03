@@ -226,5 +226,6 @@ screens.about = view => {
     el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('privacy') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Политика конфиденциальности')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›'))));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:12px;text-align:center;margin-bottom:4px' }, 'Открытые библиотеки внутри: QR Code Generator (Kazuhiko Arase, MIT), JsBarcode (Johan Lindell, MIT), jsQR (Cosmo Wolfe, Apache 2.0).'));
   view.appendChild(el('p', { class: 'muted', style: 'font-size:13px;text-align:center' }, '© ' + new Date().getFullYear() + ' ', wandeminTap(), ' · автор wandemin', el('br'), '' + APP_NAME + ' ' + APP_VERSION + (onDesktop ? ' · приложение для Windows' : bridge ? ' · приложение для Android' : ' · версия для браузера')));
 };

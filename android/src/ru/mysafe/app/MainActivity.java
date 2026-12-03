@@ -26,6 +26,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.autofill.AutofillManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -48,6 +49,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final int REQ_OPEN = 1;
     private static final int REQ_SAVE = 2;
+    private static final int REQ_CAMERA = 8;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -57,6 +59,8 @@ public class MainActivity extends Activity {
     private final ExecutorService net = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable clipClear;
+    /** Странице нужна камера (сканер QR-кодов 2FA) — ждём ответа на системный запрос разрешения. */
+    private PermissionRequest camRequest;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -66,6 +70,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -81,6 +86,28 @@ public class MainActivity extends Activity {
                     toast("Не удалось открыть выбор файла");
                 }
                 return true;
+            }
+
+            /** Камера — только для сканера QR-кодов, только видео и только после разрешения в системе. */
+            @Override
+            public void onPermissionRequest(final PermissionRequest r) {
+                ui.post(new Runnable() { @Override public void run() {
+                    boolean video = false;
+                    for (String res : r.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) video = true;
+                    if (!video) { r.deny(); return; }
+                    if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                        return;
+                    }
+                    if (camRequest != null) camRequest.deny();
+                    camRequest = r;
+                    requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAMERA);
+                } });
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest r) {
+                if (camRequest == r) camRequest = null;
             }
         });
         NotifReceiver.ensureChannel(this);
@@ -99,7 +126,7 @@ public class MainActivity extends Activity {
         if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         cameraUri = null;
         if (!image || Build.VERSION.SDK_INT < 29) return pick;
-        Intent chooser = Intent.createChooser(pick, "Добавить чек");
+        Intent chooser = Intent.createChooser(pick, "Выберите снимок");
         try {
             ContentValues v = new ContentValues();
             v.put(MediaStore.Images.Media.DISPLAY_NAME, "check-" + System.currentTimeMillis() + ".jpg");
@@ -528,6 +555,16 @@ public class MainActivity extends Activity {
                 if (!"true".equals(handled)) finish();
             }
         });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req != REQ_CAMERA || camRequest == null) return;
+        PermissionRequest r = camRequest;
+        camRequest = null;
+        if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        else r.deny();
     }
 
     @Override

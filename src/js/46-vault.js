@@ -418,6 +418,7 @@ function vaultMenu() {
     body.appendChild(el('div', null,
       item('📨', 'Принять запись', 'Открыть запись, которой с вами поделились', () => { close(); receiveRecord(); }),
       item('⚡', 'Автозаполнение', autofillLabel(), () => { close(); openAutofill(); }),
+      item('📷', 'Сканировать QR-код 2FA', 'С сайта или «Перенос аккаунтов» из Google Authenticator', () => { close(); scanOtpAnywhere(); }),
       item('📥', 'Импорт', 'Файл из Bitwarden, Chrome, Firefox, LastPass, KeePass (JSON или CSV)', () => file.click()),
       item('📤', 'Экспорт', 'Файл в формате Bitwarden — без шифрования', () => { close(); exportLogins(); }),
       item('🗑️', 'Корзина', state.pwTrash.length ? 'Записей: ' + state.pwTrash.length : 'Удалённые записи за 30 дней', () => { close(); go('pwtrash'); }),
@@ -494,6 +495,7 @@ function loginMenu(x) {
       item('✎', 'Изменить', null, () => openLoginForm(x)),
       item('🤝', 'Поделиться', 'Зашифровать запись одноразовым кодом', () => shareRecord(x)),
       x.type === 'wifi' ? item('▦', 'QR-код для подключения', null, () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети')) : null,
+      x.type === 'login' && !x.totp ? item('📷', 'Добавить 2FA по QR-коду', 'Отсканировать код, который показывает сайт', () => scanOtpAnywhere(x)) : null,
       item(x.fav ? '★' : '☆', x.fav ? 'Убрать из избранного' : 'В избранное', null, () => { x.fav = !x.fav; touch(x); commit(); }),
       item('🗑️', 'Удалить', 'Запись 30 дней пролежит в корзине', () => {
         if (!confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) return;
@@ -653,10 +655,22 @@ function openLoginForm(x, preset) {
     f.fields.forEach(addField);
     if (!x && !f.fields.length) { if (f.type === 'doc' && !f.kind) f.kind = 'Паспорт РФ'; useTemplate(); }
     const kind = selectOf(Object.keys(DOC_KINDS).concat(f.kind && !DOC_KINDS[f.kind] ? [f.kind] : []).map(k => [k, k]), f.kind || 'Паспорт РФ', v => { f.kind = v; useTemplate(); });
-    const kindF = field('Какой документ', kind), userF = field('Логин', user), urlsF = field('Сайт', urls), totpF = field('Ключ 2FA (одноразовые коды)', totp), noteF = field('Заметка', note);
+    const kindF = field('Какой документ', kind), userF = field('Логин', user), urlsF = field('Сайт', urls), totpF = el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Ключ 2FA (одноразовые коды)'), el('div', { class: 'row' }, el('div', { class: 'grow' }, totp),
+      el('button', { type: 'button', 'aria-label': 'Сканировать QR-код 2FA', title: 'Сканировать QR-код', onclick: () => scanForForm() }, '📷'))), noteF = field('Заметка', note);
     const passF = el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Пароль'), el('div', { class: 'row' }, el('div', { class: 'grow' }, pass),
       el('button', { type: 'button', 'aria-label': 'Показать пароль', onclick: () => { pass.type = pass.type === 'password' ? 'text' : 'password'; } }, '👁'),
       el('button', { type: 'button', 'aria-label': 'Сгенерировать пароль', title: 'Сгенерировать', onclick: () => openGenerator(v => { pass.value = v; pass.type = 'text'; m.update(); }) }, '🎲')), m);
+    // QR-код из формы: ключ в поле, название и логин — если ещё пустые; перенос из Google Authenticator — сразу все ключи
+    const scanForForm = () => scanQr('QR-код 2FA', 'Сайт показывает QR-код, когда включаешь двухфакторную защиту — наведите на него камеру.', text => {
+      const r = otpFromText(text);
+      if (r.error) { alert(r.error); return; }
+      if (r.list.length > 1 || /^otpauth-migration:/i.test(text)) { importOtpList(r); return; }
+      const o = r.list[0];
+      totp.value = o.value;
+      if (!name.value.trim() && o.issuer) name.value = o.issuer;
+      if (!user.value.trim() && o.account && o.issuer) user.value = o.account;
+      toast('Ключ 2FA добавлен — проверьте и сохраните');
+    });
     const NAME_PH = { login: 'Например: Госуслуги, почта, Сбер', note: 'Например: коды восстановления', doc: 'Например: мой паспорт, права Маши', wifi: 'Например: дом, дача, офис', key: 'Например: Windows 11, антивирус' };
     const applyType = () => {
       const t = f.type;

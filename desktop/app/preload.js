@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld('DesktopBridge', {
   /** Копирует текст; seconds > 0 — через столько секунд буфер очистится (если там всё ещё этот текст). */
   copy: (text, seconds) => ipcRenderer.send('warden:copy', { text: String(text), seconds: Number(seconds) || 0 }),
   openUrl: url => ipcRenderer.send('warden:open', String(url)),
+  /** Снимки всех экранов (data:image/png) — чтобы найти на них QR-код 2FA. */
+  screenShots: () => ipcRenderer.invoke('warden:screens'),
 });
