@@ -98,6 +98,16 @@ textarea{min-height:70px;resize:vertical}
 .st-new{background:var(--gold-l);color:#9a6400}
 .st-sent{background:var(--green-l);color:var(--green)}
 .st-rejected{background:var(--danger-l);color:var(--danger)}
+.st-work{background:var(--primary-l);color:var(--primary-d)}
+.get{font-size:17px;color:var(--text);white-space:nowrap}
+.nowrap-t{white-space:nowrap}
+.send-box{text-align:right;min-width:96px}
+.send-box small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.send-box b{display:block;font-size:20px;line-height:1.15;white-space:nowrap}
+.send-box .muted{font-size:12px}
+.worker{background:var(--primary-l);border-radius:10px;padding:8px 12px;font-size:14px;margin:8px 0}
+.worker.other{background:#fff4e5;color:#8a5a00}
+.done-by{font-size:13px;color:var(--muted)}
 .list>.card{margin-bottom:10px}
 .toast-box{pointer-events:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
 .toast{background:#1b2230;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:up .25s}
@@ -307,7 +317,7 @@ function defaultDB(){
   return {
     orders: [], timeShift: 0, vkGroupId: VK_GROUP_ID,
     bonus: [50, 75, 100, 125, 150, 200, 300],
-    users: [{ id: 'admin', login: 'admin', nick: 'Администратор', email: '', emailOk: false, pass: hash('admin'), role: 'admin',
+    users: [{ id: 'admin', login: 'admin', nick: 'Администратор', email: '', emailOk: false, pass: hash('admin'), role: 'owner',
               worms: 0, totalDug: 0, created: t, owned: [{ id: 'a1', typeId: 's1', last: t - HOUR }], inv: {}, bonus: {} }],
     producers: [
       { id:'s1', name:'Деревянная лопата', skin:'wood',    products:[], yield:100,  hours:1, price:0,    free:true },
@@ -333,6 +343,7 @@ function defaultDB(){
 }
 const BONUS_ITEM = () => ({ id:'bonus_mayskiy', cat:'gn', name:'Личинка майского жука (бонус)', qty:'15 шт', emoji:'🎁', img:GN_IMG.mayskiy, price:5000, forSale:false, active:true });
 function migrate(d){ // дополняет старые данные новыми полями
+  if (!d.users.some(u => u.role === 'owner')) { const a = d.users.find(u => u.id === 'admin') || d.users.find(u => u.role === 'admin'); if (a) a.role = 'owner'; }
   if (!d.items.some(i => i.id === 'bonus_mayskiy')) d.items.push(BONUS_ITEM());
   if (!d.bonusGift) d.bonusGift = { every: 5, itemId: 'bonus_mayskiy', count: 1 };
   if (d.liveManual === undefined) d.liveManual = false;
@@ -367,7 +378,11 @@ const every = h => h === 1 ? 'каждый час' : `каждые ${h} ${plural
 let session = localStorage.getItem(SES_KEY);
 let tab = null, adminMode = false;
 const me = () => db.users.find(u => u.id === session);
-const isAdmin = () => me()?.role === 'admin';
+const isStaff = u => !!u && (u.role === 'admin' || u.role === 'owner');
+const isAdmin = () => isStaff(me());
+const isOwner = () => me()?.role === 'owner';
+const staffName = u => u ? `${u.nick} (${u.login})` : 'удалённый админ';
+const ROLE_LABEL = { owner: '👑 Главный админ', admin: '🛡 Админ', user: 'Игрок' };
 function setSession(s){ session = s; s ? localStorage.setItem(SES_KEY, s) : localStorage.removeItem(SES_KEY); tab = null; adminMode = false; render(); }
 
 /* ================== UI-ХЕЛПЕРЫ ================== */
@@ -404,7 +419,18 @@ const prodIcon = t => `<div class="ico">${producerSvg(t.skin)}</div>`;
 const newOrders = () => db.orders.filter(o => o.status === 'new').length;
 const invCount = u => Object.values(u.inv || {}).reduce((a, n) => a + n, 0);
 function orderLines(o){ return o.lines || [{ itemId: o.itemId, name: o.itemName, img: o.img, emoji: o.emoji, cat: o.cat, qty: '', count: 1 }]; }
-const orderTitle = o => orderLines(o).map(l => `${l.name} × ${l.count}`).join(', ');
+// «10 шт» × 56 наборов → «560 шт»
+function qtyInfo(q){ const m = String(q || '').trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/); return m ? { n: +m[1].replace(',', '.'), unit: m[2] || 'шт' } : null; }
+function unitWord(unit, n){
+  const u = unit.toLowerCase();
+  if (u.startsWith('порци')) return plural(n, 'порция', 'порции', 'порций');
+  if (u.startsWith('пач')) return plural(n, 'пачка', 'пачки', 'пачек');
+  if (u.startsWith('бут')) return plural(n, 'бутылка', 'бутылки', 'бутылок');
+  return unit;
+}
+const totalText = (qty, count) => { const q = qtyInfo(qty); return q ? `${fmt(q.n * count)} ${unitWord(q.unit, q.n * count)}` : `${fmt(count)} шт.`; };
+const packText = (qty, count) => qty ? `${count} ${plural(count, 'набор', 'набора', 'наборов')} по ${qty}` : `${count} шт.`;
+const orderTitle = o => orderLines(o).map(l => `${l.name} — ${totalText(l.qty, l.count)}`).join(', ');
 
 /* ================== РЕНДЕР ================== */
 function render(){
@@ -416,7 +442,7 @@ function render(){
   renderHeader();
   const app = document.getElementById('app');
   if (!session) { app.innerHTML = viewAuth(); initVkFeed(); return; }
-  if (adminMode) { tab = ADMIN_TABS.includes(tab) ? tab : 'orders'; app.innerHTML = adminTabs() + adminView(); }
+  if (adminMode) { tab = allowedTabs().includes(tab) ? tab : 'orders'; app.innerHTML = adminTabs() + adminView(); }
   else { tab = USER_TABS.includes(tab) ? tab : 'farm'; app.innerHTML = userTabs() + userView(); if (tab === 'farm') initVkFeed(); }
   tick();
 }
@@ -498,7 +524,7 @@ function viewAuth(){
 
 /* ---------- Лента постов ВК (официальный виджет сообщества) ---------- */
 function statsCard(){
-  const players = db.users.filter(u => u.role !== 'admin'), today = dayKey(now());
+  const players = db.users.filter(u => !isStaff(u)), today = dayKey(now());
   const active = players.filter(u => dayKey(u.lastSeen || 0) === today).length;
   const paid = db.orders.filter(o => o.status === 'sent').reduce((a, o) => a + orderLines(o).reduce((s, l) => s + l.count, 0), 0);
   return `<div class="card stats-card"><h3 style="margin-bottom:10px">📊 Статистика</h3>
@@ -736,20 +762,21 @@ function viewShop(){
     <button class="btn ghost" onclick="go('donate')">💎 Смотреть в донат-магазине</button></div>`;
 }
 function buyItem(id){
-  const u = me(), i = itemById(id), max = Math.floor(u.worms / i.price);
+  const u = me(), i = itemById(id), max = Math.floor(u.worms / i.price); window._bq = i.qty;
   modal(`<div class="row nowrap">${itemIcon(i)}<div><h2 style="margin:0">${esc(i.name)}</h2>${i.qty ? `<span class="qty">${esc(i.qty)}</span>` : ''}</div></div>
     <p>Цена: ${W(i.price)} за штуку · у вас ${W(u.worms)}</p>
     <form onsubmit="confirmBuyItem(event,'${id}')">
       <label class="field"><span>Количество (можно до ${max})</span>
         <div class="stepper"><button type="button" onclick="step(-1,${max})">−</button><input id="buyN" name="n" type="number" min="1" max="${max}" value="1" oninput="buyTotal(${i.price})"><button type="button" onclick="step(1,${max})">+</button></div></label>
-      <p>Итого: <b id="buyT">${W(i.price)}</b></p>
+      <p>Итого: <b id="buyT">${W(i.price)}</b><br>Получите в игре: <b id="buyQ">${esc(totalText(i.qty, 1))}</b></p>
       <p class="muted">Предмет попадёт в инвентарь. Вывести в игру можно в любой момент из профиля.</p>
       <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Отмена</button><div class="spacer"></div>
       <button class="btn gold">Купить в инвентарь</button></div>
     </form>`);
 }
 function step(d, max){ const el = document.getElementById('buyN'); el.value = Math.min(max, Math.max(1, (+el.value || 1) + d)); el.dispatchEvent(new Event('input')); }
-function buyTotal(price){ const n = Math.max(1, +document.getElementById('buyN').value || 1); document.getElementById('buyT').innerHTML = W(n * price); }
+function buyTotal(price){ const n = Math.max(1, +document.getElementById('buyN').value || 1); document.getElementById('buyT').innerHTML = W(n * price);
+  const q = document.getElementById('buyQ'); if (q) q.textContent = totalText(window._bq || '', n); }
 function confirmBuyItem(e, id){
   e.preventDefault(); db = load();
   const u = me(), i = itemById(id), n = Math.floor(+new FormData(e.target).get('n'));
@@ -794,13 +821,13 @@ function confirmProducer(id){
 }
 
 /* ---------- Профиль: инвентарь, вывод, история ---------- */
-const ST = { new:['🕓 В обработке','st-new'], sent:['✅ Отправлено','st-sent'], rejected:['❌ Отклонено','st-rejected'] };
+const ST = { new:['🕓 Ожидает','st-new'], taken:['🛠 В работе','st-work'], sent:['✅ Отправлено','st-sent'], rejected:['❌ Отклонено','st-rejected'] };
 function viewProfile(){
   const u = me(), orders = db.orders.filter(o => o.userId === u.id);
   const inv = Object.entries(u.inv || {}).filter(([, n]) => n > 0).map(([id, n]) => ({ it: itemById(id) || { id, name: 'Удалённый товар', emoji: '❔' }, n }));
   return `<h1>Профиль</h1>
   ${isAdmin() ? `<div class="card admin-card"><div class="row"><div class="bonus-ico" style="background:var(--primary-l)">👑</div>
-     <div><h3>Панель администратора</h3><div class="muted">${newOrders() ? `Новых заявок: <b style="color:var(--danger)">${newOrders()}</b>` : 'Новых заявок нет'}</div></div>
+     <div><h3>Панель администратора</h3><div class="muted">${ROLE_LABEL[u.role]} · ${newOrders() ? `ожидают: <b style="color:var(--danger)">${newOrders()}</b>` : 'новых заявок нет'}${(() => { const m = db.orders.filter(o => o.status === 'taken' && o.takenBy === u.id).length; return m ? ` · у вас в работе: <b>${m}</b>` : ''; })()}</div></div>
      <div class="spacer"></div><button class="btn" onclick="openAdmin()">Открыть</button></div></div>` : ''}
   <div class="stats">
     <div class="stat"><span class="muted">Баланс</span><b>${W(u.worms)}</b></div>
@@ -811,7 +838,7 @@ function viewProfile(){
   <h2>🎒 Инвентарь</h2>
   ${inv.length ? `<div class="card hist"><form onsubmit="withdrawStart(event)">
     ${inv.map(({ it, n }) => `<div class="hrow">${thumb(it)}
-      <div class="hmain"><b>${esc(it.name)}</b><div class="muted">${it.qty ? esc(it.qty) + ' · ' : ''}есть ${n} шт.</div></div>
+      <div class="hmain"><b>${esc(it.name)}</b><div class="muted">есть: <b style="color:var(--text)">${esc(totalText(it.qty, n))}</b>${it.qty ? ` <span class="nowrap-t">(${esc(packText(it.qty, n))})</span>` : ''}</div></div>
       <div class="stepper sm"><button type="button" onclick="invStep('${it.id}',-1,${n})">−</button><input name="w_${esc(it.id)}" id="w_${esc(it.id)}" type="number" min="0" max="${n}" value="${n}"><button type="button" onclick="invStep('${it.id}',1,${n})">+</button></div>
     </div>`).join('')}
     <div class="row" style="padding:12px 0"><span class="muted">Выбери, сколько вывести, и отправь одной заявкой.</span><div class="spacer"></div>
@@ -861,8 +888,8 @@ function withdrawStart(e){
   if (!lines.length) return toast('Выберите хотя бы один предмет', true);
   window._wd = lines;
   modal(`<h2>Вывод в игру</h2>
-    <div class="hist" style="padding:0">${lines.map(l => `<div class="hrow">${thumb(l)}<div class="hmain"><b>${esc(l.name)} × ${l.count}</b>
-      <div class="muted">${esc(l.qty)}</div></div></div>`).join('')}</div>
+    <div class="hist" style="padding:0">${lines.map(l => `<div class="hrow">${thumb(l)}<div class="hmain"><b>${esc(l.name)}</b>
+      <div class="muted">${esc(packText(l.qty, l.count))}</div></div><div class="hright"><span class="muted">получите</span><b class="get">${esc(totalText(l.qty, l.count))}</b></div></div>`).join('')}</div>
     <form onsubmit="withdrawConfirm(event)" style="margin-top:12px">
       <label class="field"><span>Ник в игре, куда отправить</span><input name="nick" value="${esc(u.nick)}" required maxlength="32"></label>
       <label class="field"><span>Комментарий (необязательно)</span><textarea name="comment" maxlength="300"></textarea></label>
@@ -895,43 +922,55 @@ function savePass(e){
 
 /* ================== АДМИН-ПАНЕЛЬ (открывается из профиля) ================== */
 const ADMIN_TABS = ['orders','items','producers','users','settings'];
+const allowedTabs = () => isOwner() ? ADMIN_TABS : ['orders'];
 let orderFilter = 'new';
 function openAdmin(){ adminMode = true; tab = 'orders'; render(); window.scrollTo({top:0}); }
 function adminTabs(){
-  return `<div class="admin-bar">👑 Панель администратора</div>` +
-    tabsHtml([['orders','📋 Заявки',newOrders()||''],['items','🎣 Товары'],['producers','⛏️ Лопаты и хозяйство'],['users','👥 Игроки'],['settings','⚙️ Настройки']]);
+  const all = [['orders','📋 Заявки',newOrders()||''],['items','🎣 Товары'],['producers','⛏️ Лопаты и хозяйство'],['users','👥 Игроки и админы'],['settings','⚙️ Настройки']];
+  return `<div class="admin-bar">${ROLE_LABEL[me().role]} · ${esc(me().nick)}${isOwner() ? '' : ' <span style="font-weight:500">— доступна обработка заявок</span>'}</div>` +
+    tabsHtml(all.filter(([id]) => allowedTabs().includes(id)));
 }
 function adminView(){ return ({orders:admOrders, items:admItems, producers:admProducers, users:admUsers, settings:admSettings}[tab] || admOrders)(); }
 
 function admOrders(){
-  const all = db.orders, list = orderFilter === 'all' ? all : all.filter(o => o.status === orderFilter);
-  const players = db.users.filter(u => u.role !== 'admin');
+  const all = db.orders, my = me().id;
+  const list = orderFilter === 'all' ? all : orderFilter === 'mine' ? all.filter(o => o.status === 'taken' && o.takenBy === my) : all.filter(o => o.status === orderFilter);
+  const cnt = st => all.filter(o => o.status === st).length, mine = all.filter(o => o.status === 'taken' && o.takenBy === my).length;
   return `
   <h1>Заявки на вывод</h1>
   <div class="stats">
-    <div class="stat"><span class="muted">Новые</span><b style="color:#b26b00">${all.filter(o=>o.status==='new').length}</b></div>
-    <div class="stat"><span class="muted">Отправлено</span><b style="color:var(--green)">${all.filter(o=>o.status==='sent').length}</b></div>
-    <div class="stat"><span class="muted">Игроков</span><b>${players.length}</b></div>
-    <div class="stat"><span class="muted">Червей у игроков</span><b>${fmt(players.reduce((a,u)=>a+u.worms,0))}</b></div>
+    <div class="stat"><span class="muted">Ожидают</span><b style="color:#b26b00">${cnt('new')}</b></div>
+    <div class="stat"><span class="muted">В работе</span><b style="color:var(--primary-d)">${cnt('taken')}</b></div>
+    <div class="stat"><span class="muted">Мои в работе</span><b>${mine}</b></div>
+    <div class="stat"><span class="muted">Отправлено</span><b style="color:var(--green)">${cnt('sent')}</b></div>
   </div>
   ${notifyBlock()}
-  <div class="seg">${[['new','Новые'],['sent','Отправленные'],['rejected','Отклонённые'],['all','Все']].map(([k,l]) =>
+  <div class="seg">${[['new','Ожидают'],['mine','Мои'],['taken','Все в работе'],['sent','Отправленные'],['rejected','Отклонённые'],['all','Все']].map(([k,l]) =>
     `<button class="tab ${orderFilter===k?'active':''}" onclick="orderFilter='${k}';render()">${l}</button>`).join('')}</div>
-  ${list.length ? `<div class="list">${list.map(o => `
-    <div class="card">
-      <div class="row"><div><b>Ник в игре: <span style="font-size:17px">${esc(o.nick)}</span></b>
-        <button class="btn ghost sm" data-t="${esc(o.nick)}" onclick="copyText(this.dataset.t)">📋 Копировать</button>
-        <div class="muted">${fmtDate(o.created)} · аккаунт: ${esc(o.login)}</div></div>
-        <div class="spacer"></div><span class="status ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
-      <div class="hist" style="padding:0;margin:8px 0">${orderLines(o).map(l => `<div class="hrow">${thumb(l)}
-        <div class="hmain"><b>${esc(l.name)}</b><div class="muted">${esc(l.qty || '')}</div></div><div class="hright"><b style="font-size:16px">× ${l.count}</b></div></div>`).join('')}</div>
-      ${o.comment ? `<p class="muted">💬 ${esc(o.comment)}</p>` : ''}
-      ${o.status === 'new' ? `<div class="row">
-        <button class="btn green" onclick="setOrder('${o.id}','sent')">✅ Отправил в игре</button>
-        <button class="btn red" onclick="rejectOrder('${o.id}')">Отклонить</button></div>` :
-        `<div class="row"><span class="muted">${o.adminNote ? 'Комментарий: ' + esc(o.adminNote) : ''}</span><div class="spacer"></div>
-         <button class="btn ghost sm" onclick="setOrder('${o.id}','new')">Вернуть в «новые»</button></div>`}
-    </div>`).join('')}</div>` : `<div class="empty">Здесь пусто</div>`}`;
+  <p class="muted" style="margin-top:0">Порядок: «Взять в работу» → отправить в игре → «Отправил». Заявку, взятую другим админом, обработать нельзя — так никто не отправит дважды.</p>
+  ${list.length ? `<div class="list">${list.map(orderCardAdmin).join('')}</div>` : `<div class="empty">Здесь пусто</div>`}`;
+}
+function orderCardAdmin(o){
+  const my = me().id, worker = db.users.find(u => u.id === o.takenBy), doer = db.users.find(u => u.id === o.doneBy);
+  const canAct = o.status === 'taken' && (o.takenBy === my || isOwner());
+  return `<div class="card">
+    <div class="row"><div><b>Ник в игре: <span style="font-size:17px">${esc(o.nick)}</span></b>
+      <button class="btn ghost sm" data-t="${esc(o.nick)}" onclick="copyText(this.dataset.t)">📋 Копировать</button>
+      <div class="muted">${fmtDate(o.created)} · аккаунт: ${esc(o.login)}</div></div>
+      <div class="spacer"></div><span class="status ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
+    <div class="hist" style="padding:0;margin:8px 0">${orderLines(o).map(l => `<div class="hrow">${thumb(l)}
+      <div class="hmain"><b>${esc(l.name)}</b><div class="muted">${esc(packText(l.qty, l.count))}</div></div>
+      <div class="send-box"><small>отправить</small><b>${esc(totalText(l.qty, l.count))}</b></div></div>`).join('')}</div>
+    ${o.comment ? `<p class="muted">💬 ${esc(o.comment)}</p>` : ''}
+    ${o.status === 'taken' ? `<div class="worker ${o.takenBy === my ? '' : 'other'}">🛠 ${o.takenBy === my ? 'Вы взяли в работу' : `В работе у <b>${esc(staffName(worker))}</b>`} · ${fmtDate(o.takenAt)}</div>` : ''}
+    ${o.status === 'new' ? `<button class="btn full" onclick="takeOrder('${o.id}')">🛠 Взять в работу</button>` : ''}
+    ${canAct ? `<div class="row">
+        <button class="btn green" onclick="finishOrder('${o.id}')">✅ Отправил в игре</button>
+        <button class="btn red" onclick="rejectOrder('${o.id}')">Отклонить</button><div class="spacer"></div>
+        <button class="btn ghost sm" onclick="releaseOrder('${o.id}')">${o.takenBy === my ? 'Отказаться' : 'Снять с админа'}</button></div>` : ''}
+    ${o.status === 'sent' || o.status === 'rejected' ? `<div class="row"><span class="done-by">${o.status === 'sent' ? 'Отправил' : 'Отклонил'}: <b>${esc(staffName(doer))}</b> · ${fmtDate(o.doneAt || o.created)}${o.adminNote ? '<br>Комментарий: ' + esc(o.adminNote) : ''}</span>
+       <div class="spacer"></div>${isOwner() ? `<button class="btn ghost sm" onclick="reopenOrder('${o.id}')">Вернуть в «ожидают»</button>` : ''}</div>` : ''}
+  </div>`;
 }
 function copyText(t){ navigator.clipboard?.writeText(t).then(() => toast('Ник скопирован')).catch(() => toast(t)); }
 function moveInv(o, sign){ // sign +1 — вернуть предметы игроку, -1 — снова забрать
@@ -939,10 +978,31 @@ function moveInv(o, sign){ // sign +1 — вернуть предметы игр
   if (!o.lines) { u.worms = Math.max(0, u.worms + sign * (o.price || 0)); return; }
   o.lines.forEach(l => { u.inv[l.itemId] = Math.max(0, (u.inv[l.itemId] || 0) + sign * l.count); if (!u.inv[l.itemId]) delete u.inv[l.itemId]; });
 }
-function setOrder(id, status){
-  const o = db.orders.find(x => x.id === id); if (!o) return;
-  if (o.status === 'rejected' && status !== 'rejected') moveInv(o, -1);
-  o.status = status; save(); toast(status === 'sent' ? 'Отмечено как отправленное' : 'Статус обновлён'); render();
+function freshOrder(id){ db = load(); return db.orders.find(x => x.id === id); } // всегда свежие данные — вдруг другой админ уже взял
+function canAct(o){
+  if (!o || o.status !== 'taken') { toast('Статус заявки изменился — обновляю', true); render(); return false; }
+  if (o.takenBy !== me().id && !isOwner()) { toast('Эту заявку обрабатывает другой админ', true); render(); return false; }
+  return true;
+}
+function takeOrder(id){
+  const o = freshOrder(id); if (!o) return;
+  if (o.status !== 'new') { const w = db.users.find(u => u.id === o.takenBy); toast(o.status === 'taken' ? `Уже в работе у ${staffName(w)}` : 'Заявка уже обработана', true); return render(); }
+  Object.assign(o, { status: 'taken', takenBy: me().id, takenAt: now() }); save();
+  orderFilter = 'mine'; toast('Заявка ваша — отправьте предметы в игре'); render();
+}
+function releaseOrder(id){
+  const o = freshOrder(id); if (!canAct(o)) return;
+  Object.assign(o, { status: 'new', takenBy: null, takenAt: null }); save(); toast('Заявка возвращена в «ожидают»'); render();
+}
+function finishOrder(id){
+  const o = freshOrder(id); if (!canAct(o)) return;
+  if (!confirm(`Точно отправили в игре на ник «${o.nick}»?\n\n` + orderLines(o).map(l => `• ${l.name} — ${totalText(l.qty, l.count)}`).join('\n'))) return;
+  Object.assign(o, { status: 'sent', doneBy: me().id, doneAt: now() }); save(); toast('Отмечено как отправленное ✅'); render();
+}
+function reopenOrder(id){
+  const o = freshOrder(id); if (!o || !isOwner()) return;
+  if (o.status === 'rejected') moveInv(o, -1);
+  Object.assign(o, { status: 'new', takenBy: null, takenAt: null, doneBy: null, doneAt: null }); save(); toast('Заявка снова ожидает'); render();
 }
 function rejectOrder(id){
   modal(`<h2>Отклонить заявку</h2><p class="muted">Предметы вернутся игроку в инвентарь.</p>
@@ -952,9 +1012,10 @@ function rejectOrder(id){
       <button class="btn red">Отклонить</button></div></form>`);
 }
 function doReject(e, id){
-  e.preventDefault(); const o = db.orders.find(x => x.id === id); if (!o || o.status === 'rejected') return closeModal();
-  moveInv(o, +1); o.status = 'rejected'; o.adminNote = new FormData(e.target).get('note').trim();
-  save(); closeModal(); toast('Заявка отклонена, предметы возвращены'); render();
+  e.preventDefault(); const note = new FormData(e.target).get('note').trim(); closeModal();
+  const o = freshOrder(id); if (!canAct(o)) return;
+  moveInv(o, +1); Object.assign(o, { status: 'rejected', adminNote: note, doneBy: me().id, doneAt: now() });
+  save(); toast('Заявка отклонена, предметы возвращены'); render();
 }
 
 function admItems(){
@@ -1059,11 +1120,16 @@ function saveProducer(e, id){
 function addProducer(){ db.producers.push({ id: uid(), name: 'Новая лопата', skin: 'iron', products: [], yield: 300, hours: 1, price: 990 }); save(); render(); }
 
 function admUsers(){
-  return `<h1>Игроки</h1><p class="sub">Всего: ${db.users.length}</p>
+  const staff = db.users.filter(isStaff);
+  return `<h1>Игроки и админы</h1>
+  <div class="card" style="margin-bottom:12px"><h3>🛡 Команда админов</h3>
+    <p class="muted" style="margin:4px 0 10px">Главный админ управляет всем. Младшие админы только обрабатывают заявки. Назначить: «Изменить» у игрока → Роль → Админ.</p>
+    ${staff.map(u => `<div class="srow"><span>${esc(staffName(u))}</span><b style="font-size:13px">${ROLE_LABEL[u.role]} · отправлено ${db.orders.filter(o => o.status === 'sent' && o.doneBy === u.id).length}</b></div>`).join('')}</div>
+  <p class="sub">Всего аккаунтов: ${db.users.length}</p>
   <div class="card" style="overflow-x:auto;padding:8px 12px"><table class="table">
     <tr><th>Логин / ник</th><th>Хоз-во</th><th>Червей</th><th>🎒</th><th></th></tr>
     ${db.users.map(u => `<tr>
-      <td><b>${esc(u.login)}</b> ${u.role==='admin'?'<span class="pill blue">админ</span>':''}<br><span class="muted">🎮 ${esc(u.nick)}${u.email ? ' · ✉️' : ''}</span></td>
+      <td><b>${esc(u.login)}</b> ${isStaff(u)?`<span class="pill blue">${u.role==='owner'?'главный':'админ'}</span>`:''}<br><span class="muted">🎮 ${esc(u.nick)}${u.email ? ' · ✉️' : ''}</span></td>
       <td>${u.owned.length}</td><td class="worm-n">${fmt(u.worms)}</td><td>${invCount(u)}</td>
       <td style="text-align:right"><button class="btn ghost sm" onclick="editUser('${u.id}')">Изменить</button></td></tr>`).join('')}
   </table></div>`;
@@ -1082,7 +1148,10 @@ function editUser(id){
       <label class="field"><span>Выдать лопату / хозяйство</span><select name="give"><option value="">— не выдавать —</option>
         ${db.producers.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
       <label class="field"><span>Задать новый пароль (если игрок забыл)</span><input name="pass" type="text" minlength="6" placeholder="оставьте пустым, чтобы не менять"></label>
-      <label class="check" style="margin-bottom:12px"><input type="checkbox" name="admin" ${u.role==='admin'?'checked':''} ${self?'disabled':''}> Администратор ${self?'<span class="muted">(это вы)</span>':''}</label>
+      ${u.role === 'owner' ? `<p class="muted">👑 Главный админ — роль изменить нельзя.</p>` : `<label class="field"><span>Роль</span><select name="role">
+        <option value="user" ${u.role!=='admin'?'selected':''}>Игрок</option>
+        <option value="admin" ${u.role==='admin'?'selected':''}>🛡 Админ — может обрабатывать заявки</option></select></label>
+        <p class="muted" style="margin-top:-4px">Админ видит только заявки: берёт их в работу, отправляет и отклоняет. Товары, цены, игроков и настройки меняет только главный админ.</p>`}
       <div class="row">${self ? '' : `<button type="button" class="btn red sm" onclick="delUser('${id}')">Удалить игрока</button>`}<div class="spacer"></div>
         <button class="btn">Сохранить</button></div>
     </form>`);
@@ -1091,7 +1160,7 @@ function saveUser(e, id){
   e.preventDefault(); const f = new FormData(e.target), u = db.users.find(x => x.id === id);
   u.nick = f.get('nick').trim(); u.worms = Math.max(0, +f.get('worms'));
   if (f.get('pass')) u.pass = hash(f.get('pass'));
-  if (id !== session) u.role = f.get('admin') ? 'admin' : 'user';
+  if (u.role !== 'owner' && f.get('role')) u.role = f.get('role') === 'admin' ? 'admin' : 'user';
   const it = f.get('item'), n = Math.max(1, Math.floor(+f.get('itemN') || 1)); if (it) u.inv[it] = (u.inv[it] || 0) + n;
   const g = f.get('give'); if (g) { const t = ptype(g); u.owned.push({ id: uid(), typeId: g, last: now() - t.hours * HOUR }); }
   save(); closeModal(); toast('Игрок обновлён'); render();
@@ -1197,7 +1266,7 @@ function tick(){
 let lastNewCount = newOrders();
 function checkNewOrders(){
   const fresh = load(), cnt = fresh.orders.filter(o => o.status === 'new').length;
-  if (cnt > lastNewCount && fresh.users.find(u => u.id === session)?.role === 'admin') {
+  if (cnt > lastNewCount && isStaff(fresh.users.find(u => u.id === session))) {
     const o = fresh.orders[0]; beep(); toast(`🔔 Новая заявка от ${o.nick}`);
     if ('Notification' in window && Notification.permission === 'granted')
       try { new Notification('Новая заявка на вывод', { body: `${orderTitle(o)} → ${o.nick}` }); } catch(e){}
