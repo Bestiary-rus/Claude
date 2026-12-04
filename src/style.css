@@ -640,3 +640,5 @@ button.lsite:hover{color:var(--accent)}
 :root[data-hol="victory"] .hero::before{content:'';position:absolute;left:0;right:0;top:0;height:11px;pointer-events:none;background:linear-gradient(180deg,#141414 0 20%,#f08a00 20% 40%,#141414 40% 60%,#f08a00 60% 80%,#141414 80%)}
 :root[data-hol="cosmos"] .hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(1.2px 1.2px at 18% 30%,#fff,transparent),radial-gradient(1px 1px at 42% 70%,#fff,transparent),radial-gradient(1.4px 1.4px at 66% 22%,#fff,transparent),radial-gradient(1px 1px at 82% 58%,#fff,transparent),radial-gradient(1.2px 1.2px at 30% 88%,#fff,transparent);opacity:.7}
 :root[data-hol="maslenitsa"] .hero::before{content:'';position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,236,150,.55),rgba(255,214,90,0) 68%)}
+.cloudErr{align-items:flex-start;font-size:13.5px;line-height:1.4}
+.cloudErr li{margin-top:3px}

@@ -256,6 +256,61 @@ const validRemote = r => !!(r && r.app === 'my-safe' && r.salt && r.wrapped && r
 async function decryptRemote(r, key) {
   try { return JSON.parse(utf8d.decode(await aesDec(key, unb64(r.iv), unb64(r.ct)))); } catch (e) { throw new Error('key'); }
 }
+/** Как люди вводят вход в облако: «ivan@yandex.ru» или «ivan», пароль с пробелом при вставке, первая буква заглавная.
+   Перебираем разумные варианты (не больше четырёх) и оставляем тот, что подошёл. */
+const YA_DOMAIN = /@(yandex\.(ru|com|by|kz|ua|uz|com\.tr|com\.am|com\.ge|az|co\.il|ee|lt|lv|md|tj|tm|fr)|ya\.ru|narod\.ru)$/i;
+function loginVariants(cfg) {
+  if (cfg.kind === 'github') return [cfg];
+  const out = [], seen = {}, add = (user, pass) => { const k = user + '\n' + pass; if (user && pass && !seen[k]) { seen[k] = 1; out.push(Object.assign({}, cfg, { user, pass })); } };
+  if (cfg.kind === 'yandex') {
+    const login = String(cfg.user || '').trim().toLowerCase(), base = login.replace(YA_DOMAIN, ''), pass = String(cfg.pass || '').replace(/\s+/g, '');
+    const users = login.indexOf('@') < 0 ? [login, login + '@yandex.ru'] : [base, login];
+    users.forEach(u => add(u, pass));
+    if (pass !== pass.toLowerCase()) users.forEach(u => add(u, pass.toLowerCase())); // пароли приложений Яндекса — строчные буквы
+  } else {
+    add(String(cfg.user || '').trim(), String(cfg.pass || ''));
+    add(String(cfg.user || '').trim(), String(cfg.pass || '').trim());
+  }
+  return out;
+}
+/** Проверка входа при подключении: возвращает подошедшие настройки, облако и то, что в нём лежит. */
+async function cloudLogin(cfg, allowBad) {
+  let last = null;
+  for (const c of loginVariants(cfg).slice(0, 4)) {
+    const cloud = cloudOf(c);
+    try { return { cfg: c, cloud, remote: await readRemote(cloud) }; }
+    catch (e) {
+      if (e.message === 'bad' && allowBad) return { cfg: c, cloud, remote: { bad: true } };
+      if (e.message !== 'auth') throw e;
+      last = e;
+    }
+  }
+  throw last || new Error('auth');
+}
+/** Подробная подсказка, когда облако не пустило: прямо в форме, а не в исчезающем сообщении. */
+function cloudErrorBox(e, kind) {
+  const box = cloudErrorBody(e, kind);
+  if (e && e.status) box.firstChild.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin-top:6px' }, 'Ответ облака: ' + e.status));
+  return box;
+}
+function cloudErrorBody(e, kind) {
+  const m = (e && e.message) || '', li = t => el('li', null, t);
+  if (m === 'auth' && kind === 'yandex') return el('div', { class: 'banner bad cloudErr' }, el('div', null,
+    el('b', null, 'Яндекс не принял логин или пароль приложения'),
+    el('ul', { style: 'margin:6px 0 0;padding-left:18px' },
+      li('Нужен пароль приложения с типом «Файлы (WebDAV)» — не основной пароль и не пароль для почты.'),
+      li('Пароль — 16 латинских букв. Нажмите 👁 и сверьте, что он вставился целиком.'),
+      li('Логин можно писать и с @yandex.ru, и без — приложение проверит оба.'),
+      li('Пароль создан только что? Иногда Яндекс включает его не сразу — попробуйте через 10–15 минут.'),
+      li('Не помогло — удалите пароль «Warden» в Яндекс ID и создайте новый: Яндекс показывает его только один раз.'))));
+  if (m === 'auth' && kind === 'webdav') return el('div', { class: 'banner bad cloudErr' }, el('div', null,
+    el('b', null, 'Облако не приняло логин или пароль'),
+    el('ul', { style: 'margin:6px 0 0;padding-left:18px' },
+      li('Во многих облаках (Nextcloud, Облако Mail.ru) нужен отдельный пароль приложения, а не основной.'),
+      li('Проверьте адрес: у Nextcloud он заканчивается на /remote.php/dav/files/ваш-логин.'))));
+  return el('div', { class: 'banner bad cloudErr' }, el('div', null, el('b', null, syncErrorText(e))));
+}
+
 async function readRemote(cloud) {
   const g = await cloud.get('vault.json');
   if (!g) return null;
@@ -487,7 +542,8 @@ async function mirrorSwap() {
   render(); syncNow(true);
 }
 const cloudWhere = c => CLOUDS[c.kind].name + ' · ' + (c.kind === 'github' ? c.repo + ' / ' + c.dir : (c.kind === 'yandex' ? c.user + ' / ' : hostOf(c.url) + ' / ') + c.dir);
-const sameCloud = (a, b) => !!(a && b) && a.kind === b.kind && cleanDir(a.dir) === cleanDir(b.dir) && (a.kind === 'github' ? a.repo.toLowerCase() === b.repo.toLowerCase() : a.url.replace(/\/+$/, '') === b.url.replace(/\/+$/, '') && a.user === b.user);
+const sameCloud = (a, b) => !!(a && b) && a.kind === b.kind && cleanDir(a.dir) === cleanDir(b.dir) && (a.kind === 'github' ? a.repo.toLowerCase() === b.repo.toLowerCase() : a.url.replace(/\/+$/, '') === b.url.replace(/\/+$/, '') && (a.kind === 'yandex' ? yaUser(a.user) === yaUser(b.user) : a.user === b.user));
+const yaUser = u => String(u || '').trim().toLowerCase().replace(YA_DOMAIN, '');
 
 /* ----- подключение ----- */
 /** Берёт базу из облака вместо локальной: ключ и мастер-пароль тоже становятся облачными. */
@@ -518,22 +574,25 @@ function openCloudForm(mirror) {
   mirror = mirror === true; // кнопка передаёт сюда событие клика
   const f = { kind: mirror && syncCfg && syncCfg.kind === 'yandex' ? 'github' : 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: mirror && syncCfg ? syncCfg.dir : 'MoySeif' + (PID ? '-' + PID : '') };
   openSheet(mirror ? 'Запасное облако' : 'Подключить облако', (body, close) => {
-    const inp = (k, o) => el('input', Object.assign({ value: f[k], autocomplete: 'off', autocapitalize: 'off', spellcheck: false, oninput: e => { f[k] = e.target.value; } }, o));
-    const part = el('div'), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Подключить');
+    const inp = (k, o) => el('input', Object.assign({ value: f[k], autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: false, oninput: e => { f[k] = e.target.value; if (errBox.firstChild) errBox.textContent = ''; } }, o));
+    const secret = (k, o) => { const i = inp(k, Object.assign({ type: 'password' }, o)); return el('div', { class: 'row' }, el('div', { class: 'grow' }, i),
+      el('button', { type: 'button', 'aria-label': 'Показать пароль', title: 'Показать или скрыть', onclick: e => { const on = i.type === 'password'; i.type = on ? 'text' : 'password'; e.currentTarget.classList.toggle('on', on); } }, '👁')); };
+    const part = el('div'), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Подключить'), errBox = el('div');
+    const showErr = e2 => { errBox.textContent = ''; errBox.appendChild(cloudErrorBox(e2, f.kind)); errBox.scrollIntoView({ block: 'nearest' }); };
     const help = (...lines) => el('ol', { class: 'muted', style: 'font-size:13px;padding-left:18px;margin:0 0 12px' }, lines.map(l => el('li', null, l)));
     const draw = () => {
       part.textContent = '';
       if (f.kind === 'yandex') part.appendChild(el('div', null,
         help('Откройте id.yandex.ru → «Безопасность» → «Пароли приложений».', 'Создайте пароль типа «Файлы (WebDAV)».', 'Введите сюда логин Яндекса и этот пароль приложения (не основной пароль от аккаунта).'),
-        field('Логин Яндекса', inp('user', { placeholder: 'ivanov' })), field('Пароль приложения', inp('pass', { type: 'password' })),
+        field('Логин Яндекса', inp('user', { placeholder: 'ivanov или ivanov@yandex.ru', inputMode: 'email' })), field('Пароль приложения', secret('pass', { placeholder: '16 латинских букв' })),
         bridge ? null : el('p', { class: 'warn', style: 'font-size:13px;margin-top:0' }, 'Яндекс Диск подключается из приложения на телефоне. В браузере на компьютере он не ответит — для него выберите GitHub.')));
       else if (f.kind === 'webdav') part.appendChild(el('div', null,
         el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Подойдёт любое облако с WebDAV: Nextcloud, Облако Mail.ru, Koofr, свой сервер или NAS. Адрес и пароль приложения смотрите в настройках облака.'),
         field('Адрес WebDAV', inp('url', { placeholder: 'https://cloud.example.com/remote.php/dav/files/ivan', inputMode: 'url' })),
-        field('Логин', inp('user')), field('Пароль', inp('pass', { type: 'password' }))));
+        field('Логин', inp('user')), field('Пароль', secret('pass'))));
       else part.appendChild(el('div', null,
         help('Создайте на github.com приватный (Private) репозиторий, например my-safe, и поставьте галочку «Add a README».', 'Settings → Developer settings → Fine-grained tokens → Generate new token.', 'Repository access: только этот репозиторий. Permissions → Contents: Read and write.', 'Скопируйте токен сюда.'),
-        field('Репозиторий', inp('repo', { placeholder: 'логин/my-safe' })), field('Токен', inp('token', { type: 'password', placeholder: 'github_pat_…' }))));
+        field('Репозиторий', inp('repo', { placeholder: 'логин/my-safe' })), field('Токен', secret('token', { placeholder: 'github_pat_…' }))));
       part.appendChild(field('Папка в облаке', inp('dir', { maxLength: 80 })));
     };
     let busy = false;
@@ -551,10 +610,12 @@ function openCloudForm(mirror) {
         if (/^http:/i.test(cfg.url) && !confirm('Адрес без https: логин и пароль от облака пойдут по сети открыто (сама база всё равно зашифрована). Продолжить?')) return;
         if (!cfg.user || !cfg.pass) { toast('Введите логин и пароль'); return; }
       }
-      if (mirror) { connectMirror(cfg, close, v => { busy = v; btn.textContent = v ? 'Проверяю…' : 'Подключить'; }); return; }
+      errBox.textContent = '';
+      if (mirror) { connectMirror(cfg, close, v => { busy = v; btn.textContent = v ? 'Проверяю…' : 'Подключить'; }, showErr); return; }
       busy = true; btn.textContent = 'Проверяю…';
       try {
-        const cloud = cloudOf(cfg), remote = await readRemote(cloud);
+        const got = await cloudLogin(cfg), cloud = got.cloud, remote = got.remote;
+        Object.assign(cfg, got.cfg);
         if (!remote) {
           if (!dek) { toast('В облаке пока пусто. Сначала поставьте мастер-пароль на этом устройстве'); busy = false; btn.textContent = 'Подключить'; return; }
           syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
@@ -573,22 +634,22 @@ function openCloudForm(mirror) {
           addLog('cloud'); save();
           render(); syncNow(true);
         } else askAdopt(cfg, cloud, remote);
-      } catch (e2) { busy = false; btn.textContent = 'Подключить'; toast(syncErrorText(e2)); }
+      } catch (e2) { busy = false; btn.textContent = 'Подключить'; showErr(e2); }
     } },
     mirror ? el('p', { class: 'muted', style: 'margin-top:0' }, 'Вторая копия сейфа в другом облаке. Лучше выбрать облако другой компании: если одно пропадёт или заблокирует аккаунт, база останется во втором.') : null,
-    seg(Object.keys(CLOUDS).map(k => ({ value: k, label: CLOUDS[k].name })), f.kind, v => { f.kind = v; draw(); }), part,
+    seg(Object.keys(CLOUDS).map(k => ({ value: k, label: CLOUDS[k].name })), f.kind, v => { f.kind = v; errBox.textContent = ''; draw(); }), part, errBox,
     el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, '🔐 В облако попадает только зашифрованный файл. Логин и пароль от облака хранятся на этом устройстве, тоже зашифрованными.'), btn));
     draw();
   });
 }
 /** Подключить запасное облако: проверяем доступ и что не затрём чужую базу. */
-async function connectMirror(cfg, close, setBusy) {
+async function connectMirror(cfg, close, setBusy, showErr) {
   if (sameCloud(cfg, syncCfg)) { toast('Это то же облако и папка, что и основное. Выберите другое облако или другую папку'); return; }
   setBusy(true);
   try {
-    const cloud = cloudOf(cfg);
-    let remote = null, same = false;
-    try { remote = await readRemote(cloud); } catch (e2) { if (e2.message !== 'bad') throw e2; remote = { bad: true }; }
+    const got = await cloudLogin(cfg, true), cloud = got.cloud;
+    Object.assign(cfg, got.cfg);
+    let remote = got.remote, same = false;
     if (remote && !remote.bad) { try { await decryptRemote(remote, dek); same = true; } catch (e2) { /* чужая база */ } }
     if (remote && !same && !confirm('В этой папке облака уже лежит другой файл базы. Заменить его копией этого сейфа? Чтобы ничего не трогать — укажите другую папку.')) { setBusy(false); return; }
     mirrorMeta = { rev: '', last: '', err: '', files: same ? remote.files || [] : [] };
@@ -598,7 +659,7 @@ async function connectMirror(cfg, close, setBusy) {
     await mirrorPush(true);
     render();
     toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия сохранена: ' + CLOUDS[cfg.kind].name);
-  } catch (e2) { setBusy(false); toast(syncErrorText(e2)); }
+  } catch (e2) { setBusy(false); if (showErr) showErr(e2); else toast(syncErrorText(e2)); }
 }
 /** В облаке уже лежит база с другим ключом: спрашиваем, что с ней делать. */
 function askAdopt(cfg, cloud, remote) {
