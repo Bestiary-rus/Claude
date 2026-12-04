@@ -30,6 +30,7 @@ async function enterApp() {
   applySecure();
   syncInit();
   scheduleRemindersSoon();
+  intrNotify();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
 }
 /** Проверяет пароль и открывает базу. Замок старой версии заодно превращается в шифрование. */
@@ -47,6 +48,7 @@ function showLock() {
   const pass = el('input', { type: 'password', placeholder: 'Пароль', autocomplete: 'current-password', 'aria-label': 'Пароль' });
   const err = el('div', { class: 'err' }), btn = el('button', { class: 'primary' }, 'Войти');
   let fails = 0, busy = false;
+  intrTaken = 0;
   box.textContent = '';
   box.appendChild(el('form', { class: 'box', onsubmit: async e => {
     e.preventDefault();
@@ -56,7 +58,7 @@ function showLock() {
     const ok = await tryPassword(pass.value);
     busy = false; btn.textContent = 'Войти';
     if (ok) { enterApp(); return; }
-    fails++; pass.value = ''; noteFail();
+    fails++; pass.value = ''; noteFail(); intrFail(fails);
     err.textContent = 'Неверный пароль' + (fails >= 3 ? ' (попыток: ' + fails + ')' : '');
   } },
   el('div', { class: 'big' }, '🔒'), el('h1', null, '' + APP_NAME + ''), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
@@ -65,7 +67,7 @@ function showLock() {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
     if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d'].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
     try { if (bridge && bridge.autofillClear) bridge.autofillClear(); } catch (e2) { /* нет оболочки */ }
     await kv.clear();
@@ -128,6 +130,7 @@ function removePassword() {
       const secrets = state.cards.length + state.logins.length;
       if ((secrets || syncCfg) && !confirm((secrets ? 'Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. ' : '') + (syncCfg ? 'Облако будет отключено. ' : '') + 'Продолжить?')) { busy = false; return; }
       await syncDisconnect();
+      await intrDisable();
       await vault.disable();
       autofillSync();
       try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e2) { /* нет оболочки */ }
@@ -356,7 +359,7 @@ screens.settings = view => {
     sec.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
       el('button', { onclick: openPasswordForm }, 'Сменить пароль'), decoyMode ? null : el('button', { class: 'danger', onclick: removePassword }, 'Убрать пароль'),
       el('button', { onclick: () => lockNow() }, 'Заблокировать сейчас')));
-    if (!decoyMode) sec.appendChild(decoyBlock());
+    if (!decoyMode) { sec.appendChild(intruderBlock()); sec.appendChild(decoyBlock()); }
   }
   view.appendChild(sec);
 

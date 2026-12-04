@@ -68,6 +68,7 @@ screens.journal = view => {
   view.appendChild(el('div', { class: 'kpis' },
     el('div', { class: 'card kpi' }, el('small', { class: 'muted' }, 'Неверных паролей за неделю'), el('b', { class: fails ? 'exp' : 'inc' }, fails)),
     el('div', { class: 'card kpi' }, el('small', { class: 'muted' }, 'Устройств за месяц'), el('b', null, devs.length))));
+  intruderCard(view);
   if (!state.log.length) { view.appendChild(el('div', { class: 'card empty' }, 'Пока пусто. Первая запись появится при следующем входе по паролю или отпечатку.')); return; }
   const c = el('div', { class: 'card' });
   let day = '';

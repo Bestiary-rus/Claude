@@ -190,6 +190,12 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Есть ли уже разрешение на камеру: без него снимок «незваного гостя» не делается, чтобы не показывать ему запрос. */
+        @JavascriptInterface
+        public boolean camAllowed() {
+            return checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        }
+
         @JavascriptInterface
         public boolean bioAvailable() {
             try {
