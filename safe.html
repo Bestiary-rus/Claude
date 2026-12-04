@@ -2979,10 +2979,11 @@ var qrcode = function() {
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '2.1.3';
+const APP_VERSION = '2.1.4';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху), без дат. items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '2.1.4', items: ['Если облако не пустило — в подсказке видно каждую попытку: с каким логином, какой запрос и что ответил сервер', 'Подсказка для Яндекс Диска: как проверить пароль приложения без Warden'] },
   { v: '2.1.3', items: ['Исправлено: Яндекс Диск отвечал «ошибкой 400», пока в нём не было папки сейфа — теперь приложение понимает, что облако пустое, и создаёт папку само', 'Если на логин без @yandex.ru Яндекс отвечает 400 — приложение пробует логин с @yandex.ru'] },
   { v: '2.1.2', items: ['Исправлено: Яндекс Диск мог отвечать «ошибкой 400» при записи базы — теперь запросы к нему идут так, как ждёт Яндекс', 'Если облако всё же отказало — в ошибке видно, на каком шаге и что ответил сервер'] },
   { v: '2.1.1', items: ['Яндекс Диск подключается надёжнее: логин можно писать и с @yandex.ru, и без, лишние пробелы в пароле приложения убираются сами', 'У пароля облака — кнопка 👁: видно, что вставилось', 'Если облако не пустило — подробная подсказка прямо в форме: какой нужен пароль и что проверить'] },
@@ -10027,11 +10028,14 @@ function loginVariants(cfg) {
 /** Проверка входа при подключении: возвращает подошедшие настройки, облако и то, что в нём лежит. */
 async function cloudLogin(cfg, allowBad) {
   let auth = null, other = null;
+  const tried = []; // что пробовали и что ответило облако — показываем в подсказке
   for (const c of loginVariants(cfg).slice(0, 4)) {
     const cloud = cloudOf(c);
     try { return { cfg: c, cloud, remote: await readRemote(cloud) }; }
     catch (e) {
       if (e.message === 'bad' && allowBad) return { cfg: c, cloud, remote: { bad: true } };
+      if (c.user) tried.push(c.user + (c.pass !== loginVariants(cfg)[0].pass ? ' (пароль строчными)' : '') + ': ' + (e.status || e.message) + (e.detail ? ' — ' + e.detail : ''));
+      e.tried = tried;
       if (e.message === 'auth') auth = auth || e;
       else if (e.message === 'http400' && cfg.kind !== 'github' && !e.authOk) other = other || e; // Яндекс на «не тот» логин может ответить 400
       else throw e;
@@ -10042,7 +10046,9 @@ async function cloudLogin(cfg, allowBad) {
 /** Подробная подсказка, когда облако не пустило: прямо в форме, а не в исчезающем сообщении. */
 function cloudErrorBox(e, kind) {
   const box = cloudErrorBody(e, kind);
-  if (e && e.status) box.firstChild.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin-top:6px;overflow-wrap:anywhere' }, 'Ответ облака: ' + e.status + (e.detail && !/^HTTP /.test(e.detail) ? ' — ' + e.detail : '')));
+  const small = t => el('div', { class: 'muted', style: 'font-size:12px;margin-top:6px;overflow-wrap:anywhere' }, t);
+  if (e && e.tried && e.tried.length > 1) box.firstChild.appendChild(el('div', null, small('Что проверили:'), e.tried.map(t => small('• ' + t))));
+  else if (e && e.status) box.firstChild.appendChild(small('Ответ облака: ' + e.status + (e.detail && !/^HTTP /.test(e.detail) ? ' — ' + e.detail : '')));
   return box;
 }
 function cloudErrorBody(e, kind) {
@@ -10054,7 +10060,9 @@ function cloudErrorBody(e, kind) {
       li('Пароль — 16 латинских букв. Нажмите 👁 и сверьте, что он вставился целиком.'),
       li('Логин можно писать и с @yandex.ru, и без — приложение проверит оба.'),
       li('Пароль создан только что? Яндекс иногда включает его не сразу — попробуйте ещё раз немного позже.'),
-      li('Не помогло — удалите пароль «Warden» в Яндекс ID и создайте новый: Яндекс показывает его только один раз.'))));
+      li('Не помогло — удалите пароль «Warden» в Яндекс ID и создайте новый: Яндекс показывает его только один раз.'),
+      li('Проверка без приложения: на компьютере в Проводнике — «Подключить сетевой диск», адрес https://webdav.yandex.ru, те же логин и пароль. Не пускает и там — Яндекс не принимает этот пароль.'),
+      li('Включён VPN — попробуйте подключиться без него.'))));
   if (m === 'auth' && kind === 'webdav') return el('div', { class: 'banner bad cloudErr' }, el('div', null,
     el('b', null, 'Облако не приняло логин или пароль'),
     el('ul', { style: 'margin:6px 0 0;padding-left:18px' },
