@@ -64,7 +64,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'meds', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'meds', 'medcards', 'courses', 'countdowns', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -218,6 +218,7 @@ async function syncInit() {
     syncCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
     syncMeta = Object.assign(syncMeta, r.meta || {});
     if (!Array.isArray(syncMeta.files)) syncMeta.files = [];
+    await mirrorInit();
     render();
     syncSoon(800);
   } catch (e) { syncCfg = null; }
@@ -283,6 +284,7 @@ function syncApply(data, head) {
     if (head && head.wrapped !== encHead.wrapped) encHead = head; // на другом устройстве сменили мастер-пароль
     save();
     applyTheme();
+    iceSync();
     if (!screens[navStack[navStack.length - 1]]) navStack = ['home'];
     render();
   } finally { syncApplying = false; }
@@ -391,12 +393,13 @@ async function syncNow(manual) {
     if (!ok && !sheets.length) throw new Error('busy');
     syncMeta.last = new Date().toISOString();
     bump('syncs');
+    if (ok) await mirrorPush(manual);
   } catch (e) { err = syncErrorText(e); }
   syncBusy = false;
   const changed = err !== syncMeta.err;
   syncMeta.err = err; syncSaveMeta();
   refreshSyncUi();
-  if (manual) toast(err || 'Синхронизировано');
+  if (manual) toast(err || (mirrorCfg && mirrorMeta.err ? 'Синхронизировано, но запасная копия не сохранилась: ' + mirrorMeta.err : 'Синхронизировано' + (mirrorCfg ? ' — и в запасное облако' : '')));
   else if (err && changed) toast('☁️ ' + err);
   if (!err && syncMeta.dirty) syncSoon(3000);
 }
@@ -407,11 +410,84 @@ function refreshSyncUi() {
 }
 async function syncDisconnect() {
   clearTimeout(syncTimer);
+  mirrorDrop();
   syncCfg = null;
   syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
   try { localStorage.removeItem(aSync()); } catch (e) { /* не страшно */ }
   await kv.clear();
 }
+
+/* ----- запасное облако: та же зашифрованная база — сразу во второе облако ----- */
+let mirrorCfg = null, mirrorMeta = { rev: '', last: '', err: '', files: [] }, mirrorBusy = false;
+const aMirror = () => aSync() + '-m';
+function mirrorStore() {
+  try { const r = JSON.parse(localStorage.getItem(aMirror()) || 'null'); return r && typeof r === 'object' ? r : null; } catch (e) { return null; }
+}
+function mirrorSaveMeta() {
+  const r = mirrorStore();
+  if (!r) return;
+  r.meta = mirrorMeta;
+  try { localStorage.setItem(aMirror(), JSON.stringify(r)); } catch (e) { /* не страшно */ }
+}
+async function mirrorSaveCfg(cfg) {
+  const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
+  mirrorCfg = cfg;
+  localStorage.setItem(aMirror(), JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: mirrorMeta }));
+}
+async function mirrorInit() {
+  const r = mirrorStore();
+  if (!r || !r.cfg || !dek) return;
+  try {
+    mirrorCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
+    mirrorMeta = Object.assign({ rev: '', last: '', err: '', files: [] }, r.meta || {});
+    if (!Array.isArray(mirrorMeta.files)) mirrorMeta.files = [];
+  } catch (e) { mirrorCfg = null; }
+}
+function mirrorDrop() {
+  mirrorCfg = null;
+  mirrorMeta = { rev: '', last: '', err: '', files: [] };
+  try { localStorage.removeItem(aMirror()); } catch (e) { /* не страшно */ }
+}
+/** Кладёт во второе облако то же, что сейчас лежит в основном (после удачной синхронизации). Ошибки не прерывают основную синхронизацию. */
+async function mirrorPush(manual) {
+  if (!mirrorCfg || !syncCfg || !dek || mirrorBusy) return;
+  const base = await getBase();
+  if (!base || !syncMeta.rev) return;
+  if (!manual && mirrorMeta.rev === syncMeta.rev && !mirrorMeta.err) return; // копия уже свежая
+  mirrorBusy = true;
+  let err = '';
+  try {
+    const cloud = cloudOf(mirrorCfg), rev = syncMeta.rev;
+    const known = await pushFiles(cloud, mirrorMeta.files), used = {};
+    usedReceipts(base).forEach(id => { used[id] = 1; });
+    const e = await aesEnc(dek, utf8.encode(JSON.stringify(base)));
+    const body = JSON.stringify(Object.assign({ app: 'my-safe', v: 1, rev, at: new Date().toISOString(), files: known.filter(id => used[id]) }, encHead, { iv: b64(e.iv), ct: b64(e.ct) }));
+    for (let i = 0; ; i++) { // запасная копия только пишется: что там лежало — заменяем
+      const g = await cloud.get('vault.json');
+      try { await cloud.put('vault.json', body, g ? g.tag : ''); break; } catch (e2) { if (!e2.conflict || i >= 2) throw e2; }
+    }
+    mirrorMeta.rev = rev; mirrorMeta.files = known; mirrorMeta.last = new Date().toISOString();
+  } catch (e) { err = syncErrorText(e); }
+  mirrorBusy = false;
+  const changed = err !== mirrorMeta.err;
+  mirrorMeta.err = err; mirrorSaveMeta();
+  if (err && changed && !manual) toast('🪞 Запасная копия: ' + err);
+}
+/** Поменять облака местами: запасное становится основным. */
+async function mirrorSwap() {
+  if (!mirrorCfg || !syncCfg) return;
+  if (!confirm('Сделать «' + cloudWhere(mirrorCfg) + '» основным облаком, а «' + cloudWhere(syncCfg) + '» — запасным?')) return;
+  const a = syncCfg, b = mirrorCfg;
+  clearTimeout(syncTimer);
+  syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
+  await kv.clear();
+  await syncSaveCfg(b);
+  mirrorMeta = { rev: '', last: '', err: '', files: [] };
+  await mirrorSaveCfg(a);
+  render(); syncNow(true);
+}
+const cloudWhere = c => CLOUDS[c.kind].name + ' · ' + (c.kind === 'github' ? c.repo + ' / ' + c.dir : (c.kind === 'yandex' ? c.user + ' / ' : hostOf(c.url) + ' / ') + c.dir);
+const sameCloud = (a, b) => !!(a && b) && a.kind === b.kind && cleanDir(a.dir) === cleanDir(b.dir) && (a.kind === 'github' ? a.repo.toLowerCase() === b.repo.toLowerCase() : a.url.replace(/\/+$/, '') === b.url.replace(/\/+$/, '') && a.user === b.user);
 
 /* ----- подключение ----- */
 /** Берёт базу из облака вместо локальной: ключ и мастер-пароль тоже становятся облачными. */
@@ -420,6 +496,7 @@ async function adoptRemote(cfg, cloud, remote, password) {
   const key = await importDek(raw), data = await decryptRemote(remote, key);
   await saveChain;
   await files.clear(); await kv.clear();
+  mirrorDrop();
   clearDraft();
   try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e) { /* нет оболочки */ }
   dek = key; dekRaw = raw; encHead = headOf(remote);
@@ -437,9 +514,10 @@ async function adoptRemote(cfg, cloud, remote, password) {
   applyTheme(); applySecure(); navStack = ['home']; render();
   try { await pullFiles(cloud, syncMeta.files); } catch (e) { /* докачаются при следующей синхронизации */ }
 }
-function openCloudForm() {
-  const f = { kind: 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: 'MoySeif' + (PID ? '-' + PID : '') };
-  openSheet('Подключить облако', (body, close) => {
+function openCloudForm(mirror) {
+  mirror = mirror === true; // кнопка передаёт сюда событие клика
+  const f = { kind: mirror && syncCfg && syncCfg.kind === 'yandex' ? 'github' : 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: mirror && syncCfg ? syncCfg.dir : 'MoySeif' + (PID ? '-' + PID : '') };
+  openSheet(mirror ? 'Запасное облако' : 'Подключить облако', (body, close) => {
     const inp = (k, o) => el('input', Object.assign({ value: f[k], autocomplete: 'off', autocapitalize: 'off', spellcheck: false, oninput: e => { f[k] = e.target.value; } }, o));
     const part = el('div'), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Подключить');
     const help = (...lines) => el('ol', { class: 'muted', style: 'font-size:13px;padding-left:18px;margin:0 0 12px' }, lines.map(l => el('li', null, l)));
@@ -473,6 +551,7 @@ function openCloudForm() {
         if (/^http:/i.test(cfg.url) && !confirm('Адрес без https: логин и пароль от облака пойдут по сети открыто (сама база всё равно зашифрована). Продолжить?')) return;
         if (!cfg.user || !cfg.pass) { toast('Введите логин и пароль'); return; }
       }
+      if (mirror) { connectMirror(cfg, close, v => { busy = v; btn.textContent = v ? 'Проверяю…' : 'Подключить'; }); return; }
       busy = true; btn.textContent = 'Проверяю…';
       try {
         const cloud = cloudOf(cfg), remote = await readRemote(cloud);
@@ -496,10 +575,30 @@ function openCloudForm() {
         } else askAdopt(cfg, cloud, remote);
       } catch (e2) { busy = false; btn.textContent = 'Подключить'; toast(syncErrorText(e2)); }
     } },
+    mirror ? el('p', { class: 'muted', style: 'margin-top:0' }, 'Вторая копия сейфа в другом облаке. Лучше выбрать облако другой компании: если одно пропадёт или заблокирует аккаунт, база останется во втором.') : null,
     seg(Object.keys(CLOUDS).map(k => ({ value: k, label: CLOUDS[k].name })), f.kind, v => { f.kind = v; draw(); }), part,
     el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, '🔐 В облако попадает только зашифрованный файл. Логин и пароль от облака хранятся на этом устройстве, тоже зашифрованными.'), btn));
     draw();
   });
+}
+/** Подключить запасное облако: проверяем доступ и что не затрём чужую базу. */
+async function connectMirror(cfg, close, setBusy) {
+  if (sameCloud(cfg, syncCfg)) { toast('Это то же облако и папка, что и основное. Выберите другое облако или другую папку'); return; }
+  setBusy(true);
+  try {
+    const cloud = cloudOf(cfg);
+    let remote = null, same = false;
+    try { remote = await readRemote(cloud); } catch (e2) { if (e2.message !== 'bad') throw e2; remote = { bad: true }; }
+    if (remote && !remote.bad) { try { await decryptRemote(remote, dek); same = true; } catch (e2) { /* чужая база */ } }
+    if (remote && !same && !confirm('В этой папке облака уже лежит другой файл базы. Заменить его копией этого сейфа? Чтобы ничего не трогать — укажите другую папку.')) { setBusy(false); return; }
+    mirrorMeta = { rev: '', last: '', err: '', files: same ? remote.files || [] : [] };
+    await mirrorSaveCfg(cfg);
+    addLog('cloud'); save();
+    close(); render();
+    await mirrorPush(true);
+    render();
+    toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия сохранена: ' + CLOUDS[cfg.kind].name);
+  } catch (e2) { setBusy(false); toast(syncErrorText(e2)); }
 }
 /** В облаке уже лежит база с другим ключом: спрашиваем, что с ней делать. */
 function askAdopt(cfg, cloud, remote) {
@@ -542,19 +641,34 @@ screens.cloud = view => {
     view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Подходят Яндекс Диск, любое облако с WebDAV (Nextcloud, Mail.ru, свой сервер) и приватный репозиторий GitHub. Своего сервера у приложения нет — данные лежат только у вас.'));
     return;
   }
-  const where = syncCfg.kind === 'github' ? syncCfg.repo + ' / ' + syncCfg.dir : (syncCfg.kind === 'yandex' ? syncCfg.user + ' / ' : hostOf(syncCfg.url) + ' / ') + syncCfg.dir;
-  view.appendChild(el('div', { class: 'card' + (syncMeta.err ? '' : ' hero') }, el('div', { class: 'l' }, CLOUDS[syncCfg.kind].name + ' · ' + where),
+  view.appendChild(el('div', { class: 'card' + (syncMeta.err ? '' : ' hero') }, el('div', { class: 'l' }, cloudWhere(syncCfg)),
     el('div', { class: 'big', style: 'font-size:22px' }, syncBusy ? '🔄 Синхронизация…' : syncMeta.err ? '⚠️ Не синхронизировано' : syncMeta.dirty ? '⏳ Есть неотправленные изменения' : '✅ Всё сохранено в облаке'),
     syncMeta.err ? el('p', { class: 'exp', style: 'margin-bottom:0' }, syncMeta.err) : el('div', { class: 'l', style: 'margin-top:6px' }, syncMeta.last ? 'Последняя синхронизация: ' + syncWhen(syncMeta.last) : 'Ещё не синхронизировалось')));
   view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin-bottom:12px' },
     el('button', { class: 'primary', disabled: syncBusy, onclick: () => syncNow(true) }, '🔄 Синхронизировать сейчас'),
     el('button', { class: 'danger', onclick: async () => {
-      if (!confirm('Отключить облако на этом устройстве? Данные останутся и здесь, и в облаке, но перестанут обновляться.')) return;
+      if (!confirm('Отключить облако на этом устройстве? Данные останутся и здесь, и в облаке, но перестанут обновляться.' + (mirrorCfg ? ' Запасная копия тоже перестанет обновляться.' : ''))) return;
       await syncDisconnect(); render(); toast('Облако отключено');
     } }, 'Отключить')));
+  view.appendChild(mirrorCard());
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как это работает'),
     el('div', { class: 'dline' }, el('span', null, '🔁'), el('div', null, 'Изменения отправляются сами через несколько секунд и при каждом входе. Без интернета всё работает как обычно — отправится позже.')),
     el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте меню ☰ → «Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
     el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, 'Если меняли на двух устройствах сразу — изменения сливаются по записям. Когда одну и ту же запись изменили в двух местах, остаётся одна правка (у паролей — более свежая).')),
     el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Файл в облаке зашифрован AES-256 вашим мастер-паролем. Забудете пароль — расшифровать базу не сможет никто.'))));
 };
+/** Карточка запасного облака на экране «Облако». */
+function mirrorCard() {
+  if (!mirrorCfg) return el('div', { class: 'card mirror' }, el('h2', null, '🪞 Запасная копия'),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Сейф будет сохраняться сразу в два облака — например, в Яндекс Диск и GitHub. Если одно облако пропадёт или заблокирует аккаунт, база останется во втором.'),
+    el('button', { onclick: () => openCloudForm(true) }, '＋ Подключить второе облако'));
+  const st = mirrorBusy ? '🔄 Сохраняю копию…' : mirrorMeta.err ? '⚠️ ' + mirrorMeta.err : mirrorMeta.last ? '✅ Копия от ' + syncWhen(mirrorMeta.last) + (mirrorMeta.rev === syncMeta.rev ? '' : ' — обновится после синхронизации') : '⏳ Копия ещё не сохранена';
+  return el('div', { class: 'card mirror' }, el('h2', null, '🪞 Запасная копия'),
+    el('div', { class: 'muted', style: 'font-size:13px' }, cloudWhere(mirrorCfg)),
+    el('p', { class: mirrorMeta.err ? 'exp' : '', style: 'margin:8px 0 10px' }, st),
+    el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { disabled: mirrorBusy || syncBusy, onclick: async () => { await mirrorPush(true); render(); toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия обновлена'); } }, '🔄 Обновить копию'),
+      el('button', { onclick: mirrorSwap }, '⇄ Сделать основным'),
+      el('button', { class: 'ghost', onclick: () => { if (confirm('Отключить запасное облако? Файл в нём останется, но перестанет обновляться.')) { mirrorDrop(); render(); toast('Запасное облако отключено'); } } }, 'Отключить')),
+    el('p', { class: 'muted', style: 'font-size:12px;margin:10px 0 0' }, 'Копия обновляется сама после каждой синхронизации. Если основное облако недоступно — на новом устройстве подключите запасное как обычное облако: база загрузится из него тем же мастер-паролем.'));
+}

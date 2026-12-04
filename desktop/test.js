@@ -50,7 +50,13 @@ const more = (p, t) => nav(p, MENU[t]);
   assert(await win.title() === 'Warden', 'окно открылось, заголовок «Warden»');
   assert(await app.evaluate(({ app }) => app.getPath('userData')) === D1, 'данные — в заданной папке');
   const api = await win.evaluate(() => ({ keys: Object.keys(window.DesktopBridge || {}).sort().join(','), node: typeof require + '/' + typeof process }));
-  assert(api.keys === 'copy,http,openUrl,platform,screenShots', 'на странице есть DesktopBridge: ' + api.keys);
+  assert(api.keys === 'copy,http,openUrl,platform,screenShots,setAppIcon', 'на странице есть DesktopBridge: ' + api.keys);
+  // живой значок: окно меняет значок, чужие имена — обычный значок
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; global.__icons = []; const o = w.setIcon.bind(w); w.setIcon = f => { global.__icons.push(String(f).split(/[\\/]/).pop()); o(f); }; });
+  await win.evaluate(() => { DesktopBridge.setAppIcon('snow'); DesktopBridge.setAppIcon('cap'); DesktopBridge.setAppIcon('../evil'); DesktopBridge.setAppIcon(''); });
+  await new Promise(r => setTimeout(r, 400));
+  const icons = await app.evaluate(() => global.__icons.join(','));
+  assert(icons === 'icon-snow.png,icon-cap.png,icon.png,icon.png', 'живой значок окна: ' + icons);
   assert(api.node === 'undefined/undefined', 'у страницы нет доступа к Node.js');
   await win.evaluate(() => { localStorage.setItem('my-safe-consent', '1'); location.reload(); });
   await win.waitForSelector('#view .head');

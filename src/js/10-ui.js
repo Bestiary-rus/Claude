@@ -4,7 +4,7 @@ function applyTheme() {
   if (id === 'auto') id = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const t = THEMES[id] || THEMES.light, st = document.documentElement.style;
   Object.keys(t).forEach(k => {
-    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco' && k !== 'fx') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
+    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco' && k !== 'fx' && k !== 'hol') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
   });
   st.setProperty('--hero', t.hero || t.accent);
   st.setProperty('--hero-text', t.heroText || t.accentText);
@@ -212,6 +212,7 @@ function render() {
   if (cards.length === 1) cards[0].classList.add('wide');
   drawNav();
   fitGrid();
+  liveIcon();
   if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
 /** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */

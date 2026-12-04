@@ -28,6 +28,7 @@ async function enterApp() {
   if (eggOnOpen() && checkAch()) save();
   autofillSync(); autofillLinks();
   applySecure();
+  iceSync();
   syncInit();
   scheduleRemindersSoon();
   intrNotify();
@@ -63,11 +64,12 @@ function showLock() {
   } },
   el('div', { class: 'big' }, '🔒'), el('h1', null, '' + APP_NAME + ''), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
+  lockIceButton(box, showLock),
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
     if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d'].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d', ICE_KEY, SYNC_KEY + '-m', SYNC_KEY + '~d-m'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
     try { if (bridge && bridge.autofillClear) bridge.autofillClear(); } catch (e2) { /* нет оболочки */ }
     await kv.clear();
@@ -313,7 +315,7 @@ screens.settings = view => {
     (groups[g] = groups[g] || []).push(p);
   });
   const mo = new Date().getMonth(), gl = Object.keys(groups);
-  if ((mo === 11 || mo === 0) && gl.indexOf('Праздничные') > 0) gl.unshift(gl.splice(gl.indexOf('Праздничные'), 1)[0]); // в праздники — сверху
+  if ((mo === 11 || mo === 0 || holidayOffer()) && gl.indexOf('Праздничные') > 0) gl.unshift(gl.splice(gl.indexOf('Праздничные'), 1)[0]); // в праздники — сверху
   gl.forEach(g => {
     const box = el('div', { class: 'themes' });
     groups[g].forEach(p => box.appendChild(el('button', { class: st.theme === p[0] ? 'on' : '', onclick: () => set('theme', p[0]) },
@@ -323,9 +325,10 @@ screens.settings = view => {
   });
   if (THEMES[st.theme] && THEMES[st.theme].fx) {
     const fx = el('input', { type: 'checkbox', checked: st.fx !== false, onchange: () => set('fx', fx.checked) });
-    tcard.appendChild(el('label', { class: 'row', style: 'margin-top:12px' }, fx, THEMES[st.theme].garland ? '❄️ Падающий снег и мерцающая гирлянда' : '❄️ Падающий снег'));
-    if (reducedMotion()) tcard.appendChild(el('div', { class: 'muted', style: 'font-size:13px' }, 'В системе включено «Уменьшить движение» — снег не идёт, чтобы не отвлекать.'));
+    tcard.appendChild(el('label', { class: 'row', style: 'margin-top:12px' }, fx, FX_KINDS[THEMES[st.theme].fx].name + (THEMES[st.theme].garland ? ' и мерцающая гирлянда' : '')));
+    if (reducedMotion()) tcard.appendChild(el('div', { class: 'muted', style: 'font-size:13px' }, 'В системе включено «Уменьшить движение» — анимация выключена, чтобы не отвлекать.'));
   }
+  tcard.appendChild(liveIconBox());
   view.appendChild(tcard);
 
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Суммы'),
@@ -386,3 +389,23 @@ screens.settings = view => {
     el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('about') }, el('span', { class: 'ic' }, 'ℹ️'), el('span', { class: 't' }, el('b', null, 'О приложении'), el('small', null, '' + APP_NAME + ' ' + APP_VERSION)), el('span', { class: 'muted' }, '›'))));
 };
+/** Настройка «живого значка» и дня рождения владельца. */
+function liveIconBox() {
+  const st = state.settings, on = st.liveIcon !== false;
+  const cb = el('input', { type: 'checkbox', checked: on, onchange: () => { st.liveIcon = cb.checked; commit(); } });
+  const box = el('div', { class: 'liveicon' }, el('label', { class: 'row', style: 'margin-top:12px;align-items:flex-start' }, cb,
+    el('span', null, el('b', null, '🎨 Живой значок'), el('small', { class: 'muted', style: 'display:block' }, 'В декабре и на новогодних каникулах — со снегом, в ваш день рождения — в праздничном колпаке.'))));
+  if (!on) return box;
+  const mc = ((state.medcards.find(c => c.me) || {}).bd || '').slice(5);
+  const show = md => md ? md.slice(3) + '.' + md.slice(0, 2) : '';
+  const bd = el('input', { maxLength: 10, inputMode: 'numeric', value: show(st.myBd), placeholder: mc ? show(mc) + ' — из медкарты' : 'ДД.ММ', autocomplete: 'off', style: 'max-width:200px' });
+  bd.addEventListener('change', () => {
+    const b = parseBday(bd.value);
+    if (!b) { toast('День рождения — в виде 05.03'); return; }
+    st.myBd = b.bd; commit();
+    if (b.bd) toast(b.bd === todayStr().slice(5) ? '🎂 С днём рождения!' : '🎂 Запомнил: ' + show(b.bd));
+  });
+  box.appendChild(el('div', { class: 'row', style: 'gap:10px;margin:8px 0 0 30px;flex-wrap:wrap' }, el('span', { class: 'muted', style: 'font-size:14px' }, 'Мой день рождения'), bd));
+  if (window.AndroidBridge) box.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 0 30px' }, 'Значок меняется, когда вы выходите из приложения. Если какой-то рабочий стол уберёт его при смене — Warden останется в списке всех приложений.'));
+  return box;
+}

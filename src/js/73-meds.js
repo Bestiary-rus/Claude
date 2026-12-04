@@ -136,13 +136,19 @@ function medDiscard(list, expired) {
 
 let medQ = '', medF = 'all';
 screens.meds = view => {
-  view.appendChild(header('💊 Аптечка'));
+  view.appendChild(header('💊 Аптечка', [
+    el('button', { class: 'ghost', 'aria-label': 'Курс лечения', title: 'Курс лечения', onclick: () => go('courses') }, '⏰'),
+    el('button', { class: 'ghost', 'aria-label': 'Экстренная медкарта', title: 'Экстренная медкарта', onclick: () => go('medcard') }, '🚑')]));
+  const act = activeCourses();
+  if (act.length) { const cc = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '⏰ Курс лечения'), el('button', { class: 'small ghost', onclick: () => go('courses') }, 'Все'))); act.forEach(x => cc.appendChild(courseRow(x))); view.appendChild(cc); }
   const all = state.meds, by = { expired: [], soon: [], buy: [] };
   all.forEach(m => { const s = medStatus(m); if (by[s]) by[s].push(m); if (s !== 'buy' && medNeedsBuy(m)) by.buy.push(m); });
   if (!all.length) {
     view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '💊'),
       el('p', null, 'Запишите лекарства из домашней аптечки — приложение напомнит, когда истекает срок годности, подскажет, что закончилось, и найдёт нужное по симптому: «голова», «аллергия», «живот».'),
       el('button', { class: 'primary', onclick: () => openMedForm() }, '＋ Добавить лекарство')));
+    view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin-bottom:12px' },
+      el('button', { class: 'grow', onclick: () => courseForm() }, '⏰ Курс лечения'), el('button', { class: 'grow', onclick: () => go('medcard') }, '🚑 Медкарта')));
     medKitCard(view);
     return;
   }
@@ -175,7 +181,10 @@ screens.meds = view => {
     box.appendChild(c);
   }
   draw();
-  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => openMedForm() }, '＋ Добавить лекарство'));
+  view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin:4px 0 14px' },
+    el('button', { class: 'primary grow', onclick: () => openMedForm() }, '＋ Лекарство'),
+    el('button', { class: 'grow', onclick: () => courseForm() }, '⏰ Курс лечения'),
+    el('button', { class: 'grow', onclick: () => go('medcard') }, '🚑 Медкарта')));
   medKitCard(view);
   if (notifCan()) {
     const cb = el('input', { type: 'checkbox', checked: state.settings.medPush !== false, onchange: () => { if (cb.checked) delete state.settings.medPush; else state.settings.medPush = false; commit(); scheduleReminders(); } });
@@ -210,12 +219,14 @@ function medKitCard(view) {
 
 /* на главной — только когда есть о чём сказать */
 homeBlocks.meds = view => {
-  const ex = [], soon = [], buy = [];
+  const ex = [], soon = [], buy = [], t = todayStr(), today = state.courses.filter(c => courseOn(c, t));
   state.meds.forEach(m => { const s = medStatus(m); if (s === 'expired') ex.push(m); else if (s === 'soon') soon.push(m); if (medNeedsBuy(m)) buy.push(m); });
-  if (!ex.length && !soon.length && !buy.length) return;
+  if (!ex.length && !soon.length && !buy.length && !today.length) return;
   const row = (icon, title, list, f) => el('button', { class: 'item', onclick: () => { medF = f; medQ = ''; go('meds'); } }, el('span', { class: 'ic' }, icon),
     el('span', { class: 't' }, el('b', null, title + ': ' + list.length), el('small', null, list.slice(0, 4).map(m => m.name).join(', '))), el('span', { class: 'muted' }, '›'));
   view.appendChild(el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '💊 Аптечка'), el('button', { class: 'small ghost', onclick: () => { medF = 'all'; go('meds'); } }, 'Открыть')),
+    today.map(c => el('div', { class: 'item homedose' }, el('span', { class: 'ic' }, '⏰'),
+      el('span', { class: 't' }, el('b', null, c.name), el('small', null, doseQty(c) + ' · день ' + (courseDayN(c, t) + 1) + ' из ' + c.days)), doseBtns(c, t))),
     ex.length ? row('⚠️', 'Просрочено', ex, 'expired') : null,
     soon.length ? row('⏳', 'Скоро истекает срок', soon, 'soon') : null,
     buy.length ? row('🛒', 'Купить', buy, 'buy') : null));

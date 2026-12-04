@@ -84,7 +84,9 @@ public class NotifReceiver extends BroadcastReceiver {
         String text = intent.getStringExtra("text");
         if (title == null) title = "Напоминание";
         if (text == null) text = "";
-        Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName()); // включённый сейчас значок (см. «живой значок»)
+        if (open == null) open = new Intent(ctx, MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent tap = PendingIntent.getActivity(ctx, 1, open, flags);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);

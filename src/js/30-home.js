@@ -137,6 +137,7 @@ screens.home = view => {
     el('div', { class: 'sub' },
       el('div', null, el('span', { class: 'l' }, kid ? 'Получил за месяц' : 'Доходы за месяц'), el('b', { class: 'num' }, '+' + fmt(sumType(c.mtx, 'income')))),
       el('div', null, el('span', { class: 'l' }, kid ? 'Потратил за месяц' : 'Расходы за месяц'), el('b', { class: 'num' }, '−' + fmt(sumType(c.mtx, 'expense')))))));
+  cdStrip(view);
   draftBanner(view);
 
   if (kid) { // детский режим: только самое простое

@@ -30,7 +30,8 @@ label.f>span,.lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:
 .muted{color:var(--muted)} .inc{color:var(--inc)} .exp{color:var(--exp)} .warn{color:var(--warn)}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.head h1{margin-right:auto}
+.head h1{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+@media (max-width:360px){.head{gap:4px}.head button.ghost{padding:8px 6px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .card>h2{margin-bottom:10px}
 .cardhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -582,6 +583,71 @@ button.lsite:hover{color:var(--accent)}
 .fpick button:active{background:var(--accent-soft)}
 .fpick.mine{border-color:var(--accent)}
 .fpick .x{padding:8px 12px 8px 4px;color:var(--muted)}
+/* ---------- люди: местное время, умения ---------- */
+.ptime{margin-top:6px;font-size:14px;color:var(--muted)}
+.ptime.night{color:var(--warn,#d38b1e);font-weight:600}
+.ptime small{font-weight:400;color:var(--muted)}
+.tzhint{display:block;margin-top:4px;font-size:13px}
+.skillchip{background:var(--accent-soft)!important;border-color:transparent!important}
+.skrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.skrow:last-child{border-bottom:0}
+.sknames{flex:1;min-width:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.linkbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--accent);cursor:pointer;min-height:0;border-radius:0}
+.linkbtn:hover{text-decoration:underline}
+.skillq{margin-bottom:12px}
+/* ---------- медкарта ---------- */
+.mchead{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
+.mcname{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.mcblood{flex:none;text-align:center;background:#d6453d;color:#fff;border-radius:14px;padding:6px 12px;min-width:84px}
+.mcblood small{display:block;font-size:11px;opacity:.9}
+.mcblood b{font-size:20px;white-space:nowrap}
+.mcrow{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:flex-start}
+.mck{flex:0 0 38%;max-width:200px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.mcv{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.mcrow.alert .mcv{color:var(--exp);font-weight:700}
+.mcrow.none .mcv{color:var(--muted)}
+.mccall{display:block;margin:0 0 6px;min-height:40px;text-align:left;white-space:normal}
+.mcbody.mcbig .mcname{font-size:24px}
+.mcbody.mcbig .mcv{font-size:19px}
+.mcbody.mcbig .mck{font-size:15px}
+.mcbody.mcbig{background:var(--card);border-radius:16px;padding:14px;margin-bottom:14px;text-align:left}
+.mcfull{background:var(--bg)}
+.mcfull .vbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:var(--text)}
+.mcscroll{flex:1;overflow:auto;padding:4px 14px calc(20px + env(safe-area-inset-bottom))}
+.icebtn{background:#d6453d!important;color:#fff!important;border-color:transparent!important;font-weight:700}
+#lock.ice{align-items:flex-start;overflow:auto}
+.icebox{width:100%;max-width:560px;margin:0 auto}
+.icebox h1{font-size:22px;margin:4px 0 6px}
+/* ---------- курс лечения ---------- */
+.course{padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.course:last-child{border-bottom:0}
+.course.over{opacity:.7}
+.course .track{height:6px;margin:2px 0 8px}
+.doses{display:flex;flex-wrap:wrap;gap:6px}
+.dose{min-height:40px;padding:6px 14px;border-radius:999px;font-variant-numeric:tabular-nums}
+.dose.on{background:var(--inc-soft);border-color:transparent;color:var(--inc);font-weight:700}
+.homedose{flex-wrap:wrap}
+.homedose .doses{flex-basis:100%;padding-left:44px}
+.times{display:flex;flex-direction:column;gap:8px}
+.ctime{max-width:260px}
+/* свои отсчёты на главной (2.1) */
+.cdstrip{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px;padding:2px 0 4px;scrollbar-width:none}
+.cdstrip::-webkit-scrollbar{display:none}
+.cdpill{flex:none;display:flex;align-items:center;gap:8px;max-width:86%;padding:8px 14px 8px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font:inherit;font-size:14px;text-align:left;white-space:nowrap}
+.cdpill .cde{font-size:20px;line-height:1}
+.cdpill .cdt{overflow:hidden;text-overflow:ellipsis}
+.cdpill b{font-weight:700}
+.cdpill.soon{border-color:var(--accent);background:var(--accent-soft)}
+.cdpill.today{background:var(--accent);border-color:var(--accent);color:#fff;animation:cdpulse 1.8s ease-in-out infinite}
+@keyframes cdpulse{50%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.cdpill.today{animation:none}}
+.cdprev{font-size:14px;margin:-4px 0 12px}
+@media (min-width:960px){.cdstrip{flex-wrap:wrap;overflow:visible}.cdpill{max-width:none}}
+/* праздничные темы года (2.1) */
+:root[data-hol="victory"] .hero{padding-top:24px}
+:root[data-hol="victory"] .hero::before{content:'';position:absolute;left:0;right:0;top:0;height:11px;pointer-events:none;background:linear-gradient(180deg,#141414 0 20%,#f08a00 20% 40%,#141414 40% 60%,#f08a00 60% 80%,#141414 80%)}
+:root[data-hol="cosmos"] .hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(1.2px 1.2px at 18% 30%,#fff,transparent),radial-gradient(1px 1px at 42% 70%,#fff,transparent),radial-gradient(1.4px 1.4px at 66% 22%,#fff,transparent),radial-gradient(1px 1px at 82% 58%,#fff,transparent),radial-gradient(1.2px 1.2px at 30% 88%,#fff,transparent);opacity:.7}
+:root[data-hol="maslenitsa"] .hero::before{content:'';position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,236,150,.55),rgba(255,214,90,0) 68%)}
 
 </style>
 </head>
@@ -2911,10 +2977,11 @@ var qrcode = function() {
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.1';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху), без дат. items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '2.1', items: ['Экстренная медкарта для себя и близких: группа крови, аллергии, болезни, лекарства, кому звонить. По желанию — кнопка «🚑 Экстренная медкарта» на экране входа без пароля, крупно для врача', 'Курс лечения: «по таблетке 2 раза в день, 10 дней» — напоминание о каждом приёме и галочка «выпил»; таблетки в аптечке убывают сами', 'Свои отсчёты на главной: «До отпуска 23 дня», «До свадьбы 120 дней», можно каждый год', 'Местное время знакомых: «У Пети сейчас 2 ночи — лучше не звонить», а ночью звонок переспросит', 'Годовщина знакомства: «вы знакомы 10 лет» — в карточке, в датах и календаре', '«Кто что умеет»: запишите умения людей и найдите, кто поможет с машиной, ремонтом или налогами', 'Две копии сразу: запасное облако — та же зашифрованная база, например, в Яндекс Диске и GitHub одновременно', 'Анимированные праздничные темы на весь год: Масленица с падающими блинами, 8 Марта с лепестками и мимозой, День космонавтики со звёздами и ракетой, День Победы с салютом, Золотая осень с листьями', 'Живой значок: в декабре — со снегом, в ваш день рождения — в праздничном колпаке'] },
   { v: '2.0.3', items: ['Поля в паролях — из готового списка: телефон, почта, имя, фамилия, отчество, дата создания, IP регистрации и другие', 'Свои названия полей запоминаются в «Моих полях» и потом выбираются в один тап', 'Поле в карточке: слева название, справа значение целиком; тап по значению копирует, у ссылки — кнопка «Открыть в браузере»', 'К операции можно прикрепить PDF-чек из банка через «Фото или PDF» — сумма, дата и получатель заполнятся сами', 'Понимает квитанции банков и кассовые чеки в PDF, в том числе защищённые от изменения; PDF открывается прямо в приложении', 'История версий — без дат, только номера версий'] },
   { v: '2.0.2', items: ['Новогодние темы: «Новогодняя ночь» с падающим снегом и мерцающей гирляндой и светлая «Зимняя сказка» со снегом', 'На главной — отсчёт до Нового года, а на карточке баланса лежит снег', 'Снег и гирлянду можно выключить в настройках темы; при «Уменьшить движение» в системе снег не идёт', 'Исправлено: при крупном шрифте в телефоне карточки «Быстрых действий» и плитки меню больше не вылезают за край'] },
   { v: '2.0.1', items: ['Новое «Меню» справа внизу в каждом разделе: все функции плитками, быстрые действия и поиск — «чек», «аптечка», «облако»', 'Чек или квитанцию можно сканировать прямо с главной: кнопка «Чек по QR» рядом с «Расход», «Доход», «Перевод»', 'В форме операции кнопка сканера стала крупной и заметной', 'Боковое меню: поиск функций, кнопка «🧾 Чек», группы «Разделы», «Полезное», «Приложение»', 'В «Файлах» — переключатель: все, фото и видео, музыка, документы'] },
@@ -3007,6 +3074,11 @@ Object.assign(THEMES, {
 // Праздничные: fx — анимация (снег), garland — мерцающая гирлянда сверху, ny — отсчёт до Нового года на главной
 Object.assign(THEMES, {
   newyear:  mkTheme({ name: 'Новогодняя ночь', group: 'Праздничные', ny: 1, fx: 'snow', garland: 1, light: 0, bg: '#0a1428', card: '#121f3a', text: '#f2f5ff', muted: '#9fb0d0', line: '#22355a', accent: '#ff5d6c', accentText: '#2a0008', hero: 'linear-gradient(135deg,#c8182f,#7d0f26 55%,#0f5a3a)', heroText: '#fff8e8', deco: '🎄', bgImage: 'radial-gradient(140% 70% at 50% -15%,#1d3672,#0a1428 62%)' }),
+  maslenitsa: mkTheme({ name: 'Масленица', group: 'Праздничные', hol: 'maslenitsa', fx: 'pancakes', light: 1, bg: '#fff6e8', card: '#ffffff', text: '#3b2412', muted: '#8a6a50', line: '#f2e0c8', accent: '#d2501b', accentText: '#ffffff', hero: 'linear-gradient(135deg,#f7a81c,#e2591f 58%,#b8341b)', heroText: '#ffffff', deco: '🥞', bgImage: 'radial-gradient(110% 55% at 88% -12%,#ffe07a,#fff6e8 58%)' }),
+  march8:   mkTheme({ name: '8 Марта', group: 'Праздничные', hol: 'march8', fx: 'petals', light: 1, bg: '#fff2f6', card: '#ffffff', text: '#3a1d2a', muted: '#8b6374', line: '#f6dbe4', accent: '#d23c70', accentText: '#ffffff', hero: 'linear-gradient(135deg,#ff7ea6,#d23c70 60%,#9b2f8a)', heroText: '#ffffff', deco: '🌷', bgImage: 'linear-gradient(180deg,#ffdfea,#fff2f6 45%)' }),
+  cosmos:   mkTheme({ name: 'День космонавтики', group: 'Праздничные', hol: 'cosmos', fx: 'stars', light: 0, bg: '#070b1f', card: '#10173a', text: '#eef1ff', muted: '#97a2d4', line: '#222c5c', accent: '#ff8a4c', accentText: '#2a0d00', hero: 'linear-gradient(135deg,#1d2c7e,#3c1f74 58%,#0b4a8a)', heroText: '#ffffff', deco: '🚀', bgImage: 'radial-gradient(130% 70% at 20% -10%,#27327e,#070b1f 60%)' }),
+  victory:  mkTheme({ name: 'День Победы', group: 'Праздничные', hol: 'victory', fx: 'salute', light: 0, bg: '#130b0b', card: '#1f1414', text: '#fbf1e6', muted: '#bea392', line: '#3a2622', accent: '#ffb52e', accentText: '#2a1700', hero: 'linear-gradient(135deg,#a8171c,#650e12 60%,#2c0708)', heroText: '#fff3d6', deco: '⭐', bgImage: 'radial-gradient(130% 70% at 50% -15%,#3d1515,#130b0b 60%)' }),
+  autumn:   mkTheme({ name: 'Золотая осень', group: 'Праздничные', hol: 'autumn', fx: 'leaves', light: 1, bg: '#fbf3e8', card: '#ffffff', text: '#33241a', muted: '#85705f', line: '#efdfcc', accent: '#c4511a', accentText: '#ffffff', hero: 'linear-gradient(135deg,#e88a26,#c4511a 55%,#7a3b12)', heroText: '#ffffff', deco: '🍁', bgImage: 'linear-gradient(180deg,#fde3bf,#fbf3e8 45%)' }),
   snowy:    mkTheme({ name: 'Зимняя сказка', group: 'Праздничные', ny: 1, fx: 'snow', light: 1, bg: '#eef5fc', card: '#ffffff', text: '#14233a', muted: '#5b6d87', line: '#d8e5f3', accent: '#1f6fd1', accentText: '#ffffff', hero: 'linear-gradient(135deg,#2f7fe6,#5a5fd8 60%,#8fc8ff)', heroText: '#ffffff', deco: '❄️', bgImage: 'linear-gradient(180deg,#d9eafb,#eef5fc 45%)' }),
 });
 
@@ -3047,7 +3119,7 @@ const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#
 const MED_FORMS = { pill: ['💊', 'Таблетки'], caps: ['💊', 'Капсулы'], syrup: ['🧴', 'Сироп'], drops: ['💧', 'Капли'], spray: ['🌬️', 'Спрей'], cream: ['🧴', 'Мазь, крем'],
   powder: ['🥄', 'Порошок'], amp: ['💉', 'Ампулы'], band: ['🩹', 'Перевязка'], device: ['🌡️', 'Прибор'], other: ['📦', 'Другое'] };
 const MED_UNITS = ['шт', 'уп', 'мл', 'г', 'доз'];
-const HOME_SECTIONS = { quick: 'Быстрые действия: расход, доход, перевод, чек по QR', accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', meds: 'Аптечка: сроки годности', tiles: 'Плитки разделов', recent: 'Последние операции' };
+const HOME_SECTIONS = { quick: 'Быстрые действия: расход, доход, перевод, чек по QR', accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', meds: 'Аптечка: приём лекарств и сроки годности', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -3127,7 +3199,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], medcards: [], courses: [], countdowns: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0, docsAdded: 0, gens: 0, syncs: 0, alliance: 0, wandemin: 0, thanks: 0, drawer: 0, night: 0, holiday: 0, f13: 0, changelog: 0, pwlong: 0 }
   };
 }
@@ -3140,7 +3212,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], medcards: [], courses: [], countdowns: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -3167,8 +3239,11 @@ function normalize(d) {
   if (s.workHours === false) out.settings.workHours = false;
   if (s.medPush === false) out.settings.medPush = false;
   if (s.fx === false) out.settings.fx = false;
+  if (s.liveIcon === false) out.settings.liveIcon = false;
+  if (/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s.myBd || ''))) out.settings.myBd = s.myBd;
   if (Array.isArray(s.myFields)) { const seen = {}; out.settings.myFields = s.myFields.map(x => ({ k: S(x && x.k, 60).trim(), hid: !!(x && x.hid) })).filter(x => x.k && !seen[x.k.toLowerCase()] && (seen[x.k.toLowerCase()] = 1)).slice(0, 100); }
   if (I(s.nyOffer) >= 2000 && I(s.nyOffer) <= 2100) out.settings.nyOffer = I(s.nyOffer);
+  out.settings.holSeen = A(s.holSeen).filter(k => /^[a-z0-9]{2,20}\d{4}$/.test(String(k))).slice(-12);
   if (I(s.recapSeen) >= 2000 && I(s.recapSeen) <= 2100) out.settings.recapSeen = I(s.recapSeen);
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
   if (I(s.salary) > 0) out.settings.salary = I(s.salary);
@@ -3304,7 +3379,8 @@ function normalize(d) {
     return { id: ID(x.id), name, nick: S(x.nick, 40).trim(), group: S(x.group, 30).trim(), tags: L(x.tags, 20, 30), fav: !!x.fav, photo: S(x.photo, 40).replace(/[^\w-]/g, ''),
       bd: MD(x.bd), by: MD(x.bd) ? YR(x.by) : 0,
       contacts: A(x.contacts).slice(0, 20).map(c => ({ k: CONTACT_KINDS[c && c.k] ? c.k : 'other', v: S(c && c.v, 300).trim() })).filter(c => c.v),
-      city: S(x.city, 60).trim(), work: S(x.work, 120).trim(), met: S(x.met, 300).trim(),
+      city: S(x.city, 60).trim(), tz: /^(?:[A-Z][\w+-]*\/[\w+-]+(?:\/[\w+-]+)?|Etc\/UTC)$/.test(String(x.tz || '')) ? S(x.tz, 40) : '', work: S(x.work, 120).trim(), met: S(x.met, 300).trim(),
+      since: /^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/.test(String(x.since || '')) ? x.since : '', skills: L(x.skills, 30, 40),
       likes: L(x.likes, 40, 40), dislikes: L(x.dislikes, 40, 40), habits: S(x.habits, 2000), character: S(x.character, 2000), food: S(x.food, 1000), sizes: S(x.sizes, 300), note: S(x.note, 5000),
       gifts: A(x.gifts).slice(0, 50).map(g => ({ id: ID(g && g.id), t: S(g && g.t, 120).trim(), done: !!(g && g.done) })).filter(g => g.t),
       dates: A(x.dates).slice(0, 20).map(g => ({ id: ID(g && g.id), t: S(g && g.t, 60).trim(), d: MD(g && g.d), y: YR(g && g.y) })).filter(g => g.t && g.d),
@@ -3336,6 +3412,28 @@ function normalize(d) {
       note: S(x.note, 1000), min: Math.max(0, Math.min(100000, I(x.min))), buy: !!x.buy, upd: Math.max(0, Number(x.upd) || 0) });
   });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
+  const TM = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+  A(d.medcards).slice(0, 30).forEach(x => {
+    const me = !!(x && x.me), pid = S(x && x.pid, 40).replace(/[^\w-]/g, ''), name = S(x && x.name, 80).trim();
+    if (!me && !pid && !name) return;
+    out.medcards.push({ id: ID(x.id), me, pid, name, bd: D(x.bd), blood: ['O(I)', 'A(II)', 'B(III)', 'AB(IV)'].indexOf(x.blood) >= 0 ? x.blood : '', rh: x.rh === '+' || x.rh === '−' ? x.rh : '',
+      allergy: S(x.allergy, 1000), chronic: S(x.chronic, 1000), meds: S(x.meds, 1000), notes: S(x.notes, 1000), oms: S(x.oms, 40),
+      contacts: A(x.contacts).slice(0, 4).map(c => ({ n: S(c && c.n, 60).trim(), v: S(c && c.v, 40).trim() })).filter(c => c.v), lock: !!x.lock, upd: Math.max(0, Number(x.upd) || 0) });
+  });
+  if (out.medcards.filter(c => c.me).length > 1) out.medcards.forEach((c, i) => { if (c.me && out.medcards.findIndex(z => z.me) !== i) c.me = false; });
+  A(d.courses).slice(0, 200).forEach(x => {
+    const name = S(x && x.name, 80).trim(), start = D(x && x.start), times = Array.from(new Set(A(x && x.times).map(TM).filter(Boolean))).sort().slice(0, 6);
+    if (!name || !start || !times.length) return;
+    const done = {};
+    if (x.done && typeof x.done === 'object') Object.keys(x.done).sort().slice(-400).forEach(k => { const v = String(x.done[k] || ''); if (D(k) && /^[01]{1,6}$/.test(v) && /1/.test(v)) done[k] = v.slice(0, times.length); });
+    out.courses.push({ id: ID(x.id), name, med: S(x.med, 40).replace(/[^\w-]/g, ''), who: S(x.who, 60).trim(), dose: Math.max(0, Math.min(1000, Math.round(Number(x.dose) * 10) / 10 || 0)),
+      unit: MED_UNITS.indexOf(x.unit) >= 0 ? x.unit : 'шт', times, start, days: Math.min(365, Math.max(1, I(x.days) || 1)), note: S(x.note, 200), remind: x.remind !== false, done, upd: Math.max(0, Number(x.upd) || 0) });
+  });
+  A(d.countdowns).slice(0, 50).forEach(x => {
+    const t = S(x && x.t, 60).trim(), date = D(x && x.d);
+    if (!t || !date) return;
+    out.countdowns.push({ id: ID(x.id), t, e: S(x.e, 8) || '⏳', d: date, y: !!x.y, home: x.home !== false, upd: Math.max(0, Number(x.upd) || 0) });
+  });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {
     const name = S(x && x.name, 80).trim(); if (!name) return null;
@@ -3875,7 +3973,7 @@ const vault = {
     const r = vaultRecord();
     Object.assign(r, noiseSlot2());
     localStorage.setItem(ENC_KEY, JSON.stringify(r));
-    [DRAFT_KEY + DECOY, SYNC_KEY + DECOY].forEach(k => localStorage.removeItem(k));
+    [DRAFT_KEY + DECOY, SYNC_KEY + DECOY, SYNC_KEY + DECOY + '-m'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + DECOY); indexedDB.deleteDatabase(KV_NAME + DECOY); } catch (e) { /* не страшно */ }
   },
   /** Выключает шифрование. Данные карт при этом удаляются — без шифрования они не хранятся. */
@@ -3899,7 +3997,7 @@ function applyTheme() {
   if (id === 'auto') id = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const t = THEMES[id] || THEMES.light, st = document.documentElement.style;
   Object.keys(t).forEach(k => {
-    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco' && k !== 'fx') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
+    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco' && k !== 'fx' && k !== 'hol') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
   });
   st.setProperty('--hero', t.hero || t.accent);
   st.setProperty('--hero-text', t.heroText || t.accentText);
@@ -4107,6 +4205,7 @@ function render() {
   if (cards.length === 1) cards[0].classList.add('wide');
   drawNav();
   fitGrid();
+  liveIcon();
   if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
 /** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
@@ -4155,79 +4254,310 @@ function download(name, text, mime) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/* ---------- праздничные эффекты тем: снег, гирлянда, отсчёт до Нового года ---------- */
-const FX = { cv: null, ctx: null, raf: 0, last: 0, flakes: [], w: 0, h: 0, dpr: 1, dark: true, t: 0 };
+/* ---------- праздничные эффекты тем: снег, блины, лепестки, звёзды, салют, листья; гирлянда; отсчёт до праздника ----------
+   Всё рисуется на одном прозрачном холсте поверх экрана (не мешает нажатиям), ~30 кадров в секунду. */
+const FX = { cv: null, ctx: null, raf: 0, last: 0, parts: [], extra: [], w: 0, h: 0, dpr: 1, dark: true, t: 0, kind: '', next: 0, next2: 0 };
 const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const fxR = (a, b) => a + Math.random() * (b - a);
+const fxPick = a => a[Math.floor(Math.random() * a.length)];
 
 /** Включает или выключает эффекты под тему. Вызывается из applyTheme. */
 function themeFx(t) {
   const root = document.documentElement, on = state.settings.fx !== false;
   root.setAttribute('data-ny', t.ny ? '1' : '');
+  root.setAttribute('data-hol', t.hol || '');
   const gl = !!(t.garland && on);
   root.setAttribute('data-garland', gl ? '1' : '');
   let g = document.getElementById('garland');
   if (gl && !g && document.body) document.body.appendChild(g = el('div', { id: 'garland', 'aria-hidden': 'true' }));
   if (!gl && g) g.remove();
-  if (t.fx === 'snow' && on && !reducedMotion()) snowStart(!t.light); else snowStop();
+  if (t.fx && FX_KINDS[t.fx] && on && !reducedMotion()) fxStart(t.fx, !t.light); else fxStop();
 }
 
-function snowStart(dark) {
-  FX.dark = dark;
+function fxStart(kind, dark) {
   if (!document.body) return;
+  if (FX.kind !== kind || FX.dark !== dark) { FX.parts = []; FX.extra = []; FX.next = FX.next2 = 0; }
+  FX.kind = kind; FX.dark = dark;
   if (!FX.cv) {
     FX.cv = el('canvas', { id: 'snow', 'aria-hidden': 'true' });
     document.body.appendChild(FX.cv);
     FX.ctx = FX.cv.getContext('2d');
-    window.addEventListener('resize', snowSize);
-    snowSize();
+    window.addEventListener('resize', fxSize);
   }
-  if (!FX.raf) { FX.last = 0; FX.raf = requestAnimationFrame(snowTick); }
+  fxSize();
+  if (!FX.raf) { FX.last = 0; FX.raf = requestAnimationFrame(fxTick); }
 }
-function snowStop() {
+function fxStop() {
   if (FX.raf) cancelAnimationFrame(FX.raf);
-  FX.raf = 0;
-  if (FX.cv) { window.removeEventListener('resize', snowSize); FX.cv.remove(); FX.cv = FX.ctx = null; FX.flakes = []; }
+  FX.raf = 0; FX.kind = '';
+  if (FX.cv) { window.removeEventListener('resize', fxSize); FX.cv.remove(); FX.cv = FX.ctx = null; FX.parts = []; FX.extra = []; }
 }
-function snowFlake(top) {
-  const r = 0.8 + Math.pow(Math.random(), 2.2) * 3.4; // много мелких, мало крупных
-  return { x: Math.random() * FX.w, y: top ? -10 - Math.random() * 40 : Math.random() * FX.h, r,
-    vy: 14 + r * 11 + Math.random() * 10, ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 1.4, amp: 6 + Math.random() * 18,
-    a: 0.45 + Math.random() * 0.5, star: r > 2.9, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.2 };
-}
-function snowSize() {
+function fxSize() {
   if (!FX.cv) return;
   FX.dpr = Math.min(2, window.devicePixelRatio || 1);
   FX.w = window.innerWidth; FX.h = window.innerHeight;
   FX.cv.width = Math.round(FX.w * FX.dpr); FX.cv.height = Math.round(FX.h * FX.dpr);
-  const n = Math.max(24, Math.min(90, Math.round(FX.w * FX.h / 9000)));
-  while (FX.flakes.length < n) FX.flakes.push(snowFlake(false));
-  FX.flakes.length = n;
+  const k = FX_KINDS[FX.kind];
+  if (!k || !k.dens) return;
+  const n = Math.max(k.min, Math.min(k.max, Math.round(FX.w * FX.h / k.dens)));
+  while (FX.parts.length < n) FX.parts.push(k.make(false));
+  FX.parts.length = n;
 }
-function snowTick(ts) {
-  FX.raf = requestAnimationFrame(snowTick);
-  if (FX.last && ts - FX.last < 32) return; // ~30 кадров в секунду — снегу больше не нужно, батарея целее
+function fxTick(ts) {
+  FX.raf = requestAnimationFrame(fxTick);
+  if (FX.last && ts - FX.last < 32) return; // ~30 кадров в секунду — больше не нужно, батарея целее
   const dt = FX.last ? Math.min(0.1, (ts - FX.last) / 1000) : 0.016;
   FX.last = ts; FX.t += dt;
-  const c = FX.ctx, d = FX.dpr, wind = Math.sin(FX.t * 0.23) * 10 + Math.sin(FX.t * 0.07) * 6;
+  const c = FX.ctx, d = FX.dpr, k = FX_KINDS[FX.kind];
+  if (!c || !k) return;
   c.setTransform(d, 0, 0, d, 0, 0);
   c.clearRect(0, 0, FX.w, FX.h);
-  const col = FX.dark ? '255,255,255' : '96,148,210';
-  FX.flakes.forEach((f, i) => {
-    f.y += f.vy * dt; f.ph += f.sw * dt; f.rot += f.vr * dt;
-    const x = f.x + Math.sin(f.ph) * f.amp + wind * (f.r / 2);
-    if (f.y > FX.h + 8) { FX.flakes[i] = snowFlake(true); return; }
-    if (x < -20) f.x += FX.w + 40; else if (x > FX.w + 20) f.x -= FX.w + 40;
-    if (f.star) { // крупная снежинка — шесть лучиков
-      c.save(); c.translate(x, f.y); c.rotate(f.rot);
-      c.strokeStyle = 'rgba(' + col + ',' + f.a + ')'; c.lineWidth = 1; c.lineCap = 'round';
-      c.beginPath();
-      for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3, R = f.r * 1.9; c.moveTo(0, 0); c.lineTo(Math.cos(an) * R, Math.sin(an) * R); }
-      c.stroke(); c.restore();
-    } else {
-      c.fillStyle = 'rgba(' + col + ',' + f.a + ')';
-      c.beginPath(); c.arc(x, f.y, f.r, 0, 6.2832); c.fill();
-    }
+  if (k.tick) { k.tick(c, dt); return; }
+  // всё, что падает: качается, крутится, ветер то сильнее, то слабее
+  const wind = Math.sin(FX.t * 0.23) * 10 + Math.sin(FX.t * 0.07) * 6;
+  FX.parts.forEach((f, i) => {
+    f.y += f.vy * dt; f.ph += f.sw * dt; f.rot += f.vr * dt; f.fp += f.fs * dt;
+    const x = f.x + Math.sin(f.ph) * f.amp + wind * f.wk;
+    if (f.y > FX.h + f.r * 3 + 10) { FX.parts[i] = k.make(true); return; }
+    if (x < -40) f.x += FX.w + 80; else if (x > FX.w + 40) f.x -= FX.w + 80;
+    k.draw(c, f, x);
   });
+}
+/** Общая заготовка падающей частицы. */
+const fxFall = (top, r, vy, o) => Object.assign({ x: Math.random() * FX.w, y: top ? -12 - r * 3 - Math.random() * 40 : Math.random() * FX.h, r, vy,
+  ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 1.4, amp: 6 + Math.random() * 18, wk: r / 2, a: 0.45 + Math.random() * 0.5,
+  rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.2, fp: Math.random() * 6.28, fs: 0 }, o || {});
+
+/* ----- снег ----- */
+function snowFlake(top) {
+  const r = 0.8 + Math.pow(Math.random(), 2.2) * 3.4; // много мелких, мало крупных
+  return fxFall(top, r, 14 + r * 11 + Math.random() * 10, { star: r > 2.9 });
+}
+function drawFlake(c, f, x, col) {
+  if (f.star) { // крупная снежинка — шесть лучиков
+    c.save(); c.translate(x, f.y); c.rotate(f.rot);
+    c.strokeStyle = 'rgba(' + col + ',' + f.a + ')'; c.lineWidth = 1; c.lineCap = 'round';
+    c.beginPath();
+    for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3, R = f.r * 1.9; c.moveTo(0, 0); c.lineTo(Math.cos(an) * R, Math.sin(an) * R); }
+    c.stroke(); c.restore();
+  } else {
+    c.fillStyle = 'rgba(' + col + ',' + f.a + ')';
+    c.beginPath(); c.arc(x, f.y, f.r, 0, 6.2832); c.fill();
+  }
+}
+const snowCol = () => FX.dark ? '255,255,255' : '96,148,210';
+
+/* ----- Масленица: блины переворачиваются в полёте ----- */
+function pancake(top) {
+  if (Math.random() < 0.3) return snowFlake(top); // конец зимы — ещё снежок
+  const r = fxR(9, 17);
+  return fxFall(top, r, fxR(24, 40), { pan: 1, wk: 0.4, vr: (Math.random() - 0.5) * 0.8, fs: fxR(1.2, 2.6), a: 1,
+    spots: Array.from({ length: 6 }, () => ({ a: Math.random() * 6.28, d: Math.random() * 0.7, s: fxR(0.1, 0.2) })) });
+}
+function drawPancake(c, f, x) {
+  if (!f.pan) return drawFlake(c, f, x, FX.dark ? '255,255,255' : '170,190,215');
+  const k = Math.cos(f.fp), sy = Math.max(0.16, Math.abs(k)), top = k > 0;
+  c.save(); c.translate(x, f.y); c.rotate(f.rot); c.scale(1, sy);
+  const g = c.createRadialGradient(-f.r * 0.25, -f.r * 0.25, f.r * 0.1, 0, 0, f.r);
+  g.addColorStop(0, top ? '#ffd98a' : '#ffe6ad'); g.addColorStop(0.75, top ? '#f2ae47' : '#f6cc7c'); g.addColorStop(1, top ? '#c9771f' : '#e0a24c');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, f.r, 0, 6.2832); c.fill();
+  if (top) { // поджаристые пятнышки
+    c.fillStyle = 'rgba(160,82,20,.55)';
+    f.spots.forEach(s => { c.beginPath(); c.arc(Math.cos(s.a) * s.d * f.r, Math.sin(s.a) * s.d * f.r, s.s * f.r, 0, 6.2832); c.fill(); });
+  }
+  c.restore();
+}
+
+/* ----- 8 Марта: лепестки тюльпанов и пушистая мимоза ----- */
+const PETALS = ['#ff6f9a', '#ff8fb1', '#e94a7a', '#ffc2d4', '#f2557f', '#ffffff'];
+function petal(top) {
+  if (Math.random() < 0.3) { const r = fxR(2.2, 4.2); return fxFall(top, r, fxR(18, 30), { mim: 1, a: fxR(0.75, 1) }); }
+  const r = fxR(6, 11);
+  return fxFall(top, r, fxR(20, 34), { pet: fxPick(PETALS), wk: 0.6, vr: (Math.random() - 0.5) * 2.2, fs: fxR(1.5, 3.2), a: fxR(0.75, 0.95), amp: fxR(14, 30) });
+}
+function drawPetal(c, f, x) {
+  if (f.mim) { // шарик мимозы
+    const g = c.createRadialGradient(x - f.r * 0.3, f.y - f.r * 0.3, 0, x, f.y, f.r * 1.3);
+    g.addColorStop(0, 'rgba(255,240,120,' + f.a + ')'); g.addColorStop(0.6, 'rgba(255,207,40,' + f.a + ')'); g.addColorStop(1, 'rgba(255,190,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, f.y, f.r * 1.3, 0, 6.2832); c.fill();
+    return;
+  }
+  c.save(); c.translate(x, f.y); c.rotate(f.rot); c.scale(Math.max(0.25, Math.abs(Math.cos(f.fp))), 1);
+  c.globalAlpha = f.a; c.fillStyle = f.pet;
+  c.beginPath(); c.moveTo(0, -f.r);
+  c.bezierCurveTo(f.r * 0.9, -f.r * 0.6, f.r * 0.75, f.r * 0.7, 0, f.r);
+  c.bezierCurveTo(-f.r * 0.75, f.r * 0.7, -f.r * 0.9, -f.r * 0.6, 0, -f.r);
+  c.fill();
+  c.globalAlpha = f.a * 0.35; c.strokeStyle = '#fff'; c.lineWidth = 0.8;
+  c.beginPath(); c.moveTo(0, -f.r * 0.7); c.lineTo(0, f.r * 0.7); c.stroke();
+  c.restore();
+}
+
+/* ----- Золотая осень: кружатся листья ----- */
+const LEAVES = ['#e2631d', '#f0a020', '#c8381a', '#d9862a', '#a8551a', '#f2c230'];
+function leaf(top) {
+  const r = fxR(7, 13);
+  return fxFall(top, r, fxR(22, 38), { col: fxPick(LEAVES), wk: 0.9, vr: (Math.random() - 0.5) * 2.6, fs: fxR(1, 2.4), a: fxR(0.8, 1), amp: fxR(18, 40) });
+}
+// силуэт кленового листа (правая половина, от верхушки к черешку; левая — зеркально)
+const MAPLE = [[0, -1], [0.13, -0.66], [0.3, -0.76], [0.27, -0.42], [0.6, -0.56], [0.5, -0.25], [0.95, -0.17], [0.66, 0.07], [0.76, 0.3], [0.36, 0.22], [0.16, 0.44], [0.05, 0.38]];
+function drawLeaf(c, f, x) {
+  c.save(); c.translate(x, f.y); c.rotate(f.rot); c.scale(Math.max(0.3, Math.abs(Math.cos(f.fp))), 1);
+  c.globalAlpha = f.a; c.fillStyle = f.col;
+  const r = f.r * 1.15;
+  c.beginPath();
+  MAPLE.forEach((q, i) => i ? c.lineTo(q[0] * r, q[1] * r) : c.moveTo(q[0] * r, q[1] * r));
+  for (let i = MAPLE.length - 1; i > 0; i--) c.lineTo(-MAPLE[i][0] * r, MAPLE[i][1] * r);
+  c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(110,45,10,.55)'; c.lineWidth = 0.9; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, -r * 0.7); c.lineTo(0, r * 0.95);       // жилка и черешок
+  c.moveTo(0, 0.1 * r); c.lineTo(r * 0.55, -r * 0.35); c.moveTo(0, 0.1 * r); c.lineTo(-r * 0.55, -r * 0.35); c.stroke();
+  c.restore();
+}
+
+/* ----- День космонавтики: мерцают звёзды, пролетают метеоры и ракета ----- */
+function starsTick(c, dt) {
+  if (!FX.parts.length) {
+    const n = Math.max(40, Math.min(140, Math.round(FX.w * FX.h / 5000)));
+    for (let i = 0; i < n; i++) FX.parts.push({ x: Math.random() * FX.w, y: Math.random() * FX.h, r: 0.4 + Math.pow(Math.random(), 3) * 1.4, ph: Math.random() * 6.28, sp: fxR(0.8, 2.6), a: fxR(0.35, 0.85) });
+    FX.next = FX.t + fxR(1.5, 4); FX.next2 = FX.t + 2;
+  }
+  const col = FX.dark ? '255,255,255' : '60,80,160';
+  FX.parts.forEach(s => {
+    const al = s.a * (0.5 + 0.5 * Math.sin(FX.t * s.sp + s.ph));
+    c.fillStyle = 'rgba(' + col + ',' + al.toFixed(3) + ')';
+    c.beginPath(); c.arc(s.x, s.y, s.r, 0, 6.2832); c.fill();
+    if (s.r > 1.35 && al > 0.5) { c.strokeStyle = 'rgba(' + col + ',' + (al * 0.6).toFixed(3) + ')'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(s.x - s.r * 3, s.y); c.lineTo(s.x + s.r * 3, s.y); c.moveTo(s.x, s.y - s.r * 3); c.lineTo(s.x, s.y + s.r * 3); c.stroke(); }
+  });
+  if (FX.t > FX.next) { // метеор
+    FX.next = FX.t + fxR(3, 7);
+    const sp = fxR(420, 640), an = fxR(0.45, 0.75);
+    FX.extra.push({ m: 1, x: fxR(0.2, 1.1) * FX.w, y: fxR(-0.05, 0.35) * FX.h, vx: -Math.cos(an) * sp, vy: Math.sin(an) * sp, life: fxR(0.7, 1.1), max: 1 });
+  }
+  if (FX.t > FX.next2) { // ракета
+    FX.next2 = FX.t + fxR(9, 15);
+    const sp = fxR(150, 210), an = fxR(-1.25, -0.95);
+    FX.extra.push({ rk: 1, x: fxR(0.05, 0.55) * FX.w, y: FX.h + 30, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: 12, max: 12 });
+  }
+  FX.extra = FX.extra.filter(o => {
+    o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt;
+    if (o.m) {
+      const al = Math.max(0, Math.min(1, o.life * 2)), tx = o.x - o.vx * 0.16, ty = o.y - o.vy * 0.16;
+      const g = c.createLinearGradient(o.x, o.y, tx, ty);
+      g.addColorStop(0, 'rgba(' + col + ',' + al + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+      c.strokeStyle = g; c.lineWidth = 1.6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(tx, ty); c.stroke();
+      return o.life > 0;
+    }
+    if (o.fl) { // искры из сопла
+      const al = Math.max(0, o.life / o.max);
+      c.fillStyle = 'rgba(255,' + Math.round(120 + 100 * al) + ',40,' + (al * 0.8).toFixed(3) + ')';
+      c.beginPath(); c.arc(o.x, o.y, 1 + 2.2 * al, 0, 6.2832); c.fill();
+      return o.life > 0;
+    }
+    drawRocket(c, o);
+    const back = Math.atan2(o.vy, o.vx) + Math.PI;
+    for (let k = 0; k < 2; k++) FX.extra.push({ fl: 1, x: o.x + Math.cos(back) * 16, y: o.y + Math.sin(back) * 16, vx: Math.cos(back + fxR(-0.35, 0.35)) * fxR(40, 90), vy: Math.sin(back + fxR(-0.35, 0.35)) * fxR(40, 90), life: fxR(0.3, 0.6), max: 0.6 });
+    return o.life > 0 && o.y > -60 && o.x < FX.w + 60;
+  });
+}
+function drawRocket(c, o) {
+  c.save(); c.translate(o.x, o.y); c.rotate(Math.atan2(o.vy, o.vx) + Math.PI / 2);
+  const fl = 6 + Math.sin(FX.t * 40) * 2;
+  c.fillStyle = '#ffb02e'; c.beginPath(); c.moveTo(-3.5, 12); c.lineTo(0, 12 + fl + 4); c.lineTo(3.5, 12); c.fill();        // пламя
+  c.fillStyle = '#d8342c'; c.beginPath(); c.moveTo(-5, 6); c.lineTo(-10, 14); c.lineTo(-4, 12); c.fill(); c.beginPath(); c.moveTo(5, 6); c.lineTo(10, 14); c.lineTo(4, 12); c.fill(); // крылья
+  c.fillStyle = '#f2f4f8'; c.beginPath(); c.moveTo(0, -16); c.bezierCurveTo(6, -9, 6, 4, 4.5, 12); c.lineTo(-4.5, 12); c.bezierCurveTo(-6, 4, -6, -9, 0, -16); c.fill();   // корпус
+  c.fillStyle = '#d8342c'; c.beginPath(); c.moveTo(0, -16); c.bezierCurveTo(3.4, -12, 4.4, -9, 4.8, -7); c.lineTo(-4.8, -7); c.bezierCurveTo(-4.4, -9, -3.4, -12, 0, -16); c.fill(); // нос
+  c.fillStyle = '#4aa8ff'; c.beginPath(); c.arc(0, -1, 2.4, 0, 6.2832); c.fill();   // иллюминатор
+  c.restore();
+}
+
+/* ----- День Победы: праздничный салют ----- */
+const SALUTE = [['#ff3b3b', '#ffd34d'], ['#ffd34d', '#ffffff'], ['#ff9b2f', '#ffd34d'], ['#ffffff', '#ff3b3b'], ['#5ad1ff', '#ffffff'], ['#ff5ab4', '#ffd34d']];
+function saluteTick(c, dt) {
+  const sparks = FX.extra;
+  if (FX.t > FX.next && FX.parts.length + sparks.length < 520) {
+    FX.next = FX.t + fxR(0.6, 1.5);
+    FX.parts.push({ x: fxR(0.12, 0.88) * FX.w, y: FX.h + 6, vy: -fxR(420, 560) * Math.min(1, FX.h / 800 + 0.25), ty: fxR(0.1, 0.36) * FX.h, cols: fxPick(SALUTE) });
+  }
+  c.globalCompositeOperation = FX.dark ? 'lighter' : 'source-over';
+  FX.parts = FX.parts.filter(r => {
+    r.vy += 260 * dt; r.y += r.vy * dt;
+    if (r.y <= r.ty || r.vy > -60) { // взрыв
+      const n = Math.round(fxR(56, 84)), sp = fxR(120, 195), ring = Math.random() < 0.5;
+      for (let k = 0; k < n; k++) {
+        const an = k / n * 6.2832 + fxR(-0.05, 0.05), v = sp * (ring ? fxR(0.92, 1) : Math.sqrt(Math.random()));
+        sparks.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, life: fxR(1.1, 1.9), max: 1.9, col: k % 3 ? r.cols[0] : r.cols[1] });
+      }
+      return false;
+    }
+    c.fillStyle = 'rgba(255,220,150,.9)'; c.beginPath(); c.arc(r.x, r.y, 1.8, 0, 6.2832); c.fill();
+    c.strokeStyle = 'rgba(255,200,120,.35)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x, r.y - r.vy * 0.05); c.stroke();
+    return true;
+  });
+  FX.extra = sparks.filter(s => {
+    s.px = s.x; s.py = s.y;
+    const drag = Math.max(0, 1 - 1.5 * dt);
+    s.vx *= drag; s.vy = s.vy * drag + 70 * dt;
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    let al = Math.max(0, Math.min(1, s.life / (s.max * 0.6)));
+    if (s.life < 0.45 && Math.random() < 0.35) al *= 0.2; // мерцание в конце
+    c.globalAlpha = al;
+    c.strokeStyle = s.col; c.lineWidth = 1.9; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(s.px - s.vx * 0.03, s.py - s.vy * 0.03); c.lineTo(s.x, s.y); c.stroke();
+    return s.life > 0;
+  });
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+
+const FX_KINDS = {
+  snow: { name: '❄️ Падающий снег', dens: 9000, min: 24, max: 90, make: snowFlake, draw: (c, f, x) => drawFlake(c, f, x, snowCol()) },
+  pancakes: { name: '🥞 Падающие блины', dens: 22000, min: 12, max: 40, make: pancake, draw: drawPancake },
+  petals: { name: '🌷 Лепестки и мимоза', dens: 15000, min: 16, max: 54, make: petal, draw: drawPetal },
+  leaves: { name: '🍁 Кружатся листья', dens: 20000, min: 12, max: 40, make: leaf, draw: drawLeaf },
+  stars: { name: '✨ Звёзды, метеоры и ракета', tick: starsTick },
+  salute: { name: '🎆 Праздничный салют', tick: saluteTick }
+};
+
+/* ---------- праздники года: когда предлагать тему и что писать на главной ---------- */
+/** Православная Пасха по новому стилю (1900–2099). */
+function orthodoxEaster(y) {
+  const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7, s = d + e + 114;
+  return addDays(y + '-' + pad(Math.floor(s / 31)) + '-' + pad(s % 31 + 1), 13);
+}
+const MASL_DAYS = ['Встреча', 'Заигрыш', 'Лакомка', 'Разгуляй', 'Тёщины вечёрки', 'Золовкины посиделки', 'Прощёное воскресенье'];
+/** Праздники: [первый день, последний день] в году y, за сколько дней предлагать тему, что писать до и во время. */
+const THEME_HOLS = [
+  { id: 'maslenitsa', theme: 'maslenitsa', name: '🥞 Масленица', desc: 'Падающие блины и тёплое весеннее солнце', offer: 7,
+    range: y => { const e = orthodoxEaster(y); return [addDays(e, -55), addDays(e, -49)]; },
+    before: n => '🥞 До Масленицы ' + daysWord(n), during: (s, i) => '🥞 Масленица: ' + MASL_DAYS[i] + (i === 6 ? ' — простите и простимся!' : '') },
+  { id: 'march8', theme: 'march8', name: '🌷 8 Марта', desc: 'Лепестки тюльпанов и пушистая мимоза', offer: 8,
+    range: y => [y + '-03-08', y + '-03-08'], before: n => '🌷 До 8 Марта ' + daysWord(n), during: () => '🌷 С 8 Марта! С праздником весны!' },
+  { id: 'cosmos', theme: 'cosmos', name: '🚀 День космонавтики', desc: 'Мерцающие звёзды, метеоры и ракета', offer: 6,
+    range: y => [y + '-04-12', y + '-04-12'], before: n => '🚀 До Дня космонавтики ' + daysWord(n), during: () => '🚀 С Днём космонавтики! «Поехали!»' },
+  { id: 'victory', theme: 'victory', name: '🎆 День Победы', desc: 'Праздничный салют и георгиевская лента', offer: 8,
+    range: y => [y + '-05-09', y + '-05-09'], before: n => '🎆 До Дня Победы ' + daysWord(n), during: () => '🎆 С Днём Победы!' },
+  { id: 'autumn', theme: 'autumn', name: '🍁 Золотая осень', desc: 'Кружатся кленовые листья — к 1 сентября', offer: 7,
+    range: y => [y + '-09-01', y + '-09-01'], before: n => '📚 До 1 сентября ' + daysWord(n), during: () => '📚 С Днём знаний!' }
+];
+/** Какой праздник рядом: { h, start, end, n } — n дней до начала (0 — идёт сейчас). Смотрит ближайший в пределах lead дней. */
+function holidayNear(h, today, lead) {
+  const t = today || todayStr(), y = +t.slice(0, 4);
+  for (const yy of [y, y + 1]) {
+    const r = h.range(yy);
+    if (t > r[1]) continue;
+    const n = t >= r[0] ? 0 : daysBetween(t, r[0]);
+    return n <= lead ? { h, start: r[0], end: r[1], n } : null;
+  }
+  return null;
+}
+/** Строка на карточке баланса для праздничной темы (или null — до праздника далеко). */
+function holidayLine(id, today) {
+  const t = today || todayStr(), h = THEME_HOLS.find(x => x.id === id);
+  if (!h) return null;
+  const near = holidayNear(h, t, 60);
+  if (!near) return null;
+  return near.n ? near.h.before(near.n) : near.h.during(t, daysBetween(near.start, t));
 }
 
 /** Отсчёт до Нового года для главного экрана (только в праздничных темах). */
@@ -4240,17 +4570,62 @@ function nyCountdown(now) {
 }
 function nyPill() {
   const t = THEMES[state.settings.theme];
-  return t && t.ny ? el('div', { class: 'nypill' }, nyCountdown()) : null;
+  if (myBirthday() && myBirthday() === todayStr().slice(5)) return el('div', { class: 'nypill' }, '🎂 С днём рождения! 🎉');
+  if (!t) return null;
+  const s = t.ny ? nyCountdown() : t.hol ? holidayLine(t.hol) : null;
+  return s ? el('div', { class: 'nypill' }, s) : null;
 }
-/** В декабре и на каникулах один раз предлагает новогоднюю тему. */
+/** Праздник, тему которого сейчас стоит предложить (или null). */
+const holidayOffers = today => THEME_HOLS.map(h => holidayNear(h, today || todayStr(), h.offer)).filter(Boolean);
+const holidayOffer = today => holidayOffers(today)[0] || null;
+/** В декабре — новогоднюю тему, перед другими праздниками — их тему. Один раз за праздник. */
 function nyBanner(view) {
-  const d = new Date(), m = d.getMonth(), season = m === 11 ? d.getFullYear() + 1 : d.getFullYear();
-  const cur = THEMES[state.settings.theme];
-  if (!(m === 11 || (m === 0 && d.getDate() <= 8)) || (cur && cur.ny) || state.settings.nyOffer === season || curProfile.kid) return;
-  view.appendChild(el('div', { class: 'banner nyban' },
-    el('div', { class: 'grow' }, el('b', null, '🎄 Новогодняя тема'), el('div', { class: 'muted', style: 'font-size:13px' }, 'Падающий снег, гирлянда и отсчёт до праздника')),
-    el('button', { class: 'small primary', onclick: () => { state.settings.nyOffer = season; state.counters.themes++; state.settings.theme = 'newyear'; applyTheme(); commit(); toast('🎄 Новогодняя тема включена. Сменить — в настройках'); } }, 'Включить'),
-    el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { state.settings.nyOffer = season; commit(); } }, '✕')));
+  if (curProfile.kid) return;
+  const d = new Date(), m = d.getMonth(), cur = THEMES[state.settings.theme];
+  if (m === 11 || (m === 0 && d.getDate() <= 8)) {
+    const season = m === 11 ? d.getFullYear() + 1 : d.getFullYear();
+    if ((cur && cur.ny) || state.settings.nyOffer === season) return;
+    view.appendChild(el('div', { class: 'banner nyban' },
+      el('div', { class: 'grow' }, el('b', null, '🎄 Новогодняя тема'), el('div', { class: 'muted', style: 'font-size:13px' }, 'Падающий снег, гирлянда и отсчёт до праздника')),
+      el('button', { class: 'small primary', onclick: () => { state.settings.nyOffer = season; state.counters.themes++; state.settings.theme = 'newyear'; applyTheme(); commit(); toast('🎄 Новогодняя тема включена. Сменить — в настройках'); } }, 'Включить'),
+      el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { state.settings.nyOffer = season; commit(); } }, '✕')));
+    return;
+  }
+  const seen = state.settings.holSeen || (state.settings.holSeen = []), keyOf = x => x.h.id + x.start.slice(0, 4);
+  const near = holidayOffers().find(x => state.settings.theme !== x.h.theme && seen.indexOf(keyOf(x)) < 0);
+  if (!near) return;
+  const h = near.h, key = keyOf(near);
+  const mark = () => { seen.push(key); if (seen.length > 12) seen.shift(); };
+  view.appendChild(el('div', { class: 'banner nyban holban' },
+    el('div', { class: 'grow' }, el('b', null, h.name + ' — праздничная тема'), el('div', { class: 'muted', style: 'font-size:13px' }, h.desc)),
+    el('button', { class: 'small primary', onclick: () => { mark(); state.counters.themes++; state.settings.theme = h.theme; applyTheme(); commit(); toast(h.name + ': тема включена. Сменить — в настройках'); } }, 'Включить'),
+    el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { mark(); commit(); } }, '✕')));
+}
+
+/* ---------- живой значок: со снегом в декабре и на каникулах, с колпаком в день рождения ---------- */
+/** День рождения владельца (ММ-ДД): из настроек или из своей медкарты. */
+const myBirthday = () => state.settings.myBd || ((state.medcards.find(c => c.me) || {}).bd || '').slice(5);
+function liveIconName(today) {
+  if (state.settings.liveIcon === false) return '';
+  const md = (today || todayStr()).slice(5);
+  if (myBirthday() && myBirthday() === md) return 'cap';
+  if (md >= '12-01' || md <= '01-08') return 'snow';
+  return '';
+}
+const FAVICON = { snow: '❄️', cap: '🎉' };
+let liveIconSet = null;
+/** Сообщает оболочке, какой значок поставить (на телефоне он сменится, когда приложение уйдёт в фон). */
+function liveIcon() {
+  if (locked || (typeof decoyMode !== 'undefined' && decoyMode)) return; // обманный сейф значок не трогает
+  const n = liveIconName();
+  if (n === liveIconSet) return;
+  liveIconSet = n;
+  try { if (bridge && bridge.setAppIcon) bridge.setAppIcon(n); } catch (e) { /* старая оболочка */ }
+  const link = document.querySelector('link[rel="icon"]'); // в браузере — значок вкладки
+  if (link) {
+    if (!link.dataset.base) link.dataset.base = link.href;
+    link.href = !FAVICON[n] ? link.dataset.base : link.dataset.base.replace(/%3C\/svg%3E$/, encodeURIComponent('<text x="60" y="44" font-size="46">' + FAVICON[n] + '</text></svg>'));
+  }
 }
 
 /* ---------- разделы: боковое меню и нижняя панель раздела ----------
@@ -4278,8 +4653,8 @@ const SECTIONS = {
     tabs: [['people', '👥', 'Люди'], ['calendar', '📅', 'Календарь'], '+', ['pdates', '🎂', 'Даты'], MENU_TAB],
     add: () => { if (['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0) calEventForm(todayStr()); else openPersonForm(); },
     addLabel: () => ['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0 ? 'Памятная дата' : 'Новый человек',
-    extra: [['remind', '🔔', 'Напоминания']],
-    screens: ['people', 'person', 'pdates', 'ptrash', 'calendar', 'remind']
+    extra: [['countdowns', '⏳', 'Отсчёты'], ['remind', '🔔', 'Напоминания']],
+    screens: ['people', 'person', 'pdates', 'ptrash', 'calendar', 'remind', 'skills', 'countdowns']
   },
   files: {
     icon: '📁', name: 'Файлы', sub: 'Фото, музыка, видео, документы',
@@ -4291,7 +4666,7 @@ const SECTIONS = {
 };
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
 const MENU_EXTRA = [
-  ['Полезное', [['meds', '💊', 'Аптечка'], ['recap', '🎁', 'Итоги года'], ['ach', '🏆', 'Достижения']]],
+  ['Полезное', [['meds', '💊', 'Аптечка'], ['courses', '⏰', 'Курс лечения'], ['medcard', '🚑', 'Медкарта'], ['recap', '🎁', 'Итоги года'], ['ach', '🏆', 'Достижения']]],
   ['Приложение', [['settings', '⚙️', 'Настройки'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']]]];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
@@ -4834,6 +5209,7 @@ screens.home = view => {
     el('div', { class: 'sub' },
       el('div', null, el('span', { class: 'l' }, kid ? 'Получил за месяц' : 'Доходы за месяц'), el('b', { class: 'num' }, '+' + fmt(sumType(c.mtx, 'income')))),
       el('div', null, el('span', { class: 'l' }, kid ? 'Потратил за месяц' : 'Расходы за месяц'), el('b', { class: 'num' }, '−' + fmt(sumType(c.mtx, 'expense')))))));
+  cdStrip(view);
   draftBanner(view);
 
   if (kid) { // детский режим: только самое простое
@@ -4901,6 +5277,77 @@ screens.plans = view => {
     view.appendChild(c);
   });
 };
+
+/* ---------- свои отсчёты: «До отпуска 23 дня» на главной ---------- */
+/** Ближайший день отсчёта: разовый — сама дата, ежегодный — следующая годовщина (сегодня тоже считается). */
+const cdNext = c => (!c.y || c.d >= todayStr()) ? c.d : nextOccur(c.d.slice(5));
+const cdDays = c => daysBetween(todayStr(), cdNext(c));
+/** «До отпуска 23 дня», «Отпуск — через 23 дня», «Отпуск — сегодня!». */
+function cdText(c) {
+  const n = cdDays(c);
+  if (n === 0) return c.t.replace(/^до\s+/i, '') + ' — сегодня!';
+  if (n < 0) return c.t + ' — ' + daysWord(-n) + ' назад';
+  return /^до\s/i.test(c.t) ? c.t + ' ' + daysWord(n) : c.t + ' — через ' + daysWord(n);
+}
+const cdSorted = () => state.countdowns.slice().sort((a, b) => cdNext(a) < cdNext(b) ? -1 : cdNext(a) > cdNext(b) ? 1 : 0);
+/** Полоска отсчётов под карточкой баланса. */
+function cdStrip(view) {
+  const list = cdSorted().filter(c => c.home && cdDays(c) >= 0);
+  if (!list.length) return;
+  view.appendChild(el('div', { class: 'cdstrip' }, list.map(c => {
+    const n = cdDays(c);
+    return el('button', { class: 'cdpill' + (n === 0 ? ' today' : n <= 7 ? ' soon' : ''), title: fmtDate(cdNext(c), true), onclick: () => cdForm(c) },
+      el('span', { class: 'cde', 'aria-hidden': 'true' }, c.e), el('span', { class: 'cdt' }, n === 0 ? el('b', null, cdText(c)) : [/^до\s/i.test(c.t) ? c.t : c.t + ' — через', ' ', el('b', null, daysWord(n))]));
+  })));
+}
+screens.countdowns = view => {
+  view.appendChild(header('⏳ Отсчёты'));
+  if (!state.countdowns.length) {
+    view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '⏳'),
+      el('p', null, '«До отпуска 23 дня», «До свадьбы 120 дней», «До ДР Маши 5 дней» — отсчёты видны на главной, под балансом.'),
+      el('button', { class: 'primary', onclick: () => cdForm() }, '＋ Новый отсчёт')));
+    return;
+  }
+  const list = cdSorted(), next = list.filter(c => cdDays(c) >= 0), past = list.filter(c => cdDays(c) < 0);
+  const row = c => el('button', { class: 'item', onclick: () => cdForm(c) }, el('span', { class: 'ic' }, c.e),
+    el('span', { class: 't' }, el('b', null, cdText(c)), el('small', null, fmtDate(cdNext(c), true) + (c.y ? ' · каждый год' : '') + (c.home ? '' : ' · не на главной'))),
+    el('span', { class: 'muted' }, '›'));
+  if (next.length) { const c = el('div', { class: 'card' }); next.forEach(x => c.appendChild(row(x))); view.appendChild(c); }
+  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => cdForm() }, '＋ Новый отсчёт'));
+  if (past.length) {
+    const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Прошли'),
+      el('button', { class: 'small ghost', onclick: () => { if (confirm('Убрать прошедшие отсчёты?')) { state.countdowns = state.countdowns.filter(x => cdDays(x) >= 0); commit(); } } }, 'Очистить')));
+    past.forEach(x => c.appendChild(row(x)));
+    view.appendChild(c);
+  }
+};
+function cdForm(c) {
+  const f = c ? clone(c) : { t: '', e: '🏖️', d: addDays(todayStr(), 30), y: false, home: true };
+  openSheet(c ? 'Отсчёт' : 'Новый отсчёт', (body, close) => {
+    const t = el('input', { maxLength: 60, value: f.t, placeholder: 'Например: До отпуска', autocomplete: 'off' });
+    const y = el('input', { type: 'checkbox', checked: f.y }), home = el('input', { type: 'checkbox', checked: f.home });
+    const prev = el('div', { class: 'muted cdprev' });
+    const dd = dateInput(f.d, () => upd());
+    const upd = () => { const tmp = { t: t.value.trim() || 'До события', d: dd.value || todayStr(), y: y.checked }; prev.textContent = 'На главной: ' + f.e + ' ' + cdText(tmp); };
+    t.addEventListener('input', upd); y.addEventListener('change', upd);
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      if (!t.value.trim()) { toast('Что ждём? Например: «До отпуска»'); t.focus(); return; }
+      const r = { t: t.value.trim(), e: f.e, d: dd.value || todayStr(), y: y.checked, home: home.checked };
+      if (c) touch(Object.assign(c, r)); else state.countdowns.push(touch(Object.assign({ id: uid() }, r)));
+      close(); commit();
+      if (!c) toast('⏳ ' + cdText(r));
+    } },
+    el('div', { class: 'row' }, iconField(f.e, v => { f.e = v; upd(); }), el('div', { class: 'grow' }, field('Что ждём', t))),
+    field('Когда', dd), prev,
+    el('label', { class: 'row', style: 'margin-bottom:8px' }, y, '🔁 Каждый год — годовщина, день рождения'),
+    el('label', { class: 'row', style: 'margin-bottom:14px' }, home, '🏠 Показывать на главной'),
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      c ? el('button', { type: 'button', class: 'danger', onclick: () => { if (confirm('Удалить отсчёт «' + c.t + '»?')) { state.countdowns = state.countdowns.filter(x => x !== c); close(); commit(); } } }, 'Удалить') : null)));
+    upd();
+    if (!c) setTimeout(() => t.focus(), 50);
+  });
+}
 
 /* ---------- цели ---------- */
 function openGoalForm(g) {
@@ -6838,6 +7285,7 @@ function peopleEvents(days) {
   state.people.forEach(p => {
     if (p.bd) { const d = nextOccur(p.bd); if (d <= lim) out.push({ p, date: d, title: 'День рождения', icon: '🎂', turns: p.by ? +d.slice(0, 4) - p.by : 0 }); }
     p.dates.forEach(x => { const d = nextOccur(x.d); if (d <= lim) out.push({ p, date: d, title: x.t, icon: '📅', turns: x.y ? +d.slice(0, 4) - x.y : 0 }); });
+    if (p.since && p.since.length === 10) { const d = nextOccur(p.since.slice(5)), n = +d.slice(0, 4) - +p.since.slice(0, 4); if (d <= lim && n >= 1) out.push({ p, date: d, title: 'Годовщина знакомства', icon: '🤝', turns: n }); }
   });
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.p.name.localeCompare(b.p.name, 'ru'));
 }
@@ -6899,11 +7347,12 @@ function contactLink(c) {
 let pq = '', pfilter = 'all', psort = 'name', curPerson = '';
 const personById = id => state.people.find(p => p.id === id);
 function personSub(p) {
-  const parts = [p.group];
+  const parts = [p.group], tm = personTime(p);
+  if (tm) parts.push((tm.night ? '🌙 ' : '🕑 ') + tm.text);
   if (p.bd) { const d = nextOccur(p.bd), n = daysBetween(todayStr(), d); if (n <= 30) parts.push('🎂 ' + whenWord(d)); }
   const due = contactDue(p);
   if (due !== null && due >= 0) parts.push('⏰ пора связаться');
-  if (parts.filter(Boolean).length < 2) parts.push(p.work || p.city || p.likes.slice(0, 3).join(', '));
+  if (parts.filter(Boolean).length < 2) parts.push(p.work || p.city || (p.skills.length ? '🛠 ' + p.skills.slice(0, 2).join(', ') : '') || p.likes.slice(0, 3).join(', '));
   return parts.filter(Boolean).join(' · ') || '—';
 }
 function deletePerson(p) {
@@ -6927,6 +7376,7 @@ function peopleHomeBlock(view) {
 }
 screens.people = view => {
   view.appendChild(header('Люди', [
+    el('button', { class: 'ghost', 'aria-label': 'Кто что умеет', title: 'Кто что умеет', onclick: () => go('skills') }, '🛠'),
     el('button', { class: 'ghost', 'aria-label': 'Календарь дат', title: 'Дни рождения и важные даты', onclick: () => go('pdates') }, '🎂'),
     el('button', { class: 'ghost', 'aria-label': 'Импорт, экспорт, корзина', title: 'Импорт, экспорт, корзина', onclick: peopleMenu }, '⋯')]));
   if (!state.people.length) {
@@ -6949,7 +7399,8 @@ screens.people = view => {
       if (pfilter === 'due') { const d = contactDue(p); if (d === null || d < 0) return false; }
       if (pfilter[0] === '/' && p.group !== pfilter.slice(1)) return false;
       if (pfilter[0] === '#' && p.tags.indexOf(pfilter.slice(1)) < 0) return false;
-      return !q || [p.name, p.nick, p.group, p.city, p.work, p.met, p.habits, p.character, p.food, p.note, p.tags.join(' '), p.likes.join(' '), p.dislikes.join(' '), p.contacts.map(c => c.v).join(' '), p.gifts.map(g => g.t).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [p.name, p.nick, p.group, p.city, p.work, p.met, p.habits, p.character, p.food, p.note, p.tags.join(' '), p.likes.join(' '), p.dislikes.join(' '), p.skills.join(' '), p.contacts.map(c => c.v).join(' '), p.gifts.map(g => g.t).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0
+        || (p.skills.length && skillHits(p, skillStems(q))[0] > 0);
     });
     const key = psort === 'bday' ? p => (p.bd ? nextOccur(p.bd) : '9') : psort === 'seen' ? p => lastContact(p) || '0' : null;
     items.sort((a, b) => key ? (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) : (b.fav - a.fav) || a.name.localeCompare(b.name, 'ru'));
@@ -6982,6 +7433,8 @@ function peopleMenu() {
       item('📥', 'Импорт контактов', 'Файл .vcf: в «Контактах» телефона — Экспорт, в Google Контактах — «Экспортировать → vCard»', () => file.click()),
       item('📤', 'Экспорт контактов', 'Файл .vcf для телефонной книги: имена, телефоны, почта, дни рождения', () => { close(); exportVcards(); }),
       item('🎂', 'Календарь дат', 'Дни рождения и важные даты на год вперёд', () => { close(); go('pdates'); }),
+      item('🛠', 'Кто что умеет', 'Кто поможет с машиной, ремонтом, налогами', () => { close(); go('skills'); }),
+      item('⏳', 'Отсчёты', '«До отпуска 23 дня» — видно на главной', () => { close(); go('countdowns'); }),
       item('🗑️', 'Корзина', state.peopleTrash.length ? 'Записей: ' + state.peopleTrash.length : 'Удалённые карточки за 30 дней', () => { close(); go('ptrash'); }), file));
   });
 }
@@ -7011,10 +7464,10 @@ screens.person = view => {
   if (p.photo) { av.style.cursor = 'pointer'; av.onclick = () => rget(p.photo).then(u => { if (u) viewImage(u); }); }
   view.appendChild(el('div', { class: 'card', style: 'text-align:center' }, el('div', { style: 'display:flex;justify-content:center;margin-bottom:8px' }, av),
     el('h1', null, p.name), p.nick ? el('div', { class: 'muted' }, '«' + p.nick + '»') : null,
-    el('div', { class: 'muted', style: 'margin-top:4px' }, [p.group, p.work, p.city].filter(Boolean).join(' · ')),
+    el('div', { class: 'muted', style: 'margin-top:4px' }, [p.group, p.work, p.city].filter(Boolean).join(' · ')), personTimeLine(p),
     p.tags.length ? el('div', { class: 'chips', style: 'justify-content:center;margin-top:8px' }, p.tags.map(t => el('span', { class: 'chip tagchip' }, '#' + t))) : null,
     el('div', { class: 'row', style: 'justify-content:center;flex-wrap:wrap;margin-top:12px' },
-      p.contacts.filter(c => contactLink(c)).slice(0, 4).map(c => el('button', { title: CONTACT_KINDS[c.k][1] + ': ' + c.v, 'aria-label': CONTACT_KINDS[c.k][1], onclick: () => openLink(contactLink(c)) }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1])),
+      p.contacts.filter(c => contactLink(c)).slice(0, 4).map(c => el('button', { title: CONTACT_KINDS[c.k][1] + ': ' + c.v, 'aria-label': CONTACT_KINDS[c.k][1], onclick: () => callGuard(p, c, () => openLink(contactLink(c))) }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1])),
       el('button', { class: 'primary', onclick: () => addMeet(p) }, '＋ Общались'))));
   if (due !== null && due >= 0) view.appendChild(el('div', { class: 'banner' }, el('div', { class: 'grow' }, el('b', null, '⏰ Пора связаться'),
     el('div', null, lc ? 'Последний раз общались ' + daysWord(daysBetween(lc, todayStr())) + ' назад' : 'Общение ещё не отмечено')), el('button', { class: 'small primary', onclick: () => addMeet(p, 'call') }, 'Отметить')));
@@ -7023,21 +7476,23 @@ screens.person = view => {
 
   // даты
   const evs = peopleEvents(366).filter(e => e.p === p);
-  if (p.bd || p.dates.length) card('🎂 Даты',
+  if (p.bd || p.dates.length || p.since) card('🎂 Даты',
     p.bd ? el('div', { class: 'kv' }, el('span', null, 'День рождения'), el('b', null, fmtMd(p.bd, p.by) + (age !== null ? ' · ' + years(age) : ''))) : null,
     p.bd ? el('div', { class: 'kv' }, el('span', null, 'Знак зодиака'), el('b', null, zodiac(p.bd))) : null,
+    p.since ? el('div', { class: 'kv' }, el('span', null, '🤝 Знакомы'), el('b', { class: 'since' }, sinceText(p.since))) : null,
     evs.map(e => el('div', { class: 'kv' }, el('span', null, e.icon + ' ' + e.title + (e.turns > 0 ? ' (' + (e.title === 'День рождения' ? 'исполнится ' + e.turns : years(e.turns)) + ')' : '')),
       el('b', { class: daysBetween(todayStr(), e.date) <= 14 ? 'warn' : '' }, whenWord(e.date) + ', ' + fmtDate(e.date)))));
 
   // контакты
   if (p.contacts.length) card('📇 Контакты', p.contacts.map(c => el('div', { class: 'srow' },
-    el('div', { class: 'grow' }, el('small', { class: 'muted' }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1]), el('div', { class: 'sv tap', title: contactLink(c) ? 'Нажмите, чтобы открыть' : 'Нажмите, чтобы скопировать', onclick: () => contactLink(c) ? openLink(contactLink(c)) : copyText(c.v, CONTACT_KINDS[c.k][1]) }, c.v)),
-    contactLink(c) ? el('button', { class: 'small', 'aria-label': 'Открыть', onclick: () => openLink(contactLink(c)) }, '↗') : null,
+    el('div', { class: 'grow' }, el('small', { class: 'muted' }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1]), el('div', { class: 'sv tap', title: contactLink(c) ? 'Нажмите, чтобы открыть' : 'Нажмите, чтобы скопировать', onclick: () => contactLink(c) ? callGuard(p, c, () => openLink(contactLink(c))) : copyText(c.v, CONTACT_KINDS[c.k][1]) }, c.v)),
+    contactLink(c) ? el('button', { class: 'small', 'aria-label': 'Открыть', onclick: () => callGuard(p, c, () => openLink(contactLink(c))) }, '↗') : null,
     el('button', { class: 'small', 'aria-label': 'Скопировать', onclick: () => copyText(c.v, CONTACT_KINDS[c.k][1]) }, '📋'))));
 
   // о человеке
   const chipsOf = (list, cls) => el('div', { class: 'chips', style: 'margin-bottom:10px' }, list.map(t => el('span', { class: 'chip ' + cls }, t)));
-  if (p.likes.length || p.dislikes.length || p.habits || p.character || p.food || p.sizes || p.met || p.fields.length) card('💡 О человеке',
+  if (p.likes.length || p.dislikes.length || p.skills.length || p.habits || p.character || p.food || p.sizes || p.met || p.fields.length) card('💡 О человеке',
+    p.skills.length ? el('div', null, el('div', { class: 'lbl' }, 'Умеет, может помочь'), chipsOf(p.skills.map(s => '🛠 ' + s), 'skillchip')) : null,
     p.likes.length ? el('div', null, el('div', { class: 'lbl' }, 'Увлечения и что любит'), chipsOf(p.likes, 'likechip')) : null,
     p.dislikes.length ? el('div', null, el('div', { class: 'lbl' }, 'Не любит, нельзя'), chipsOf(p.dislikes, 'nochip')) : null,
     kv('Привычки', p.habits), kv('Характер', p.character), kv('Еда и напитки', p.food), kv('Размеры', p.sizes), kv('Как познакомились', p.met),
@@ -7088,7 +7543,7 @@ screens.person = view => {
 
 /* ----- форма ----- */
 function openPersonForm(p) {
-  const f = p ? clone(p) : { name: '', nick: '', group: pfilter[0] === '/' ? pfilter.slice(1) : '', tags: [], fav: false, photo: '', bd: '', by: 0, contacts: [], city: '', work: '', met: '', likes: [], dislikes: [], habits: '', character: '', food: '', sizes: '', note: '',
+  const f = p ? clone(p) : { name: '', nick: '', group: pfilter[0] === '/' ? pfilter.slice(1) : '', tags: [], fav: false, photo: '', bd: '', by: 0, contacts: [], city: '', tz: '', work: '', met: '', since: '', skills: [], likes: [], dislikes: [], habits: '', character: '', food: '', sizes: '', note: '',
     gifts: [], dates: [], rel: [], log: [], every: 0, fields: [], files: [] };
   const added = [];
   openSheet(p ? 'Изменить карточку' : 'Новый человек', (body, close) => {
@@ -7102,6 +7557,9 @@ function openPersonForm(p) {
     const bday = el('input', { maxLength: 10, inputMode: 'numeric', value: bdInput(f.bd, f.by), placeholder: 'ДД.ММ.ГГГГ или ДД.ММ, если год неизвестен' });
     const city = inp('city', { maxLength: 60, placeholder: 'Где живёт' }), work = inp('work', { maxLength: 120, placeholder: 'Кем и где работает или учится' });
     const met = inp('met', { maxLength: 300, placeholder: 'Где, когда, через кого' });
+    const since = el('input', { maxLength: 10, inputMode: 'numeric', value: sinceInput(f.since), placeholder: 'ДД.ММ.ГГГГ, ММ.ГГГГ или просто год', autocomplete: 'off' });
+    const skills = el('textarea', { rows: 1, maxLength: 1300, value: f.skills.join(', '), placeholder: 'через запятую: электрик, чинит машины, юрист, английский', style: 'min-height:44px' });
+    const tzs = tzSelect(f.tz, city);
     const likes = el('textarea', { rows: 2, maxLength: 1600, value: f.likes.join(', '), placeholder: 'через запятую: рыбалка, джаз, настолки, кофе, собаки' });
     const dislikes = el('textarea', { rows: 1, maxLength: 1600, value: f.dislikes.join(', '), placeholder: 'через запятую: опоздания, острое, аллергия на орехи', style: 'min-height:44px' });
     const habits = area('habits', { maxLength: 2000, placeholder: 'Встаёт в шесть, не берёт трубку после девяти, всегда пьёт чай с лимоном…' });
@@ -7174,6 +7632,8 @@ function openPersonForm(p) {
       if (!name.value.trim()) { toast('Как зовут человека?'); name.focus(); return; }
       const bd = parseBday(bday.value);
       if (!bd) { toast('День рождения — в виде 05.03.1990 или 05.03'); bday.focus(); return; }
+      const sn = parseSince(since.value);
+      if (sn === null) { toast('Знакомы с — в виде 12.05.2016, 05.2016 или 2016, не позже сегодня'); since.focus(); return; }
       const ds = [];
       for (const d of dates.read()) {
         if (!d.t && !d.raw) continue;
@@ -7182,7 +7642,7 @@ function openPersonForm(p) {
         ds.push({ id: uid(), t: d.t, d: v.bd, y: v.by });
       }
       const r = { name: name.value.trim(), nick: nick.value.trim(), group: group.value.trim(), tags: split(tags.value), fav: fav.checked, photo: f.photo, bd: bd.bd, by: bd.by,
-        contacts: contacts.read().filter(c => c.v), city: city.value.trim(), work: work.value.trim(), met: met.value.trim(), likes: split(likes.value), dislikes: split(dislikes.value),
+        contacts: contacts.read().filter(c => c.v), city: city.value.trim(), tz: tzs.get(), work: work.value.trim(), met: met.value.trim(), since: sn, skills: split(skills.value).slice(0, 30), likes: split(likes.value), dislikes: split(dislikes.value),
         habits: habits.value.trim(), character: character.value.trim(), food: food.value.trim(), sizes: sizes.value.trim(), note: note.value.trim(), dates: ds,
         rel: rel.read().filter(x => x.p), every: f.every, fields: fields.read().filter(x => x.k || x.v), files: f.files };
       if (p) touch(Object.assign(p, r));
@@ -7196,9 +7656,9 @@ function openPersonForm(p) {
     field('Имя', name), el('div', { class: 'two' }, field('Прозвище', nick), field('Кто он мне', group)), gl,
     field('День рождения', bday), field('Метки', tags),
     sect('Контакты'), listOf('', contacts, '＋ Телефон, почта, соцсеть', () => ({ k: contacts.children.length ? 'tg' : 'phone', v: '' })),
-    el('div', { class: 'two' }, field('Город', city), field('Работа, учёба', work)),
-    sect('Что за человек'), field('Увлечения и что любит', likes), field('Не любит, нельзя, аллергии', dislikes), field('Привычки', habits), field('Характер', character),
-    el('div', { class: 'two' }, field('Еда и напитки', food), field('Размеры', sizes)), field('Как познакомились', met),
+    el('div', { class: 'two' }, field('Город', city), field('Работа, учёба', work)), tzs.box,
+    sect('Что за человек'), field('Что умеет, чем может помочь', skills), field('Увлечения и что любит', likes), field('Не любит, нельзя, аллергии', dislikes), field('Привычки', habits), field('Характер', character),
+    el('div', { class: 'two' }, field('Еда и напитки', food), field('Размеры', sizes)), field('Как познакомились', met), field('Знакомы с', since),
     sect('Даты и связи'), listOf('Важные даты, кроме дня рождения', dates, '＋ Дата', () => ({ t: '', d: '', y: 0 })),
     others.length ? listOf('Родные и общие знакомые из базы', rel, '＋ Связь', () => ({ p: others[0].id, t: '' })) : null,
     field('Напоминать связаться', selectOf(Object.keys(EVERY_OPTS).map(k => [k, EVERY_OPTS[k]]), String(f.every), v => { f.every = +v; })),
@@ -7212,7 +7672,7 @@ function openPersonForm(p) {
 
 /* ----- календарь дат ----- */
 screens.pdates = view => {
-  view.appendChild(header('Дни рождения и даты'));
+  view.appendChild(header('Дни рождения и даты', el('button', { class: 'ghost', 'aria-label': 'Отсчёты', title: 'Свои отсчёты: «До отпуска 23 дня»', onclick: () => go('countdowns') }, '⏳')));
   const ev = peopleEvents(365);
   if (!ev.length) { view.appendChild(el('div', { class: 'card empty' }, 'Укажите в карточках дни рождения и важные даты — здесь появится календарь на год вперёд.')); return; }
   let c = null, month = '';
@@ -7332,6 +7792,227 @@ function exportVcards() {
   download('people-' + todayStr() + '.vcf', cards.join('\r\n') + '\r\n', 'text/vcard');
 }
 
+/* ---------- люди: местное время, годовщина знакомства, «кто что умеет» ---------- */
+
+/* ----- часовые пояса ----- */
+/** Пояса России по порядку и популярные пояса за границей: [IANA, подпись]. */
+const TZ_RU = [['Europe/Kaliningrad', 'Калининград'], ['Europe/Moscow', 'Москва'], ['Europe/Samara', 'Самара, Ижевск, Саратов'], ['Asia/Yekaterinburg', 'Екатеринбург, Уфа, Пермь'],
+  ['Asia/Omsk', 'Омск'], ['Asia/Novosibirsk', 'Новосибирск, Красноярск'], ['Asia/Irkutsk', 'Иркутск, Улан-Удэ'], ['Asia/Yakutsk', 'Якутск, Чита'],
+  ['Asia/Vladivostok', 'Владивосток, Хабаровск'], ['Asia/Magadan', 'Магадан, Сахалин'], ['Asia/Kamchatka', 'Камчатка, Чукотка']];
+const TZ_ABROAD = [['Europe/Minsk', 'Минск'], ['Asia/Almaty', 'Казахстан'], ['Asia/Tashkent', 'Узбекистан'], ['Asia/Bishkek', 'Киргизия'], ['Asia/Dushanbe', 'Таджикистан'],
+  ['Asia/Ashgabat', 'Туркмения'], ['Asia/Yerevan', 'Армения'], ['Asia/Baku', 'Азербайджан'], ['Asia/Tbilisi', 'Грузия'], ['Europe/Istanbul', 'Турция'], ['Asia/Dubai', 'ОАЭ'],
+  ['Africa/Cairo', 'Египет'], ['Asia/Tehran', 'Иран'], ['Asia/Kolkata', 'Индия'], ['Asia/Colombo', 'Шри-Ланка'], ['Indian/Maldives', 'Мальдивы'], ['Asia/Bangkok', 'Таиланд'],
+  ['Asia/Ho_Chi_Minh', 'Вьетнам'], ['Asia/Shanghai', 'Китай'], ['Asia/Makassar', 'Бали']];
+/** Город → пояс. Сравнивается без «г.», регистра и буквы «ё». */
+const TZ_CITIES = {
+  'Europe/Kaliningrad': 'калининград|советск|черняховск|балтийск|светлогорск|зеленоградск',
+  'Europe/Moscow': 'москва|мск|санкт-петербург|петербург|спб|питер|ленинград|казань|нижний новгород|воронеж|ростов-на-дону|ростов|краснодар|сочи|волгоград|ярославль|тула|рязань|тверь|калуга|брянск|смоленск|курск|белгород|орел|липецк|тамбов|иваново|владимир|кострома|вологда|архангельск|мурманск|петрозаводск|великий новгород|новгород|псков|сыктывкар|киров|чебоксары|йошкар-ола|саранск|пенза|ставрополь|махачкала|грозный|владикавказ|нальчик|майкоп|черкесск|элиста|новороссийск|анапа|геленджик|туапсе|симферополь|севастополь|ялта|керчь|евпатория|феодосия|подольск|химки|балашиха|королев|мытищи|люберцы|зеленоград|красногорск|одинцово|сергиев посад|коломна|серпухов|обнинск|дзержинск|череповец|северодвинск|набережные челны|нижнекамск|альметьевск|таганрог|шахты|новочеркасск|армавир|пятигорск|кисловодск|ессентуки|минеральные воды|ухта|воркута|донецк|луганск|мариуполь|мелитополь|херсон|запорожье',
+  'Europe/Minsk': 'минск|гомель|брест|гродно|витебск|могилев|бобруйск|барановичи|борисов|пинск',
+  'Europe/Samara': 'самара|тольятти|сызрань|ижевск|ульяновск|димитровград|саратов|энгельс|астрахань|балаково|сарапул|воткинск',
+  'Asia/Yekaterinburg': 'екатеринбург|челябинск|магнитогорск|пермь|уфа|тюмень|оренбург|орск|курган|сургут|нижневартовск|ханты-мансийск|салехард|новый уренгой|ноябрьск|нефтеюганск|тобольск|златоуст|миасс|стерлитамак|нижний тагил|каменск-уральский|березники|когалым|копейск|первоуральск|надым',
+  'Asia/Omsk': 'омск',
+  'Asia/Novosibirsk': 'новосибирск|барнаул|томск|кемерово|новокузнецк|красноярск|норильск|абакан|кызыл|бийск|горно-алтайск|ачинск|бердск|прокопьевск|канск|рубцовск|северск',
+  'Asia/Irkutsk': 'иркутск|улан-удэ|братск|ангарск|усть-илимск|усолье-сибирское',
+  'Asia/Yakutsk': 'якутск|чита|благовещенск|нерюнгри|мирный|тында',
+  'Asia/Vladivostok': 'владивосток|хабаровск|комсомольск-на-амуре|находка|уссурийск|биробиджан|артем',
+  'Asia/Magadan': 'магадан|южно-сахалинск|сахалин|корсаков|холмск',
+  'Asia/Kamchatka': 'петропавловск-камчатский|камчатка|анадырь|чукотка',
+  'Asia/Almaty': 'алматы|алма-ата|астана|нур-султан|караганда|шымкент|актобе|павлодар|усть-каменогорск|семей|костанай|атырау|актау|уральск|петропавловск',
+  'Asia/Tashkent': 'ташкент|самарканд|бухара|наманган|андижан|фергана',
+  'Asia/Bishkek': 'бишкек|ош|каракол',
+  'Asia/Dushanbe': 'душанбе|худжанд',
+  'Asia/Ashgabat': 'ашхабад',
+  'Asia/Yerevan': 'ереван|гюмри',
+  'Asia/Baku': 'баку|гянджа',
+  'Asia/Tbilisi': 'тбилиси|батуми|кутаиси',
+  'Europe/Istanbul': 'стамбул|анкара|анталья|аланья|измир|кемер|бодрум|сиде|белек|мармарис|фетхие',
+  'Asia/Dubai': 'дубай|абу-даби|шарджа|рас-эль-хайма',
+  'Africa/Cairo': 'каир|хургада|шарм-эль-шейх|александрия|марса-алам',
+  'Asia/Tehran': 'тегеран|исфахан',
+  'Asia/Kolkata': 'дели|нью-дели|мумбаи|гоа|бангалор|ченнаи',
+  'Asia/Colombo': 'шри-ланка|коломбо',
+  'Indian/Maldives': 'мальдивы|мале',
+  'Asia/Bangkok': 'бангкок|пхукет|паттайя|самуи|краби|чиангмай',
+  'Asia/Ho_Chi_Minh': 'ханой|хошимин|нячанг|дананг|фукуок|фантьет|муйне',
+  'Asia/Shanghai': 'пекин|шанхай|гуанчжоу|харбин|шэньчжэнь|санья|хайнань|гонконг|урумчи|чэнду|далянь',
+  'Asia/Makassar': 'бали|денпасар|убуд'
+};
+const tzNorm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/^\s*(г\.|гор\.|город)\s*/, '').split(/[,(]/)[0].replace(/\s+/g, ' ').trim();
+let tzCityMap = null;
+/** Пояс по городу или ''. */
+function tzByCity(city) {
+  const c = tzNorm(city);
+  if (!c) return '';
+  if (!tzCityMap) { tzCityMap = {}; Object.keys(TZ_CITIES).forEach(z => TZ_CITIES[z].split('|').forEach(n => { tzCityMap[n] = z; })); }
+  return tzCityMap[c] || tzCityMap[c.replace(/-/g, ' ')] || '';
+}
+const tzLabel = z => { const r = TZ_RU.concat(TZ_ABROAD).find(x => x[0] === z); if (r) return r[1]; const m = /^Etc\/GMT([+-])(\d+)$/.exec(z || ''); return m ? 'UTC' + (m[1] === '-' ? '+' : '−') + m[2] : z === 'Etc/UTC' ? 'UTC' : z; };
+/** Смещение пояса от UTC в минутах на момент d (null — пояс неизвестен). */
+function tzOffset(tz, d) {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
+    return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - Math.floor(d.getTime() / 60000) * 60000) / 60000);
+  } catch (e) { return null; }
+}
+const fmtOff = min => { const s = min < 0 ? '−' : '+', a = Math.abs(min); return 'UTC' + s + Math.floor(a / 60) + (a % 60 ? ':' + pad(a % 60) : ''); };
+const personTz = p => p.tz || tzByCity(p.city);
+/** Сколько сейчас у человека: { h, m, text, diff (минуты к нашему времени), night, late } или null, если пояс тот же или неизвестен. */
+function personTime(p, now) {
+  const tz = personTz(p);
+  if (!tz) return null;
+  now = now || new Date();
+  const off = tzOffset(tz, now);
+  if (off === null) return null;
+  const diff = off + now.getTimezoneOffset();
+  if (!diff) return null;
+  const t = new Date(now.getTime() + diff * 60000), h = t.getHours(), m = t.getMinutes();
+  return { h, m, text: pad(h) + ':' + pad(m), diff, night: h >= 23 || h < 7, late: h >= 22 && h < 23, tz };
+}
+const diffWord = diff => { const a = Math.abs(diff), hrs = Math.floor(a / 60), mins = a % 60; return (diff > 0 ? '+' : '−') + (hrs ? hrs + ' ч' : '') + (mins ? (hrs ? ' ' : '') + mins + ' мин' : ''); };
+/** Строка «🕑 Там сейчас 02:14 — ночь» для карточки. */
+function personTimeLine(p) {
+  const t = personTime(p);
+  if (!t) return null;
+  return el('div', { class: 'ptime' + (t.night ? ' night' : '') }, (t.night ? '🌙' : '🕑') + ' Там сейчас ' + t.text + (t.night ? ' — ночь, лучше не звонить' : t.late ? ' — уже поздно' : ''),
+    el('small', null, ' · ' + diffWord(t.diff) + ' к вашему времени'));
+}
+/** Звонок ночью — сначала спросить. */
+function callGuard(p, c, go_) {
+  const t = c.k === 'phone' ? personTime(p) : null;
+  if (t && t.night && !confirm((p.nick || p.name) + ': там сейчас ' + t.text + ' — ночь. Всё равно позвонить?')) return;
+  go_();
+}
+/** Выбор пояса в форме: «по городу» или явно. */
+function tzSelect(cur, cityInput) {
+  const opts = [['', 'По городу']].concat(TZ_RU.map(z => [z[0], z[1]]), TZ_ABROAD.map(z => [z[0], z[1]]));
+  for (let h = -12; h <= 14; h++) opts.push([h ? 'Etc/GMT' + (h > 0 ? '-' : '+') + Math.abs(h) : 'Etc/UTC', 'UTC' + (h > 0 ? '+' + h : h < 0 ? '−' + -h : '')]);
+  const now = new Date();
+  const withOff = opts.map(o => [o[0], o[0] ? o[1] + (/^UTC/.test(o[1]) ? '' : ' · ' + fmtOff(tzOffset(o[0], now) || 0)) : o[1]]);
+  const hint = el('small', { class: 'muted tzhint' });
+  let val = cur || '';
+  const sel = selectOf(withOff, val, v => { val = v; upd(); });
+  const upd = () => {
+    const z = val || tzByCity(cityInput.value), off = z ? tzOffset(z, now) : null;
+    hint.textContent = !val && !cityInput.value.trim() ? 'Укажите город — пояс определится сам' : z && off !== null ? (val ? '' : 'Определён по городу: ') + tzLabel(z) + ', ' + fmtOff(off) + (off + now.getTimezoneOffset() ? ' (' + diffWord(off + now.getTimezoneOffset()) + ' к вашему)' : ' — как у вас')
+      : 'Город не узнали — выберите пояс из списка';
+  };
+  cityInput.addEventListener('input', upd);
+  upd();
+  return { box: el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Часовой пояс'), sel, hint), get: () => val };
+}
+
+/* ----- дата знакомства ----- */
+/** «2016», «05.2016», «12.05.2016», «2016-05-12» → 'ГГГГ' | 'ГГГГ-ММ' | 'ГГГГ-ММ-ДД'; пусто → ''; ошибка → null. */
+function parseSince(s) {
+  s = String(s || '').trim();
+  if (!s) return '';
+  let m, y, mo = 0, d = 0;
+  if ((m = /^(\d{4})$/.exec(s))) y = +m[1];
+  else if ((m = /^(\d{1,2})[.\/-](\d{4})$/.exec(s))) { mo = +m[1]; y = +m[2]; }
+  else if ((m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(s))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+  else if ((m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(s))) { y = +m[1]; mo = +m[2]; d = m[3] ? +m[3] : 0; }
+  else return null;
+  if (y < 1900 || (mo && (mo < 1 || mo > 12)) || (d && d > new Date(y, mo, 0).getDate())) return null;
+  const v = y + (mo ? '-' + pad(mo) + (d ? '-' + pad(d) : '') : '');
+  return v > todayStr() ? null : v;
+}
+const sinceInput = v => !v ? '' : v.length === 4 ? v : v.length === 7 ? v.slice(5) + '.' + v.slice(0, 4) : v.slice(8) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4);
+const fmtSince = v => !v ? '' : v.length === 4 ? v + ' года' : (v.length === 10 ? +v.slice(8) + ' ' : '') + MONTHS_GEN[+v.slice(5, 7) - 1] + ' ' + v.slice(0, 4);
+/** Полных лет знакомства (по году — приблизительно). */
+function sinceYears(v, today) {
+  if (!v) return null;
+  const t = today || todayStr(), n = +t.slice(0, 4) - +v.slice(0, 4);
+  if (v.length === 4) return n;
+  return n - (t.slice(5, v.length) < v.slice(5) ? 1 : 0);
+}
+const sinceText = v => { const n = sinceYears(v); return n === null ? '' : (n < 1 ? 'меньше года' : years(n)) + ' — с ' + fmtSince(v); };
+
+/* ----- умения: «кто поможет с машиной» ----- */
+/** Слова одной темы: по любому из них находятся все остальные. Сравнивается начало слова. */
+const SKILL_TOPICS = [
+  'машин авто автомоб механик шиномонтаж автоэлектрик кузов двигател мотор ходов автосервис тачк права вожден инструктор',
+  'компьютер ноутбук ноут программ айти it сисадмин админ windows виндовс телефон смартфон сайт интернет роутер 1с компьютерщ',
+  'ремонт почин электрик проводк розетк сантехник труб кран унитаз плитк плиточ отделк строит стройк мебел сборк окн двер маляр штукатур мастер',
+  'юрист юрид прав адвокат нотариус суд договор наследств развод',
+  'врач медиц лечен стомат зуб терапевт педиатр хирург массаж медсест медбрат больниц здоров',
+  'бухгалт налог декларац вычет финанс ипотек кредит банк страхов инвест',
+  'англ английск язык перевод переводчик репетит учеб математ физик химия школ экзамен егэ огэ',
+  'фото фотограф видео съемк монтаж дизайн рисова иллюстрац логотип',
+  'кулинар готов торт выпеч повар кондитер',
+  'сад огород дач растен цвет деревь газон',
+  'перевоз груз переезд грузчик газел доставк',
+  'животн собак кошк кот ветеринар грумин дрессир',
+  'красот парикмах стрижк маникюр макияж косметолог бров ресниц',
+  'спорт трен фитнес бег плаван зал йог',
+  'музык гитар пианино вокал барабан',
+  'дет нян воспита',
+  'шить швея портн одежд вязан',
+  'праздник ведущ тамад свадьб музыкант dj',
+  'риелтор недвижим квартир аренд'
+];
+const STOP_WORDS = 'кто кого может поможет помочь помогает умеет умеющий нужен нужна нужно надо разбирается разбирающийся знает с со по в во на для и или мне нам а у к о об про спросить посоветует посоветовать'.split(' ');
+const skNorm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
+const skStem = w => w.length > 5 ? w.slice(0, Math.max(4, w.length - 2)) : w;
+/** Какие корни искать по запросу: сами слова и слова их тем. */
+function skillStems(q) {
+  const words = skNorm(q).split(/[^a-zа-я0-9]+/).filter(w => w && STOP_WORDS.indexOf(w) < 0);
+  return words.map(w => {
+    const st = skStem(w), set = [st];
+    SKILL_TOPICS.forEach(t => { const toks = t.split(' '); if (toks.some(k => k.indexOf(st) === 0 || (k.length >= 3 && st.indexOf(k) === 0))) toks.forEach(k => { if (set.indexOf(k) < 0) set.push(k); }); });
+    return set;
+  });
+}
+/** Насколько человек подходит под запрос по умениям: [очки, совпавшие умения]. */
+function skillHits(p, groups) {
+  const hit = [];
+  let score = 0;
+  groups.forEach(g => {
+    const found = p.skills.filter(s => { const n = skNorm(s); return g.some(k => n.split(/[^a-zа-я0-9]+/).some(w => w.indexOf(k) === 0) || n.indexOf(k) >= 0 && k.length >= 4); });
+    if (found.length) { score += found.length; found.forEach(s => { if (hit.indexOf(s) < 0) hit.push(s); }); }
+  });
+  return [score, hit];
+}
+let skillQ = '';
+screens.skills = view => {
+  view.appendChild(header('🛠 Кто что умеет'));
+  const withSkills = state.people.filter(p => p.skills.length);
+  if (!withSkills.length) {
+    view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '🛠'),
+      el('p', null, 'Запишите в карточках людей, что они умеют: электрик, юрист, чинит машины, знает английский. Когда понадобится помощь — найдёте нужного человека за секунду.'),
+      state.people.length ? el('button', { class: 'primary', onclick: () => go('people', true) }, 'К людям') : el('button', { class: 'primary', onclick: () => openPersonForm() }, '＋ Добавить человека')));
+    return;
+  }
+  const q = el('input', { type: 'search', class: 'skillq', placeholder: '🔍 Кто поможет с… машиной, ремонтом, налогами', value: skillQ, 'aria-label': 'Кто поможет',
+    oninput: () => { skillQ = q.value; draw(); } });
+  view.appendChild(q);
+  const box = el('div');
+  view.appendChild(box);
+  const pRow = (p, hit) => el('button', { class: 'item', onclick: () => { curPerson = p.id; go('person'); } }, avatar(p, 40),
+    el('span', { class: 't' }, el('b', null, p.name), el('small', null, (hit || p.skills).join(', '))), el('span', { class: 'muted' }, '›'));
+  function draw() {
+    box.textContent = '';
+    if (skillQ.trim()) {
+      const groups = skillStems(skillQ);
+      const found = groups.length ? withSkills.map(p => ({ p, h: skillHits(p, groups) })).filter(x => x.h[0] > 0).sort((a, b) => b.h[0] - a.h[0] || a.p.name.localeCompare(b.p.name, 'ru')) : [];
+      if (!found.length) { box.appendChild(el('div', { class: 'card empty' }, 'Никто не подходит. Попробуйте другое слово: «авто», «юрист», «компьютер».')); return; }
+      const c = el('div', { class: 'card' }, el('h2', null, 'Могут помочь: ' + found.length));
+      found.forEach(x => c.appendChild(pRow(x.p, x.h[1])));
+      box.appendChild(c);
+      return;
+    }
+    const idx = {};
+    withSkills.forEach(p => p.skills.forEach(s => { const k = skNorm(s); (idx[k] = idx[k] || { s, list: [] }).list.push(p); }));
+    const keys = Object.keys(idx).sort((a, b) => idx[b].list.length - idx[a].list.length || a.localeCompare(b, 'ru'));
+    const c = el('div', { class: 'card' }, el('h2', null, 'Умения: ' + keys.length));
+    keys.forEach(k => c.appendChild(el('div', { class: 'skrow' }, el('button', { class: 'chip skillchip', onclick: () => { skillQ = idx[k].s; q.value = skillQ; draw(); } }, '🛠 ' + idx[k].s),
+      el('span', { class: 'sknames' }, idx[k].list.map((p, i) => [i ? ', ' : '', el('button', { class: 'linkbtn', onclick: () => { curPerson = p.id; go('person'); } }, p.name)])))));
+    box.appendChild(c);
+  }
+  draw();
+  if (skillQ) setTimeout(() => { if (document.activeElement !== q) q.focus(); }, 30);
+};
+
 /* ---------- календарь, памятные даты и напоминания ----------
    Показывает дни рождения (из «Людей»), праздники и ваши памятные даты с гибким повтором.
    По отмеченным датам шлёт уведомления (на телефоне — системные push). */
@@ -7378,6 +8059,7 @@ function dayItems(s) {
       items.push({ icon: '🎂', title: 'День рождения: ' + p.name + (age ? ' (' + age + ')' : ''), kind: 'bday', pid: p.id });
     }
     p.dates.forEach(x => { if (s.slice(5) === x.d) items.push({ icon: '📅', title: x.t + ' — ' + p.name, kind: 'pdate', pid: p.id }); });
+    if (p.since && p.since.length === 10 && s > p.since && s.slice(5) === p.since.slice(5)) items.push({ icon: '🤝', title: 'Знакомы ' + years(+s.slice(0, 4) - +p.since.slice(0, 4)) + ' — ' + p.name, kind: 'pdate', pid: p.id });
   });
   state.events.forEach(ev => { if (eventOn(ev, s)) items.push({ icon: ev.icon, title: ev.title, kind: 'event', ev }); });
   state.meds.forEach(m => { if (m.exp === s && !m.buy) items.push({ icon: '💊', title: 'Истекает срок: ' + m.name, kind: 'med', med: m }); });
@@ -7531,6 +8213,7 @@ function scheduleReminders() {
       list.push({ id: ('medsoon|' + m.id + '|' + m.exp).replace(/[^\w|-]/g, '').slice(0, 60), at, title: details ? '💊 Через месяц истекает срок' : '🔔 Напоминание',
         text: details ? m.name + ' — годен до ' + fmtExp(m.exp) : 'Загляните в «' + APP_NAME + '»: в аптечке скоро истекает срок годности' });
     });
+    if (state.settings.medPush !== false) courseReminders(now, details).forEach(r => list.push(r));
     list.sort((a, b) => a.at - b.at);
     bridge.scheduleNotifications(JSON.stringify(list.slice(0, 50)));
   } catch (e) { /* в другой раз */ }
@@ -7764,7 +8447,9 @@ const MENU_GROUPS = [
   ['people', '👥 Люди и даты', 205, [
     ['people', '👥', 'Люди', 'Знакомые и контакты', 'друзья контакты знакомые'],
     ['calendar', '📅', 'Календарь', 'Дни рождения, праздники, события', 'даты события праздники'],
-    ['pdates', '🎂', 'Даты', 'Дни рождения и годовщины', 'юбилей годовщина день рождения'],
+    ['pdates', '🎂', 'Даты', 'Дни рождения и годовщины', 'юбилей годовщина день рождения знакомства'],
+    ['countdowns', '⏳', 'Отсчёты', '«До отпуска 23 дня» — на главной', 'отсчет обратный сколько осталось дней отпуск свадьба ждать событие таймер'],
+    ['skills', '🛠', 'Кто что умеет', 'Кто поможет с машиной, ремонтом, налогами', 'умения навыки помощь мастер специалист электрик юрист помочь'],
     ['remind', '🔔', 'Напоминания', 'Уведомления о датах', 'уведомления push'],
     ['ptrash', '🗑️', 'Корзина людей', 'Удалённые карточки', 'удаленные восстановить']]],
   ['files', '📁 Файлы', 175, [
@@ -7774,6 +8459,8 @@ const MENU_GROUPS = [
     ['fdocs', '📄', 'Документы', 'PDF, таблицы, архивы', 'pdf word excel архив']]],
   ['useful', '✨ Полезное', 330, [
     ['meds', '💊', 'Аптечка', 'Сроки годности лекарств', 'лекарства таблетки срок годности здоровье'],
+    ['courses', '⏰', 'Курс лечения', 'Таблетки по расписанию с напоминаниями', 'курс прием приём таблетки антибиотик расписание лечение напоминание'],
+    ['medcard', '🚑', 'Экстренная медкарта', 'Группа крови, аллергии, кому звонить', 'медкарта группа крови аллергия скорая экстренная врач резус'],
     ['recap', '🎁', 'Итоги года', 'Ваш год в ' + APP_NAME, 'итоги год статистика'],
     ['ach', '🏆', 'Достижения', 'Награды и секреты', 'награды ачивки']]],
   ['app', '⚙️ Приложение', 225, [
@@ -8480,6 +9167,7 @@ async function enterApp() {
   if (eggOnOpen() && checkAch()) save();
   autofillSync(); autofillLinks();
   applySecure();
+  iceSync();
   syncInit();
   scheduleRemindersSoon();
   intrNotify();
@@ -8515,11 +9203,12 @@ function showLock() {
   } },
   el('div', { class: 'big' }, '🔒'), el('h1', null, '' + APP_NAME + ''), el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, rec ? 'База зашифрована' : ''), pass, err, btn,
   useBio ? el('button', { type: 'button', onclick: askBio }, '👆 Войти по отпечатку') : null,
+  lockIceButton(box, showLock),
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
     if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
     await files.clear();
-    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d'].forEach(k => localStorage.removeItem(k));
+    [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d', ICE_KEY, SYNC_KEY + '-m', SYNC_KEY + '~d-m'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
     try { if (bridge && bridge.autofillClear) bridge.autofillClear(); } catch (e2) { /* нет оболочки */ }
     await kv.clear();
@@ -8765,7 +9454,7 @@ screens.settings = view => {
     (groups[g] = groups[g] || []).push(p);
   });
   const mo = new Date().getMonth(), gl = Object.keys(groups);
-  if ((mo === 11 || mo === 0) && gl.indexOf('Праздничные') > 0) gl.unshift(gl.splice(gl.indexOf('Праздничные'), 1)[0]); // в праздники — сверху
+  if ((mo === 11 || mo === 0 || holidayOffer()) && gl.indexOf('Праздничные') > 0) gl.unshift(gl.splice(gl.indexOf('Праздничные'), 1)[0]); // в праздники — сверху
   gl.forEach(g => {
     const box = el('div', { class: 'themes' });
     groups[g].forEach(p => box.appendChild(el('button', { class: st.theme === p[0] ? 'on' : '', onclick: () => set('theme', p[0]) },
@@ -8775,9 +9464,10 @@ screens.settings = view => {
   });
   if (THEMES[st.theme] && THEMES[st.theme].fx) {
     const fx = el('input', { type: 'checkbox', checked: st.fx !== false, onchange: () => set('fx', fx.checked) });
-    tcard.appendChild(el('label', { class: 'row', style: 'margin-top:12px' }, fx, THEMES[st.theme].garland ? '❄️ Падающий снег и мерцающая гирлянда' : '❄️ Падающий снег'));
-    if (reducedMotion()) tcard.appendChild(el('div', { class: 'muted', style: 'font-size:13px' }, 'В системе включено «Уменьшить движение» — снег не идёт, чтобы не отвлекать.'));
+    tcard.appendChild(el('label', { class: 'row', style: 'margin-top:12px' }, fx, FX_KINDS[THEMES[st.theme].fx].name + (THEMES[st.theme].garland ? ' и мерцающая гирлянда' : '')));
+    if (reducedMotion()) tcard.appendChild(el('div', { class: 'muted', style: 'font-size:13px' }, 'В системе включено «Уменьшить движение» — анимация выключена, чтобы не отвлекать.'));
   }
+  tcard.appendChild(liveIconBox());
   view.appendChild(tcard);
 
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Суммы'),
@@ -8838,6 +9528,26 @@ screens.settings = view => {
     el('button', { class: 'item', onclick: () => go('terms') }, el('span', { class: 'ic' }, '📄'), el('span', { class: 't' }, el('b', null, 'Условия использования')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('about') }, el('span', { class: 'ic' }, 'ℹ️'), el('span', { class: 't' }, el('b', null, 'О приложении'), el('small', null, '' + APP_NAME + ' ' + APP_VERSION)), el('span', { class: 'muted' }, '›'))));
 };
+/** Настройка «живого значка» и дня рождения владельца. */
+function liveIconBox() {
+  const st = state.settings, on = st.liveIcon !== false;
+  const cb = el('input', { type: 'checkbox', checked: on, onchange: () => { st.liveIcon = cb.checked; commit(); } });
+  const box = el('div', { class: 'liveicon' }, el('label', { class: 'row', style: 'margin-top:12px;align-items:flex-start' }, cb,
+    el('span', null, el('b', null, '🎨 Живой значок'), el('small', { class: 'muted', style: 'display:block' }, 'В декабре и на новогодних каникулах — со снегом, в ваш день рождения — в праздничном колпаке.'))));
+  if (!on) return box;
+  const mc = ((state.medcards.find(c => c.me) || {}).bd || '').slice(5);
+  const show = md => md ? md.slice(3) + '.' + md.slice(0, 2) : '';
+  const bd = el('input', { maxLength: 10, inputMode: 'numeric', value: show(st.myBd), placeholder: mc ? show(mc) + ' — из медкарты' : 'ДД.ММ', autocomplete: 'off', style: 'max-width:200px' });
+  bd.addEventListener('change', () => {
+    const b = parseBday(bd.value);
+    if (!b) { toast('День рождения — в виде 05.03'); return; }
+    st.myBd = b.bd; commit();
+    if (b.bd) toast(b.bd === todayStr().slice(5) ? '🎂 С днём рождения!' : '🎂 Запомнил: ' + show(b.bd));
+  });
+  box.appendChild(el('div', { class: 'row', style: 'gap:10px;margin:8px 0 0 30px;flex-wrap:wrap' }, el('span', { class: 'muted', style: 'font-size:14px' }, 'Мой день рождения'), bd));
+  if (window.AndroidBridge) box.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 0 30px' }, 'Значок меняется, когда вы выходите из приложения. Если какой-то рабочий стол уберёт его при смене — Warden останется в списке всех приложений.'));
+  return box;
+}
 
 /* ---------- фото незваного гостя ----------
    После нескольких неверных паролей фронтальная камера тихо делает снимок того, кто пытается войти.
@@ -9048,7 +9758,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'meds', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'meds', 'medcards', 'courses', 'countdowns', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -9202,6 +9912,7 @@ async function syncInit() {
     syncCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
     syncMeta = Object.assign(syncMeta, r.meta || {});
     if (!Array.isArray(syncMeta.files)) syncMeta.files = [];
+    await mirrorInit();
     render();
     syncSoon(800);
   } catch (e) { syncCfg = null; }
@@ -9267,6 +9978,7 @@ function syncApply(data, head) {
     if (head && head.wrapped !== encHead.wrapped) encHead = head; // на другом устройстве сменили мастер-пароль
     save();
     applyTheme();
+    iceSync();
     if (!screens[navStack[navStack.length - 1]]) navStack = ['home'];
     render();
   } finally { syncApplying = false; }
@@ -9375,12 +10087,13 @@ async function syncNow(manual) {
     if (!ok && !sheets.length) throw new Error('busy');
     syncMeta.last = new Date().toISOString();
     bump('syncs');
+    if (ok) await mirrorPush(manual);
   } catch (e) { err = syncErrorText(e); }
   syncBusy = false;
   const changed = err !== syncMeta.err;
   syncMeta.err = err; syncSaveMeta();
   refreshSyncUi();
-  if (manual) toast(err || 'Синхронизировано');
+  if (manual) toast(err || (mirrorCfg && mirrorMeta.err ? 'Синхронизировано, но запасная копия не сохранилась: ' + mirrorMeta.err : 'Синхронизировано' + (mirrorCfg ? ' — и в запасное облако' : '')));
   else if (err && changed) toast('☁️ ' + err);
   if (!err && syncMeta.dirty) syncSoon(3000);
 }
@@ -9391,11 +10104,84 @@ function refreshSyncUi() {
 }
 async function syncDisconnect() {
   clearTimeout(syncTimer);
+  mirrorDrop();
   syncCfg = null;
   syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
   try { localStorage.removeItem(aSync()); } catch (e) { /* не страшно */ }
   await kv.clear();
 }
+
+/* ----- запасное облако: та же зашифрованная база — сразу во второе облако ----- */
+let mirrorCfg = null, mirrorMeta = { rev: '', last: '', err: '', files: [] }, mirrorBusy = false;
+const aMirror = () => aSync() + '-m';
+function mirrorStore() {
+  try { const r = JSON.parse(localStorage.getItem(aMirror()) || 'null'); return r && typeof r === 'object' ? r : null; } catch (e) { return null; }
+}
+function mirrorSaveMeta() {
+  const r = mirrorStore();
+  if (!r) return;
+  r.meta = mirrorMeta;
+  try { localStorage.setItem(aMirror(), JSON.stringify(r)); } catch (e) { /* не страшно */ }
+}
+async function mirrorSaveCfg(cfg) {
+  const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
+  mirrorCfg = cfg;
+  localStorage.setItem(aMirror(), JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: mirrorMeta }));
+}
+async function mirrorInit() {
+  const r = mirrorStore();
+  if (!r || !r.cfg || !dek) return;
+  try {
+    mirrorCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
+    mirrorMeta = Object.assign({ rev: '', last: '', err: '', files: [] }, r.meta || {});
+    if (!Array.isArray(mirrorMeta.files)) mirrorMeta.files = [];
+  } catch (e) { mirrorCfg = null; }
+}
+function mirrorDrop() {
+  mirrorCfg = null;
+  mirrorMeta = { rev: '', last: '', err: '', files: [] };
+  try { localStorage.removeItem(aMirror()); } catch (e) { /* не страшно */ }
+}
+/** Кладёт во второе облако то же, что сейчас лежит в основном (после удачной синхронизации). Ошибки не прерывают основную синхронизацию. */
+async function mirrorPush(manual) {
+  if (!mirrorCfg || !syncCfg || !dek || mirrorBusy) return;
+  const base = await getBase();
+  if (!base || !syncMeta.rev) return;
+  if (!manual && mirrorMeta.rev === syncMeta.rev && !mirrorMeta.err) return; // копия уже свежая
+  mirrorBusy = true;
+  let err = '';
+  try {
+    const cloud = cloudOf(mirrorCfg), rev = syncMeta.rev;
+    const known = await pushFiles(cloud, mirrorMeta.files), used = {};
+    usedReceipts(base).forEach(id => { used[id] = 1; });
+    const e = await aesEnc(dek, utf8.encode(JSON.stringify(base)));
+    const body = JSON.stringify(Object.assign({ app: 'my-safe', v: 1, rev, at: new Date().toISOString(), files: known.filter(id => used[id]) }, encHead, { iv: b64(e.iv), ct: b64(e.ct) }));
+    for (let i = 0; ; i++) { // запасная копия только пишется: что там лежало — заменяем
+      const g = await cloud.get('vault.json');
+      try { await cloud.put('vault.json', body, g ? g.tag : ''); break; } catch (e2) { if (!e2.conflict || i >= 2) throw e2; }
+    }
+    mirrorMeta.rev = rev; mirrorMeta.files = known; mirrorMeta.last = new Date().toISOString();
+  } catch (e) { err = syncErrorText(e); }
+  mirrorBusy = false;
+  const changed = err !== mirrorMeta.err;
+  mirrorMeta.err = err; mirrorSaveMeta();
+  if (err && changed && !manual) toast('🪞 Запасная копия: ' + err);
+}
+/** Поменять облака местами: запасное становится основным. */
+async function mirrorSwap() {
+  if (!mirrorCfg || !syncCfg) return;
+  if (!confirm('Сделать «' + cloudWhere(mirrorCfg) + '» основным облаком, а «' + cloudWhere(syncCfg) + '» — запасным?')) return;
+  const a = syncCfg, b = mirrorCfg;
+  clearTimeout(syncTimer);
+  syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
+  await kv.clear();
+  await syncSaveCfg(b);
+  mirrorMeta = { rev: '', last: '', err: '', files: [] };
+  await mirrorSaveCfg(a);
+  render(); syncNow(true);
+}
+const cloudWhere = c => CLOUDS[c.kind].name + ' · ' + (c.kind === 'github' ? c.repo + ' / ' + c.dir : (c.kind === 'yandex' ? c.user + ' / ' : hostOf(c.url) + ' / ') + c.dir);
+const sameCloud = (a, b) => !!(a && b) && a.kind === b.kind && cleanDir(a.dir) === cleanDir(b.dir) && (a.kind === 'github' ? a.repo.toLowerCase() === b.repo.toLowerCase() : a.url.replace(/\/+$/, '') === b.url.replace(/\/+$/, '') && a.user === b.user);
 
 /* ----- подключение ----- */
 /** Берёт базу из облака вместо локальной: ключ и мастер-пароль тоже становятся облачными. */
@@ -9404,6 +10190,7 @@ async function adoptRemote(cfg, cloud, remote, password) {
   const key = await importDek(raw), data = await decryptRemote(remote, key);
   await saveChain;
   await files.clear(); await kv.clear();
+  mirrorDrop();
   clearDraft();
   try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e) { /* нет оболочки */ }
   dek = key; dekRaw = raw; encHead = headOf(remote);
@@ -9421,9 +10208,10 @@ async function adoptRemote(cfg, cloud, remote, password) {
   applyTheme(); applySecure(); navStack = ['home']; render();
   try { await pullFiles(cloud, syncMeta.files); } catch (e) { /* докачаются при следующей синхронизации */ }
 }
-function openCloudForm() {
-  const f = { kind: 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: 'MoySeif' + (PID ? '-' + PID : '') };
-  openSheet('Подключить облако', (body, close) => {
+function openCloudForm(mirror) {
+  mirror = mirror === true; // кнопка передаёт сюда событие клика
+  const f = { kind: mirror && syncCfg && syncCfg.kind === 'yandex' ? 'github' : 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: mirror && syncCfg ? syncCfg.dir : 'MoySeif' + (PID ? '-' + PID : '') };
+  openSheet(mirror ? 'Запасное облако' : 'Подключить облако', (body, close) => {
     const inp = (k, o) => el('input', Object.assign({ value: f[k], autocomplete: 'off', autocapitalize: 'off', spellcheck: false, oninput: e => { f[k] = e.target.value; } }, o));
     const part = el('div'), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Подключить');
     const help = (...lines) => el('ol', { class: 'muted', style: 'font-size:13px;padding-left:18px;margin:0 0 12px' }, lines.map(l => el('li', null, l)));
@@ -9457,6 +10245,7 @@ function openCloudForm() {
         if (/^http:/i.test(cfg.url) && !confirm('Адрес без https: логин и пароль от облака пойдут по сети открыто (сама база всё равно зашифрована). Продолжить?')) return;
         if (!cfg.user || !cfg.pass) { toast('Введите логин и пароль'); return; }
       }
+      if (mirror) { connectMirror(cfg, close, v => { busy = v; btn.textContent = v ? 'Проверяю…' : 'Подключить'; }); return; }
       busy = true; btn.textContent = 'Проверяю…';
       try {
         const cloud = cloudOf(cfg), remote = await readRemote(cloud);
@@ -9480,10 +10269,30 @@ function openCloudForm() {
         } else askAdopt(cfg, cloud, remote);
       } catch (e2) { busy = false; btn.textContent = 'Подключить'; toast(syncErrorText(e2)); }
     } },
+    mirror ? el('p', { class: 'muted', style: 'margin-top:0' }, 'Вторая копия сейфа в другом облаке. Лучше выбрать облако другой компании: если одно пропадёт или заблокирует аккаунт, база останется во втором.') : null,
     seg(Object.keys(CLOUDS).map(k => ({ value: k, label: CLOUDS[k].name })), f.kind, v => { f.kind = v; draw(); }), part,
     el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, '🔐 В облако попадает только зашифрованный файл. Логин и пароль от облака хранятся на этом устройстве, тоже зашифрованными.'), btn));
     draw();
   });
+}
+/** Подключить запасное облако: проверяем доступ и что не затрём чужую базу. */
+async function connectMirror(cfg, close, setBusy) {
+  if (sameCloud(cfg, syncCfg)) { toast('Это то же облако и папка, что и основное. Выберите другое облако или другую папку'); return; }
+  setBusy(true);
+  try {
+    const cloud = cloudOf(cfg);
+    let remote = null, same = false;
+    try { remote = await readRemote(cloud); } catch (e2) { if (e2.message !== 'bad') throw e2; remote = { bad: true }; }
+    if (remote && !remote.bad) { try { await decryptRemote(remote, dek); same = true; } catch (e2) { /* чужая база */ } }
+    if (remote && !same && !confirm('В этой папке облака уже лежит другой файл базы. Заменить его копией этого сейфа? Чтобы ничего не трогать — укажите другую папку.')) { setBusy(false); return; }
+    mirrorMeta = { rev: '', last: '', err: '', files: same ? remote.files || [] : [] };
+    await mirrorSaveCfg(cfg);
+    addLog('cloud'); save();
+    close(); render();
+    await mirrorPush(true);
+    render();
+    toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия сохранена: ' + CLOUDS[cfg.kind].name);
+  } catch (e2) { setBusy(false); toast(syncErrorText(e2)); }
 }
 /** В облаке уже лежит база с другим ключом: спрашиваем, что с ней делать. */
 function askAdopt(cfg, cloud, remote) {
@@ -9526,22 +10335,37 @@ screens.cloud = view => {
     view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Подходят Яндекс Диск, любое облако с WebDAV (Nextcloud, Mail.ru, свой сервер) и приватный репозиторий GitHub. Своего сервера у приложения нет — данные лежат только у вас.'));
     return;
   }
-  const where = syncCfg.kind === 'github' ? syncCfg.repo + ' / ' + syncCfg.dir : (syncCfg.kind === 'yandex' ? syncCfg.user + ' / ' : hostOf(syncCfg.url) + ' / ') + syncCfg.dir;
-  view.appendChild(el('div', { class: 'card' + (syncMeta.err ? '' : ' hero') }, el('div', { class: 'l' }, CLOUDS[syncCfg.kind].name + ' · ' + where),
+  view.appendChild(el('div', { class: 'card' + (syncMeta.err ? '' : ' hero') }, el('div', { class: 'l' }, cloudWhere(syncCfg)),
     el('div', { class: 'big', style: 'font-size:22px' }, syncBusy ? '🔄 Синхронизация…' : syncMeta.err ? '⚠️ Не синхронизировано' : syncMeta.dirty ? '⏳ Есть неотправленные изменения' : '✅ Всё сохранено в облаке'),
     syncMeta.err ? el('p', { class: 'exp', style: 'margin-bottom:0' }, syncMeta.err) : el('div', { class: 'l', style: 'margin-top:6px' }, syncMeta.last ? 'Последняя синхронизация: ' + syncWhen(syncMeta.last) : 'Ещё не синхронизировалось')));
   view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin-bottom:12px' },
     el('button', { class: 'primary', disabled: syncBusy, onclick: () => syncNow(true) }, '🔄 Синхронизировать сейчас'),
     el('button', { class: 'danger', onclick: async () => {
-      if (!confirm('Отключить облако на этом устройстве? Данные останутся и здесь, и в облаке, но перестанут обновляться.')) return;
+      if (!confirm('Отключить облако на этом устройстве? Данные останутся и здесь, и в облаке, но перестанут обновляться.' + (mirrorCfg ? ' Запасная копия тоже перестанет обновляться.' : ''))) return;
       await syncDisconnect(); render(); toast('Облако отключено');
     } }, 'Отключить')));
+  view.appendChild(mirrorCard());
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как это работает'),
     el('div', { class: 'dline' }, el('span', null, '🔁'), el('div', null, 'Изменения отправляются сами через несколько секунд и при каждом входе. Без интернета всё работает как обычно — отправится позже.')),
     el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте меню ☰ → «Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
     el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, 'Если меняли на двух устройствах сразу — изменения сливаются по записям. Когда одну и ту же запись изменили в двух местах, остаётся одна правка (у паролей — более свежая).')),
     el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Файл в облаке зашифрован AES-256 вашим мастер-паролем. Забудете пароль — расшифровать базу не сможет никто.'))));
 };
+/** Карточка запасного облака на экране «Облако». */
+function mirrorCard() {
+  if (!mirrorCfg) return el('div', { class: 'card mirror' }, el('h2', null, '🪞 Запасная копия'),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Сейф будет сохраняться сразу в два облака — например, в Яндекс Диск и GitHub. Если одно облако пропадёт или заблокирует аккаунт, база останется во втором.'),
+    el('button', { onclick: () => openCloudForm(true) }, '＋ Подключить второе облако'));
+  const st = mirrorBusy ? '🔄 Сохраняю копию…' : mirrorMeta.err ? '⚠️ ' + mirrorMeta.err : mirrorMeta.last ? '✅ Копия от ' + syncWhen(mirrorMeta.last) + (mirrorMeta.rev === syncMeta.rev ? '' : ' — обновится после синхронизации') : '⏳ Копия ещё не сохранена';
+  return el('div', { class: 'card mirror' }, el('h2', null, '🪞 Запасная копия'),
+    el('div', { class: 'muted', style: 'font-size:13px' }, cloudWhere(mirrorCfg)),
+    el('p', { class: mirrorMeta.err ? 'exp' : '', style: 'margin:8px 0 10px' }, st),
+    el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { disabled: mirrorBusy || syncBusy, onclick: async () => { await mirrorPush(true); render(); toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия обновлена'); } }, '🔄 Обновить копию'),
+      el('button', { onclick: mirrorSwap }, '⇄ Сделать основным'),
+      el('button', { class: 'ghost', onclick: () => { if (confirm('Отключить запасное облако? Файл в нём останется, но перестанет обновляться.')) { mirrorDrop(); render(); toast('Запасное облако отключено'); } } }, 'Отключить')),
+    el('p', { class: 'muted', style: 'font-size:12px;margin:10px 0 0' }, 'Копия обновляется сама после каждой синхронизации. Если основное облако недоступно — на новом устройстве подключите запасное как обычное облако: база загрузится из него тем же мастер-паролем.'));
+}
 
 /* ---------- журнал входов ----------
    Кто и когда открывал базу. Журнал лежит внутри зашифрованной базы и синхронизируется: видно входы со всех устройств. */
@@ -9922,12 +10746,13 @@ const LEGAL = {
     title: 'Политика конфиденциальности',
     ru: [
       ['Коротко', APP_NAME + ' не собирает ваши данные. Всё хранится на вашем устройстве, а при желании — в вашем собственном облаке. У приложения нет сервера, автор не получает и не видит ваши записи.'],
-      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события и настройки хранятся локально на устройстве. Если вы подключите облако (Яндекс Диск, WebDAV или GitHub) — зашифрованная копия хранится там, в вашем аккаунте. Ключи от облака хранятся на устройстве.'],
+      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события и настройки хранятся локально на устройстве. Если вы подключите облако (Яндекс Диск, WebDAV или GitHub) — зашифрованная копия хранится там, в вашем аккаунте. Если подключите второе, запасное облако — туда уходит та же зашифрованная копия. Ключи от облаков хранятся на устройстве.'],
       ['Шифрование', 'Если вы поставите мастер-пароль, база шифруется AES-256; ключ закрывается вашим паролем. Пароль нигде не сохраняется и не передаётся. Автор не может восстановить ваши данные или пароль.'],
       ['Выход в сеть', 'Приложение обращается в сеть только: (1) к вашему облаку, которое вы сами подключили; (2) по вашему нажатию — к сервису проверки утечек Have I Been Pwned, куда уходят лишь первые 5 символов хеша пароля (сам пароль не передаётся). Рекламы, аналитики и трекеров нет.'],
       ['Разрешения (Android)', 'Интернет — для вашего облака и проверки утечек. Отпечаток — для входа. Уведомления — для напоминаний о датах и сроках годности. Камера/файлы — чтобы прикрепить фото и сканы, считать QR-код (2FA, чек, квитанция ЖКХ). Все разрешения используются только по вашему действию.'],
       ['Камера и QR-коды', 'Кадры с камеры обрабатываются прямо на устройстве и никуда не отправляются. Данные чека и квитанции читаются из самого QR-кода, а у PDF-чека — из текста файла: приложение не обращается ни в налоговую, ни в банк, ни к поставщикам услуг.'],
       ['Фото незваного гостя', 'Выключено, пока вы сами не включите его в настройках безопасности. Тогда после нескольких неверных паролей фронтальная камера делает снимок без вашего нажатия. Снимок шифруется сразу, хранится только на этом устройстве (последние 10), в облако не уходит; посмотреть и удалить его можно только после входа вашим паролем.'],
+      ['Медкарта на экране входа', 'Выключено, пока вы сами не отметите у медкарты «Показывать на экране входа». Тогда эта карта (имя, дата рождения, группа крови, аллергии, болезни, лекарства, полис ОМС, кому звонить) хранится на устройстве отдельной незашифрованной копией — чтобы врач или спасатель прочитал её без пароля. Остальные данные остаются зашифрованными. Копия не уходит в облако и удаляется, когда вы снимаете отметку или стираете данные.'],
       ['Дети', 'Приложение не предназначено для детей младше 13 лет без согласия родителей.'],
       ['Изменения', 'Политика может обновляться; дата и версия указываются в приложении.'],
       ['Контакт', 'Автор: Wandemin (Wandemin Company). Адрес для связи будет добавлен позже; пока — через кнопку «Предложить идею» в настройках.']
@@ -11477,13 +12302,19 @@ function medDiscard(list, expired) {
 
 let medQ = '', medF = 'all';
 screens.meds = view => {
-  view.appendChild(header('💊 Аптечка'));
+  view.appendChild(header('💊 Аптечка', [
+    el('button', { class: 'ghost', 'aria-label': 'Курс лечения', title: 'Курс лечения', onclick: () => go('courses') }, '⏰'),
+    el('button', { class: 'ghost', 'aria-label': 'Экстренная медкарта', title: 'Экстренная медкарта', onclick: () => go('medcard') }, '🚑')]));
+  const act = activeCourses();
+  if (act.length) { const cc = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '⏰ Курс лечения'), el('button', { class: 'small ghost', onclick: () => go('courses') }, 'Все'))); act.forEach(x => cc.appendChild(courseRow(x))); view.appendChild(cc); }
   const all = state.meds, by = { expired: [], soon: [], buy: [] };
   all.forEach(m => { const s = medStatus(m); if (by[s]) by[s].push(m); if (s !== 'buy' && medNeedsBuy(m)) by.buy.push(m); });
   if (!all.length) {
     view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '💊'),
       el('p', null, 'Запишите лекарства из домашней аптечки — приложение напомнит, когда истекает срок годности, подскажет, что закончилось, и найдёт нужное по симптому: «голова», «аллергия», «живот».'),
       el('button', { class: 'primary', onclick: () => openMedForm() }, '＋ Добавить лекарство')));
+    view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin-bottom:12px' },
+      el('button', { class: 'grow', onclick: () => courseForm() }, '⏰ Курс лечения'), el('button', { class: 'grow', onclick: () => go('medcard') }, '🚑 Медкарта')));
     medKitCard(view);
     return;
   }
@@ -11516,7 +12347,10 @@ screens.meds = view => {
     box.appendChild(c);
   }
   draw();
-  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => openMedForm() }, '＋ Добавить лекарство'));
+  view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin:4px 0 14px' },
+    el('button', { class: 'primary grow', onclick: () => openMedForm() }, '＋ Лекарство'),
+    el('button', { class: 'grow', onclick: () => courseForm() }, '⏰ Курс лечения'),
+    el('button', { class: 'grow', onclick: () => go('medcard') }, '🚑 Медкарта')));
   medKitCard(view);
   if (notifCan()) {
     const cb = el('input', { type: 'checkbox', checked: state.settings.medPush !== false, onchange: () => { if (cb.checked) delete state.settings.medPush; else state.settings.medPush = false; commit(); scheduleReminders(); } });
@@ -11551,16 +12385,294 @@ function medKitCard(view) {
 
 /* на главной — только когда есть о чём сказать */
 homeBlocks.meds = view => {
-  const ex = [], soon = [], buy = [];
+  const ex = [], soon = [], buy = [], t = todayStr(), today = state.courses.filter(c => courseOn(c, t));
   state.meds.forEach(m => { const s = medStatus(m); if (s === 'expired') ex.push(m); else if (s === 'soon') soon.push(m); if (medNeedsBuy(m)) buy.push(m); });
-  if (!ex.length && !soon.length && !buy.length) return;
+  if (!ex.length && !soon.length && !buy.length && !today.length) return;
   const row = (icon, title, list, f) => el('button', { class: 'item', onclick: () => { medF = f; medQ = ''; go('meds'); } }, el('span', { class: 'ic' }, icon),
     el('span', { class: 't' }, el('b', null, title + ': ' + list.length), el('small', null, list.slice(0, 4).map(m => m.name).join(', '))), el('span', { class: 'muted' }, '›'));
   view.appendChild(el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '💊 Аптечка'), el('button', { class: 'small ghost', onclick: () => { medF = 'all'; go('meds'); } }, 'Открыть')),
+    today.map(c => el('div', { class: 'item homedose' }, el('span', { class: 'ic' }, '⏰'),
+      el('span', { class: 't' }, el('b', null, c.name), el('small', null, doseQty(c) + ' · день ' + (courseDayN(c, t) + 1) + ' из ' + c.days)), doseBtns(c, t))),
     ex.length ? row('⚠️', 'Просрочено', ex, 'expired') : null,
     soon.length ? row('⏳', 'Скоро истекает срок', soon, 'soon') : null,
     buy.length ? row('🛒', 'Купить', buy, 'buy') : null));
 };
+
+/* ---------- экстренная медкарта и курс лечения ----------
+   Медкарта — для себя и близких: группа крови, аллергии, болезни, лекарства, кому звонить.
+   По желанию карта видна на экране входа без пароля: тогда её копия лежит на устройстве незашифрованной (только она).
+   Курс лечения — «по таблетке 2 раза в день, 10 дней»: напоминания и галочки «выпил», остаток в аптечке убывает сам. */
+const BLOOD = ['O(I)', 'A(II)', 'B(III)', 'AB(IV)'];
+const ICE_KEY = 'my-safe-ice' + (PID ? ':' + PID : ''); // у каждого профиля своя
+const mcName = c => c.me ? (c.name || 'Я') : (personById(c.pid) || {}).name || c.name || 'Без имени';
+const mcAge = bd => { if (!bd) return null; const t = todayStr(); return +t.slice(0, 4) - +bd.slice(0, 4) - (t.slice(5) < bd.slice(5) ? 1 : 0); };
+const bloodText = c => c.blood ? c.blood + (c.rh ? ' Rh' + c.rh : '') : c.rh ? 'Rh' + c.rh : '';
+
+/** Копия медкарт «для экрана входа». Обманный сейф её не трогает. */
+function iceSync() {
+  if (typeof decoyMode !== 'undefined' && decoyMode) return;
+  try {
+    const list = state.medcards.filter(c => c.lock).map(c => ({ name: mcName(c), bd: c.bd, blood: c.blood, rh: c.rh, allergy: c.allergy, chronic: c.chronic, meds: c.meds, notes: c.notes, oms: c.oms, contacts: c.contacts }));
+    if (list.length) localStorage.setItem(ICE_KEY, JSON.stringify({ v: 1, list }));
+    else localStorage.removeItem(ICE_KEY);
+  } catch (e) { /* хранилище недоступно */ }
+}
+function iceRead() {
+  try { const r = JSON.parse(localStorage.getItem(ICE_KEY) || 'null'); return r && Array.isArray(r.list) && r.list.length ? r.list : null; } catch (e) { return null; }
+}
+
+/** Содержимое медкарты: крупно и по делу — так её прочитает врач. */
+function mcBody(c, big) {
+  const age = mcAge(c.bd), b = bloodText(c);
+  const row = (icon, k, v, cls) => v ? el('div', { class: 'mcrow' + (cls ? ' ' + cls : '') }, el('div', { class: 'mck' }, icon + ' ' + k), el('div', { class: 'mcv' }, v)) : null;
+  return el('div', { class: 'mcbody' + (big ? ' mcbig' : '') },
+    el('div', { class: 'mchead' }, el('div', { class: 'grow' }, el('div', { class: 'mcname' }, c.name),
+      el('div', { class: 'muted' }, [c.bd ? fmtDate(c.bd, true) : '', age !== null ? years(age) : ''].filter(Boolean).join(' · ') || 'Дата рождения не указана')),
+      b ? el('div', { class: 'mcblood', 'aria-label': 'Группа крови ' + b }, el('small', null, 'Группа крови'), el('b', null, b)) : null),
+    row('⚠️', 'Аллергии', c.allergy || 'не указаны', c.allergy ? 'alert' : 'none'),
+    row('🩺', 'Болезни', c.chronic), row('💊', 'Принимает постоянно', c.meds), row('📌', 'Особые отметки', c.notes), row('🪪', 'Полис ОМС', c.oms),
+    c.contacts.length ? el('div', { class: 'mcrow' }, el('div', { class: 'mck' }, '📞 Кому звонить'),
+      el('div', { class: 'mcv' }, c.contacts.map(x => el('button', { class: 'mccall', onclick: () => openLink('tel:' + x.v.replace(/[^\d+]/g, '')) }, (x.n ? x.n + ': ' : '') + x.v)))) : null);
+}
+/** На весь экран — показать врачу. */
+function mcShow(list) {
+  const v = el('div', { class: 'viewer mcfull', role: 'dialog', 'aria-label': 'Экстренная медкарта' });
+  const close = () => v.remove();
+  v.appendChild(el('div', { class: 'vbar' }, el('b', { class: 'grow' }, '🚑 Экстренная медкарта'), el('button', { onclick: close }, 'Закрыть')));
+  v.appendChild(el('div', { class: 'mcscroll' }, list.map(c => mcBody(c, true))));
+  document.body.appendChild(v);
+}
+/** Экран входа: медкарта без пароля (если её туда вынесли). */
+function lockIceButton(box, back) {
+  const list = iceRead();
+  if (!list) return null;
+  return el('button', { type: 'button', class: 'icebtn', onclick: () => {
+    box.textContent = '';
+    box.classList.add('ice');
+    box.appendChild(el('div', { class: 'icebox' }, el('h1', null, '🚑 Экстренная медкарта'),
+      el('p', { class: 'muted', style: 'margin-top:0' }, 'Владелец телефона разрешил показывать эти сведения без пароля.'),
+      list.map(c => mcBody(c, true)),
+      el('button', { type: 'button', onclick: () => { box.classList.remove('ice'); back(); } }, '← Назад к входу')));
+  } }, '🚑 Экстренная медкарта');
+}
+
+screens.medcard = view => {
+  view.appendChild(header('🚑 Медкарта'));
+  if (!state.medcards.length) {
+    view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '🚑'),
+      el('p', null, 'Группа крови, аллергии, болезни, лекарства и кому звонить — для себя и близких. Если что-то случится, врачу не придётся гадать.'),
+      el('button', { class: 'primary', onclick: () => mcForm() }, '＋ Заполнить медкарту')));
+    if (!dek) view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, '🔐 Поставьте мастер-пароль в настройках, чтобы медкарты хранились зашифрованными.'));
+    return;
+  }
+  state.medcards.slice().sort((a, b) => (b.me - a.me) || mcName(a).localeCompare(mcName(b), 'ru')).forEach(c => {
+    const data = Object.assign({}, c, { name: mcName(c) });
+    view.appendChild(el('div', { class: 'card mccard' }, mcBody(data),
+      el('div', { class: 'row', style: 'flex-wrap:wrap;margin-top:10px' },
+        el('button', { class: 'primary', onclick: () => mcShow([data]) }, '🩺 Показать врачу'),
+        el('button', { onclick: () => mcForm(c) }, '✎ Изменить')),
+      el('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, c.lock ? '🔓 Видна на экране входа без пароля' : '🔒 Только после входа')));
+  });
+  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => mcForm() }, '＋ Медкарта близкого'));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Карту, у которой включено «Показывать на экране входа», увидит любой, кто возьмёт телефон: на экране входа будет кнопка «🚑 Экстренная медкарта». Остальное по-прежнему закрыто паролем.'));
+};
+
+function mcForm(c) {
+  const f = c ? clone(c) : { me: !state.medcards.some(x => x.me), pid: '', name: '', bd: '', blood: '', rh: '', allergy: '', chronic: '', meds: '', notes: '', oms: '', contacts: [], lock: false };
+  openSheet(c ? 'Медкарта: ' + mcName(c) : 'Новая медкарта', (body, close) => {
+    const who = { v: f.me ? 'me' : f.pid ? 'person' : 'other' };
+    const others = state.people.slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const name = el('input', { maxLength: 80, value: f.name, placeholder: 'Фамилия, имя, отчество', autocomplete: 'off' });
+    const bd = el('input', { maxLength: 10, inputMode: 'numeric', value: f.bd ? f.bd.slice(8) + '.' + f.bd.slice(5, 7) + '.' + f.bd.slice(0, 4) : '', placeholder: 'ДД.ММ.ГГГГ', autocomplete: 'off' });
+    let pid = f.pid || (others[0] ? others[0].id : '');
+    const fillFromPerson = () => { const p = personById(pid); if (p && p.bd && p.by && !bd.value.trim()) bd.value = p.bd.slice(3) + '.' + p.bd.slice(0, 2) + '.' + p.by; };
+    const psel = others.length ? selectOf(others.map(p => [p.id, p.name]), pid, v => { pid = v; fillFromPerson(); }) : el('p', { class: 'muted' }, 'В «Людях» пока никого нет.');
+    const nameF = field('ФИО', name), pF = el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Кто'), psel);
+    const drawWho = () => { nameF.hidden = who.v === 'person'; pF.hidden = who.v !== 'person'; name.placeholder = who.v === 'me' ? 'Ваши фамилия, имя, отчество' : 'Фамилия, имя, отчество'; };
+    const area = (v, ph) => el('textarea', { rows: 2, maxLength: 1000, value: v, placeholder: ph });
+    const allergy = area(f.allergy, 'Пенициллин, орехи, укусы пчёл — или «нет»'), chronic = area(f.chronic, 'Астма, диабет 2 типа, гипертония');
+    const meds = area(f.meds, 'Что и в какой дозе: инсулин, эналаприл 10 мг утром'), notes = area(f.notes, 'Кардиостимулятор, беременность, линзы, отказ от переливания');
+    const oms = el('input', { maxLength: 40, value: f.oms, placeholder: '16 цифр', inputMode: 'numeric', autocomplete: 'off' });
+    const lock = el('input', { type: 'checkbox', checked: f.lock });
+    let blood = f.blood, rh = f.rh;
+    const cbox = el('div');
+    const addC = x => {
+      const n = el('input', { maxLength: 60, value: x.n, placeholder: 'Кто: мама, муж' }), v = el('input', { maxLength: 40, value: x.v, placeholder: '+7 900 000-00-00', inputMode: 'tel' });
+      const r = el('div', { class: 'row', style: 'margin-bottom:8px' }, el('div', { style: 'flex:1;min-width:0' }, n), el('div', { style: 'flex:1.2;min-width:0' }, v),
+        el('button', { type: 'button', class: 'small ghost', 'aria-label': 'Убрать', onclick: () => r.remove() }, '✕'));
+      r.read = () => ({ n: n.value.trim(), v: v.value.trim() });
+      cbox.appendChild(r);
+    };
+    f.contacts.forEach(addC);
+    if (!f.contacts.length) addC({ n: '', v: '' });
+    body.appendChild(el('form', { autocomplete: 'off', onsubmit: e => {
+      e.preventDefault();
+      let d = '';
+      if (bd.value.trim()) {
+        const b = parseBday(bd.value);
+        if (!b || !b.by) { toast('Дата рождения — в виде 05.03.1990'); bd.focus(); return; }
+        d = b.by + '-' + b.bd;
+      }
+      const p = who.v === 'person' ? personById(pid) : null;
+      if (who.v === 'person' && !p) { toast('Выберите человека'); return; }
+      if (who.v === 'other' && !name.value.trim()) { toast('Чья это медкарта? Впишите имя'); name.focus(); return; }
+      const r = { me: who.v === 'me', pid: p ? p.id : '', name: p ? p.name : name.value.trim(), bd: d, blood, rh, allergy: allergy.value.trim(), chronic: chronic.value.trim(), meds: meds.value.trim(),
+        notes: notes.value.trim(), oms: oms.value.trim(), contacts: [].map.call(cbox.children, x => x.read()).filter(x => x.v).slice(0, 4), lock: lock.checked };
+      const was = !!(c && c.lock);
+      if (r.me) state.medcards.forEach(x => { if (x !== c && x.me) { x.me = false; touch(x); } });
+      if (c) touch(Object.assign(c, r)); else state.medcards.push(touch(Object.assign({ id: uid() }, r)));
+      close(); commit(); iceSync();
+      if (r.lock && !was) toast('🚑 Медкарта будет видна на экране входа');
+    } },
+    seg([{ value: 'me', label: '🙋 Моя' }, { value: 'person', label: '👥 Из «Людей»' }, { value: 'other', label: '✍️ Другой' }], who.v, v => { who.v = v; drawWho(); if (v === 'person') fillFromPerson(); }),
+    nameF, pF, field('Дата рождения', bd),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Группа крови'), seg([{ value: '', label: '—' }].concat(BLOOD.map(x => ({ value: x, label: x }))), blood, v => { blood = v; })),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Резус-фактор'), seg([{ value: '', label: '—' }, { value: '+', label: 'Rh+' }, { value: '−', label: 'Rh−' }], rh, v => { rh = v; })),
+    field('Аллергии', allergy), field('Хронические болезни', chronic), field('Принимает постоянно', meds), field('Особые отметки', notes), field('Полис ОМС', oms),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Кому звонить, если что-то случится'), cbox, el('button', { type: 'button', class: 'small', onclick: () => { if (cbox.children.length < 4) addC({ n: '', v: '' }); } }, '＋ Телефон')),
+    el('label', { class: 'row', style: 'margin:6px 0 4px;align-items:flex-start' }, lock, el('span', null, el('b', null, '🚑 Показывать на экране входа'),
+      el('small', { class: 'muted', style: 'display:block' }, 'Без пароля: врач или прохожий увидит её кнопкой «Экстренная медкарта». Эта карта будет храниться на устройстве незашифрованной.'))),
+    el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      c ? el('button', { type: 'button', class: 'danger', onclick: () => { if (confirm('Удалить медкарту «' + mcName(c) + '»?')) { state.medcards = state.medcards.filter(x => x !== c); close(); commit(); iceSync(); } } }, 'Удалить') : null)));
+    drawWho();
+  });
+}
+
+/* ---------- курс лечения ---------- */
+const COURSE_TIMES = { 1: ['09:00'], 2: ['09:00', '21:00'], 3: ['08:00', '14:00', '20:00'], 4: ['08:00', '12:00', '16:00', '20:00'], 5: ['07:00', '10:00', '13:00', '16:00', '19:00'], 6: ['07:00', '10:00', '13:00', '16:00', '19:00', '22:00'] };
+const courseEnd = c => addDays(c.start, c.days - 1);
+const courseDayN = (c, s) => daysBetween(c.start, s || todayStr());
+const courseOn = (c, s) => { const n = courseDayN(c, s); return n >= 0 && n < c.days; };
+const doseTaken = (c, s, i) => (c.done[s] || '')[i] === '1';
+const doseQty = c => String(c.dose).replace('.', ',') + ' ' + (c.unit === 'уп' ? 'уп.' : c.unit);
+const timesWord = n => n === 1 ? 'раз в день' : n + ' ' + plural(n, 'раз', 'раза', 'раз') + ' в день';
+const doseAt = (s, tm) => parseDate(s).getTime() + (+tm.slice(0, 2)) * 3600000 + (+tm.slice(3)) * 60000;
+/** Сколько приёмов отмечено и сколько пропущено (пропуск — больше часа после времени приёма). */
+function courseStats(c) {
+  let taken = 0, missed = 0;
+  const t = todayStr(), late = Date.now() - 3600000;
+  for (let n = 0; n < c.days; n++) {
+    const s = addDays(c.start, n);
+    if (s > t) break;
+    c.times.forEach((tm, i) => { if (doseTaken(c, s, i)) taken++; else if (doseAt(s, tm) < late) missed++; });
+  }
+  return { taken, missed, total: c.days * c.times.length };
+}
+/** Отметить приём (или снять отметку). Лекарство из аптечки убывает и возвращается. */
+function toggleDose(c, s, i) {
+  const cur = (c.done[s] || '').padEnd(c.times.length, '0').split('');
+  const on = cur[i] !== '1';
+  cur[i] = on ? '1' : '0';
+  c.done[s] = cur.join('');
+  if (!/1/.test(c.done[s])) delete c.done[s];
+  const m = c.med && state.meds.find(x => x.id === c.med);
+  if (m && c.dose > 0) { m.qty = Math.max(0, Math.round((m.qty + (on ? -c.dose : c.dose)) * 10) / 10); touch(m); }
+  touch(c); commit(); scheduleRemindersSoon();
+  if (on) toast('✓ Принято: ' + c.name + (m ? ' · осталось ' + medQty(m) + (medNeedsBuy(m) ? ' — пора купить' : '') : ''));
+}
+function doseBtns(c, s) {
+  return el('div', { class: 'doses' }, c.times.map((tm, i) => {
+    const on = doseTaken(c, s, i);
+    return el('button', { class: 'dose' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': (on ? 'Принято ' : 'Принять ') + tm, onclick: () => toggleDose(c, s, i) }, (on ? '✓ ' : '') + tm);
+  }));
+}
+function courseRow(c) {
+  const t = todayStr(), n = courseDayN(c, t), st = courseStats(c), active = courseOn(c, t), done = t > courseEnd(c);
+  const sub = [c.who ? 'для: ' + c.who : '', doseQty(c), timesWord(c.times.length), done ? 'курс окончен ' + fmtDate(courseEnd(c)) : n < 0 ? 'начнётся ' + whenWord(c.start) : 'день ' + (n + 1) + ' из ' + c.days].filter(Boolean);
+  return el('div', { class: 'course' + (done ? ' over' : '') },
+    el('button', { class: 'item', onclick: () => courseForm(c) }, el('span', { class: 'ic' }, '💊'),
+      el('span', { class: 't' }, el('b', null, c.name), el('small', null, sub.join(' · ') + (c.note ? ' · ' + c.note : ''))),
+      el('span', { class: 'a' + (st.missed ? ' warn' : '') }, st.taken + '/' + st.total, st.missed ? el('small', null, 'пропущено ' + st.missed) : null)),
+    el('div', { class: 'track' }, el('div', { class: 'fill good', style: 'width:' + Math.min(100, st.total ? st.taken / st.total * 100 : 0) + '%' })),
+    active ? doseBtns(c, t) : null);
+}
+const activeCourses = () => state.courses.filter(c => todayStr() <= courseEnd(c));
+screens.courses = view => {
+  view.appendChild(header('💊 Курс лечения'));
+  const act = activeCourses(), old = state.courses.filter(c => todayStr() > courseEnd(c));
+  if (!state.courses.length) {
+    view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '💊'),
+      el('p', null, '«По таблетке 2 раза в день, 10 дней» — приложение напомнит о каждом приёме, а вы отметите галочкой. Если лекарство есть в аптечке, остаток уменьшится сам.'),
+      el('button', { class: 'primary', onclick: () => courseForm() }, '＋ Курс лечения')));
+    return;
+  }
+  if (act.length) { const c = el('div', { class: 'card' }, el('h2', null, 'Сейчас')); act.forEach(x => c.appendChild(courseRow(x))); view.appendChild(c); }
+  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => courseForm() }, '＋ Курс лечения'));
+  if (old.length) {
+    const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Завершённые'),
+      el('button', { class: 'small ghost', onclick: () => { if (confirm('Убрать все завершённые курсы?')) { state.courses = activeCourses(); commit(); } } }, 'Очистить')));
+    old.slice().sort((a, b) => courseEnd(a) < courseEnd(b) ? 1 : -1).forEach(x => c.appendChild(courseRow(x)));
+    view.appendChild(c);
+  }
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:12px' }, 'Как принимать лекарство — решает врач. Приложение только напоминает о том, что вы сами записали.'));
+};
+function courseForm(c, preset) {
+  const f = c ? clone(c) : Object.assign({ name: '', med: '', who: '', dose: 1, unit: 'шт', times: COURSE_TIMES[2].slice(), start: todayStr(), days: 7, note: '', remind: true, done: {} }, preset || {});
+  openSheet(c ? c.name : 'Курс лечения', (body, close) => {
+    const meds = state.meds.filter(m => !m.buy);
+    const name = el('input', { maxLength: 80, value: f.name, placeholder: 'Например: Амоксициллин', autocomplete: 'off' });
+    name.setAttribute('list', 'coursemeds');
+    const dl = el('datalist', { id: 'coursemeds' }, meds.map(m => el('option', { value: m.name })));
+    const who = el('input', { maxLength: 60, value: f.who, placeholder: 'Себе, маме, Маше', autocomplete: 'off' });
+    const dose = el('input', { type: 'number', min: 0, max: 1000, step: 0.5, value: f.dose, inputMode: 'decimal' });
+    let unit = f.unit;
+    const days = el('input', { type: 'number', min: 1, max: 365, value: f.days, inputMode: 'numeric' });
+    const start = dateInput(f.start);
+    const note = el('input', { maxLength: 200, value: f.note, placeholder: 'После еды, запивать водой', autocomplete: 'off' });
+    const remind = el('input', { type: 'checkbox', checked: f.remind });
+    const tbox = el('div', { class: 'times' });
+    let times = f.times.slice();
+    const drawTimes = () => { tbox.textContent = ''; times.forEach((t, i) => { const ti = timeInput(t); ti.classList.add('ctime'); ti.read = () => ti.value; tbox.appendChild(ti); }); };
+    const readTimes = () => [].map.call(tbox.children, x => x.read());
+    drawTimes();
+    const linked = el('small', { class: 'muted', style: 'display:block;margin-top:4px' });
+    const medOf = () => meds.find(m => m.name.trim().toLowerCase() === name.value.trim().toLowerCase());
+    const upd = () => { const m = medOf(); linked.textContent = m ? '🔗 Из аптечки: осталось ' + medQty(m) + ' — будет убывать с каждым приёмом' : meds.length ? 'Если выбрать лекарство из аптечки, остаток будет убывать сам' : ''; };
+    name.addEventListener('input', upd); upd();
+    body.appendChild(el('form', { autocomplete: 'off', onsubmit: e => {
+      e.preventDefault();
+      if (!name.value.trim()) { toast('Какое лекарство?'); name.focus(); return; }
+      const ts = Array.from(new Set(readTimes())).sort();
+      const m = medOf();
+      const r = { name: name.value.trim(), med: m ? m.id : '', who: who.value.trim(), dose: Math.max(0, Math.round((+String(dose.value).replace(',', '.') || 0) * 10) / 10), unit: m ? m.unit : unit,
+        times: ts, start: start.value || todayStr(), days: Math.min(365, Math.max(1, Math.round(+days.value) || 1)), note: note.value.trim(), remind: remind.checked };
+      if (c && J(c.times) !== J(ts)) r.done = {}; // поменяли расписание — старые отметки не сходятся
+      if (c) touch(Object.assign(c, r)); else state.courses.push(touch(Object.assign({ id: uid(), done: {} }, r)));
+      close(); commit(); scheduleReminders();
+      if (!c) toast('💊 Курс добавлен' + (notifCan() && r.remind ? ' — напомню о каждом приёме' : ''));
+    } },
+    dl, el('label', { class: 'f' }, el('span', null, 'Лекарство'), name, linked),
+    el('div', { class: 'two' }, el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'За один приём'), el('div', { class: 'row', style: 'gap:6px' }, el('div', { class: 'grow' }, dose),
+      el('div', { style: 'flex:none;width:96px' }, selectOf(MED_UNITS.map(u => [u, u === 'уп' ? 'уп.' : u]), unit, v => { unit = v; }, 'Единицы')))), field('Для кого', who)),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Сколько раз в день'), seg([1, 2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) })), times.length, n => { const cur = readTimes(); times = cur.length === n ? cur : COURSE_TIMES[n].slice(); drawTimes(); })),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Во сколько'), tbox),
+    el('div', { class: 'two' }, field('Начало', start), field('Сколько дней', days)),
+    field('Заметка', note),
+    notifCan() ? el('label', { class: 'row', style: 'margin:6px 0 12px' }, remind, '🔔 Напоминать о каждом приёме') : null,
+    el('div', { class: 'row' }, el('button', { class: 'primary grow' }, 'Сохранить'),
+      c ? el('button', { type: 'button', class: 'danger', onclick: () => { if (confirm('Удалить курс «' + c.name + '»?')) { state.courses = state.courses.filter(x => x !== c); close(); commit(); scheduleReminders(); } } }, 'Удалить') : null)));
+    if (!c) setTimeout(() => name.focus(), 50);
+  });
+}
+/** Ближайшие приёмы для уведомлений: на три дня вперёд. */
+function courseReminders(now, details) {
+  const out = [], t = todayStr();
+  state.courses.forEach(c => {
+    if (!c.remind) return;
+    for (let k = 0; k < 3; k++) {
+      const s = addDays(t, k);
+      if (!courseOn(c, s)) continue;
+      c.times.forEach((tm, i) => {
+        if (doseTaken(c, s, i)) return;
+        const at = doseAt(s, tm);
+        if (at <= now) return;
+        out.push({ id: ('dose|' + c.id + '|' + s + '|' + i).replace(/[^\w|-]/g, '').slice(0, 60), at,
+          title: details ? '💊 Пора принять: ' + c.name : '🔔 Напоминание', text: details ? doseQty(c) + (c.who ? ' · ' + c.who : '') + (c.note ? ' · ' + c.note : '') : 'Загляните в «' + APP_NAME + '»: пора принять лекарство' });
+      });
+    }
+  });
+  return out;
+}
 
 /* ---------- раздел счёта с друзьями ---------- */
 let splitOpen = '';
@@ -11749,7 +12861,7 @@ screens.profiles = view => {
     p.id && p.id !== PID ? el('button', { class: 'small ghost', 'aria-label': 'Удалить профиль', onclick: () => {
       if (!confirm('Удалить профиль «' + p.name + '» со всеми его данными? Отменить будет нельзя.')) return;
       const k = keysOf(p.id);
-      [k.key, k.enc, k.draft, k.sync, k.draft + '~d', k.sync + '~d'].forEach(x => localStorage.removeItem(x));
+      [k.key, k.enc, k.draft, k.sync, k.draft + '~d', k.sync + '~d', k.sync + '-m', k.sync + '~d-m', 'my-safe-ice:' + p.id].forEach(x => localStorage.removeItem(x));
       try { indexedDB.deleteDatabase(k.db); indexedDB.deleteDatabase(k.kv); indexedDB.deleteDatabase(k.db + '~d'); indexedDB.deleteDatabase(k.kv + '~d'); } catch (e) { /* не страшно */ }
       profs.list = profs.list.filter(x => x.id !== p.id); saveProfiles(); render();
     } }, '✕') : null)));

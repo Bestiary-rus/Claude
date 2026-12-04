@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="ru.mysafe.app" android:versionCode="18" android:versionName="2.0.3">
+    package="ru.mysafe.app" android:versionCode="19" android:versionName="2.1">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -14,6 +14,23 @@
     <application android:label="Warden" android:icon="@drawable/icon" android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme" android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- «живой значок»: то же приложение со снегом (декабрь) или с колпаком (день рождения); включается одно из трёх -->
+        <activity android:name=".IconSnow" android:exported="true" android:enabled="false" android:icon="@drawable/icon_snow" android:roundIcon="@mipmap/ic_launcher_snow"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".IconCap" android:exported="true" android:enabled="false" android:icon="@drawable/icon_cap" android:roundIcon="@mipmap/ic_launcher_cap"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

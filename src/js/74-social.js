@@ -185,7 +185,7 @@ screens.profiles = view => {
     p.id && p.id !== PID ? el('button', { class: 'small ghost', 'aria-label': 'Удалить профиль', onclick: () => {
       if (!confirm('Удалить профиль «' + p.name + '» со всеми его данными? Отменить будет нельзя.')) return;
       const k = keysOf(p.id);
-      [k.key, k.enc, k.draft, k.sync, k.draft + '~d', k.sync + '~d'].forEach(x => localStorage.removeItem(x));
+      [k.key, k.enc, k.draft, k.sync, k.draft + '~d', k.sync + '~d', k.sync + '-m', k.sync + '~d-m', 'my-safe-ice:' + p.id].forEach(x => localStorage.removeItem(x));
       try { indexedDB.deleteDatabase(k.db); indexedDB.deleteDatabase(k.kv); indexedDB.deleteDatabase(k.db + '~d'); indexedDB.deleteDatabase(k.kv + '~d'); } catch (e) { /* не страшно */ }
       profs.list = profs.list.filter(x => x.id !== p.id); saveProfiles(); render();
     } }, '✕') : null)));

@@ -13,7 +13,7 @@ APPVER=$(sed -n "s/^const APP_VERSION = '\(.*\)';/\1/p" ../src/js/00-core.js)
 python3 ../src/build.py >/dev/null
 cp ../safe.html app/safe.html
 [ -d node_modules ] || npm install --no-audit --no-fund
-[ -f build/icon.ico ] && [ -f app/icon.png ] && [ -f build/welcome.bmp ] || node make-icon.js
+[ -f build/icon.ico ] && [ -f app/icon.png ] && [ -f app/icon-snow.png ] && [ -f app/icon-cap.png ] && [ -f build/welcome.bmp ] || node make-icon.js
 
 rm -rf dist
 npx electron-packager app Warden --platform=win32 --arch=x64 --electron-version=31.7.7 --asar \

@@ -3,6 +3,7 @@ package ru.mysafe.app;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -396,6 +397,12 @@ public class MainActivity extends Activity {
             new File(getFilesDir(), AutofillSvc.FILE).delete();
         }
 
+        /** «Живой значок»: какой значок поставить ("" — обычный, "snow", "cap"). Меняется, когда приложение уйдёт в фон. */
+        @JavascriptInterface
+        public void setAppIcon(String name) {
+            getSharedPreferences("icon", Context.MODE_PRIVATE).edit().putString("want", name == null ? "" : name).apply();
+        }
+
         /** Привязки «запись ↔ приложение или сайт», которые человек выбрал в окне автозаполнения. Отдаются один раз. */
         @JavascriptInterface
         public String autofillLinks() {
@@ -601,6 +608,50 @@ public class MainActivity extends Activity {
 
     private void js(String code) {
         web.evaluateJavascript(code, null);
+    }
+
+    private static final String[] ICONS = {"", "snow", "cap"};
+    private static final String[] ICON_CLS = {".MainActivity", ".IconSnow", ".IconCap"};
+
+    /** Меняем значок только в фон: лаунчер перерисует его, а открытое окно приложения при этом может закрыться. */
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        applyIcon();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) applyIcon();
+        super.onDestroy();
+    }
+
+    private void applyIcon() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            String want = getSharedPreferences("icon", Context.MODE_PRIVATE).getString("want", "");
+            int w = 0;
+            for (int i = 0; i < ICONS.length; i++) if (ICONS[i].equals(want)) w = i;
+            PackageManager pm = getPackageManager();
+            String pkg = getPackageName();
+            int cur = -1;
+            for (int i = 0; i < ICONS.length; i++) {
+                int st = pm.getComponentEnabledSetting(new ComponentName(pkg, pkg + ICON_CLS[i]));
+                boolean on = st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && i == 0);
+                if (on && cur < 0) cur = i;
+            }
+            if (cur == w) return;
+            // сначала включаем нужный, потом выключаем остальные — чтобы значок не пропал совсем
+            pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ICON_CLS[w]),
+                w == 0 ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            for (int i = 0; i < ICONS.length; i++) {
+                if (i == w) continue;
+                pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ICON_CLS[i]),
+                    i == 0 ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
+            }
+        } catch (Exception e) {
+            // не вышло — остаётся прежний значок
+        }
     }
 
     @Override

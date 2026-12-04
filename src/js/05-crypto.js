@@ -119,7 +119,7 @@ const vault = {
     const r = vaultRecord();
     Object.assign(r, noiseSlot2());
     localStorage.setItem(ENC_KEY, JSON.stringify(r));
-    [DRAFT_KEY + DECOY, SYNC_KEY + DECOY].forEach(k => localStorage.removeItem(k));
+    [DRAFT_KEY + DECOY, SYNC_KEY + DECOY, SYNC_KEY + DECOY + '-m'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + DECOY); indexedDB.deleteDatabase(KV_NAME + DECOY); } catch (e) { /* не страшно */ }
   },
   /** Выключает шифрование. Данные карт при этом удаляются — без шифрования они не хранятся. */

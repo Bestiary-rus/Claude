@@ -23,8 +23,8 @@ const SECTIONS = {
     tabs: [['people', '👥', 'Люди'], ['calendar', '📅', 'Календарь'], '+', ['pdates', '🎂', 'Даты'], MENU_TAB],
     add: () => { if (['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0) calEventForm(todayStr()); else openPersonForm(); },
     addLabel: () => ['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0 ? 'Памятная дата' : 'Новый человек',
-    extra: [['remind', '🔔', 'Напоминания']],
-    screens: ['people', 'person', 'pdates', 'ptrash', 'calendar', 'remind']
+    extra: [['countdowns', '⏳', 'Отсчёты'], ['remind', '🔔', 'Напоминания']],
+    screens: ['people', 'person', 'pdates', 'ptrash', 'calendar', 'remind', 'skills', 'countdowns']
   },
   files: {
     icon: '📁', name: 'Файлы', sub: 'Фото, музыка, видео, документы',
@@ -36,7 +36,7 @@ const SECTIONS = {
 };
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
 const MENU_EXTRA = [
-  ['Полезное', [['meds', '💊', 'Аптечка'], ['recap', '🎁', 'Итоги года'], ['ach', '🏆', 'Достижения']]],
+  ['Полезное', [['meds', '💊', 'Аптечка'], ['courses', '⏰', 'Курс лечения'], ['medcard', '🚑', 'Медкарта'], ['recap', '🎁', 'Итоги года'], ['ach', '🏆', 'Достижения']]],
   ['Приложение', [['settings', '⚙️', 'Настройки'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']]]];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };

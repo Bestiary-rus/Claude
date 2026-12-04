@@ -43,6 +43,7 @@ function peopleEvents(days) {
   state.people.forEach(p => {
     if (p.bd) { const d = nextOccur(p.bd); if (d <= lim) out.push({ p, date: d, title: 'День рождения', icon: '🎂', turns: p.by ? +d.slice(0, 4) - p.by : 0 }); }
     p.dates.forEach(x => { const d = nextOccur(x.d); if (d <= lim) out.push({ p, date: d, title: x.t, icon: '📅', turns: x.y ? +d.slice(0, 4) - x.y : 0 }); });
+    if (p.since && p.since.length === 10) { const d = nextOccur(p.since.slice(5)), n = +d.slice(0, 4) - +p.since.slice(0, 4); if (d <= lim && n >= 1) out.push({ p, date: d, title: 'Годовщина знакомства', icon: '🤝', turns: n }); }
   });
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.p.name.localeCompare(b.p.name, 'ru'));
 }
@@ -104,11 +105,12 @@ function contactLink(c) {
 let pq = '', pfilter = 'all', psort = 'name', curPerson = '';
 const personById = id => state.people.find(p => p.id === id);
 function personSub(p) {
-  const parts = [p.group];
+  const parts = [p.group], tm = personTime(p);
+  if (tm) parts.push((tm.night ? '🌙 ' : '🕑 ') + tm.text);
   if (p.bd) { const d = nextOccur(p.bd), n = daysBetween(todayStr(), d); if (n <= 30) parts.push('🎂 ' + whenWord(d)); }
   const due = contactDue(p);
   if (due !== null && due >= 0) parts.push('⏰ пора связаться');
-  if (parts.filter(Boolean).length < 2) parts.push(p.work || p.city || p.likes.slice(0, 3).join(', '));
+  if (parts.filter(Boolean).length < 2) parts.push(p.work || p.city || (p.skills.length ? '🛠 ' + p.skills.slice(0, 2).join(', ') : '') || p.likes.slice(0, 3).join(', '));
   return parts.filter(Boolean).join(' · ') || '—';
 }
 function deletePerson(p) {
@@ -132,6 +134,7 @@ function peopleHomeBlock(view) {
 }
 screens.people = view => {
   view.appendChild(header('Люди', [
+    el('button', { class: 'ghost', 'aria-label': 'Кто что умеет', title: 'Кто что умеет', onclick: () => go('skills') }, '🛠'),
     el('button', { class: 'ghost', 'aria-label': 'Календарь дат', title: 'Дни рождения и важные даты', onclick: () => go('pdates') }, '🎂'),
     el('button', { class: 'ghost', 'aria-label': 'Импорт, экспорт, корзина', title: 'Импорт, экспорт, корзина', onclick: peopleMenu }, '⋯')]));
   if (!state.people.length) {
@@ -154,7 +157,8 @@ screens.people = view => {
       if (pfilter === 'due') { const d = contactDue(p); if (d === null || d < 0) return false; }
       if (pfilter[0] === '/' && p.group !== pfilter.slice(1)) return false;
       if (pfilter[0] === '#' && p.tags.indexOf(pfilter.slice(1)) < 0) return false;
-      return !q || [p.name, p.nick, p.group, p.city, p.work, p.met, p.habits, p.character, p.food, p.note, p.tags.join(' '), p.likes.join(' '), p.dislikes.join(' '), p.contacts.map(c => c.v).join(' '), p.gifts.map(g => g.t).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [p.name, p.nick, p.group, p.city, p.work, p.met, p.habits, p.character, p.food, p.note, p.tags.join(' '), p.likes.join(' '), p.dislikes.join(' '), p.skills.join(' '), p.contacts.map(c => c.v).join(' '), p.gifts.map(g => g.t).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0
+        || (p.skills.length && skillHits(p, skillStems(q))[0] > 0);
     });
     const key = psort === 'bday' ? p => (p.bd ? nextOccur(p.bd) : '9') : psort === 'seen' ? p => lastContact(p) || '0' : null;
     items.sort((a, b) => key ? (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) : (b.fav - a.fav) || a.name.localeCompare(b.name, 'ru'));
@@ -187,6 +191,8 @@ function peopleMenu() {
       item('📥', 'Импорт контактов', 'Файл .vcf: в «Контактах» телефона — Экспорт, в Google Контактах — «Экспортировать → vCard»', () => file.click()),
       item('📤', 'Экспорт контактов', 'Файл .vcf для телефонной книги: имена, телефоны, почта, дни рождения', () => { close(); exportVcards(); }),
       item('🎂', 'Календарь дат', 'Дни рождения и важные даты на год вперёд', () => { close(); go('pdates'); }),
+      item('🛠', 'Кто что умеет', 'Кто поможет с машиной, ремонтом, налогами', () => { close(); go('skills'); }),
+      item('⏳', 'Отсчёты', '«До отпуска 23 дня» — видно на главной', () => { close(); go('countdowns'); }),
       item('🗑️', 'Корзина', state.peopleTrash.length ? 'Записей: ' + state.peopleTrash.length : 'Удалённые карточки за 30 дней', () => { close(); go('ptrash'); }), file));
   });
 }
@@ -216,10 +222,10 @@ screens.person = view => {
   if (p.photo) { av.style.cursor = 'pointer'; av.onclick = () => rget(p.photo).then(u => { if (u) viewImage(u); }); }
   view.appendChild(el('div', { class: 'card', style: 'text-align:center' }, el('div', { style: 'display:flex;justify-content:center;margin-bottom:8px' }, av),
     el('h1', null, p.name), p.nick ? el('div', { class: 'muted' }, '«' + p.nick + '»') : null,
-    el('div', { class: 'muted', style: 'margin-top:4px' }, [p.group, p.work, p.city].filter(Boolean).join(' · ')),
+    el('div', { class: 'muted', style: 'margin-top:4px' }, [p.group, p.work, p.city].filter(Boolean).join(' · ')), personTimeLine(p),
     p.tags.length ? el('div', { class: 'chips', style: 'justify-content:center;margin-top:8px' }, p.tags.map(t => el('span', { class: 'chip tagchip' }, '#' + t))) : null,
     el('div', { class: 'row', style: 'justify-content:center;flex-wrap:wrap;margin-top:12px' },
-      p.contacts.filter(c => contactLink(c)).slice(0, 4).map(c => el('button', { title: CONTACT_KINDS[c.k][1] + ': ' + c.v, 'aria-label': CONTACT_KINDS[c.k][1], onclick: () => openLink(contactLink(c)) }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1])),
+      p.contacts.filter(c => contactLink(c)).slice(0, 4).map(c => el('button', { title: CONTACT_KINDS[c.k][1] + ': ' + c.v, 'aria-label': CONTACT_KINDS[c.k][1], onclick: () => callGuard(p, c, () => openLink(contactLink(c))) }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1])),
       el('button', { class: 'primary', onclick: () => addMeet(p) }, '＋ Общались'))));
   if (due !== null && due >= 0) view.appendChild(el('div', { class: 'banner' }, el('div', { class: 'grow' }, el('b', null, '⏰ Пора связаться'),
     el('div', null, lc ? 'Последний раз общались ' + daysWord(daysBetween(lc, todayStr())) + ' назад' : 'Общение ещё не отмечено')), el('button', { class: 'small primary', onclick: () => addMeet(p, 'call') }, 'Отметить')));
@@ -228,21 +234,23 @@ screens.person = view => {
 
   // даты
   const evs = peopleEvents(366).filter(e => e.p === p);
-  if (p.bd || p.dates.length) card('🎂 Даты',
+  if (p.bd || p.dates.length || p.since) card('🎂 Даты',
     p.bd ? el('div', { class: 'kv' }, el('span', null, 'День рождения'), el('b', null, fmtMd(p.bd, p.by) + (age !== null ? ' · ' + years(age) : ''))) : null,
     p.bd ? el('div', { class: 'kv' }, el('span', null, 'Знак зодиака'), el('b', null, zodiac(p.bd))) : null,
+    p.since ? el('div', { class: 'kv' }, el('span', null, '🤝 Знакомы'), el('b', { class: 'since' }, sinceText(p.since))) : null,
     evs.map(e => el('div', { class: 'kv' }, el('span', null, e.icon + ' ' + e.title + (e.turns > 0 ? ' (' + (e.title === 'День рождения' ? 'исполнится ' + e.turns : years(e.turns)) + ')' : '')),
       el('b', { class: daysBetween(todayStr(), e.date) <= 14 ? 'warn' : '' }, whenWord(e.date) + ', ' + fmtDate(e.date)))));
 
   // контакты
   if (p.contacts.length) card('📇 Контакты', p.contacts.map(c => el('div', { class: 'srow' },
-    el('div', { class: 'grow' }, el('small', { class: 'muted' }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1]), el('div', { class: 'sv tap', title: contactLink(c) ? 'Нажмите, чтобы открыть' : 'Нажмите, чтобы скопировать', onclick: () => contactLink(c) ? openLink(contactLink(c)) : copyText(c.v, CONTACT_KINDS[c.k][1]) }, c.v)),
-    contactLink(c) ? el('button', { class: 'small', 'aria-label': 'Открыть', onclick: () => openLink(contactLink(c)) }, '↗') : null,
+    el('div', { class: 'grow' }, el('small', { class: 'muted' }, CONTACT_KINDS[c.k][0] + ' ' + CONTACT_KINDS[c.k][1]), el('div', { class: 'sv tap', title: contactLink(c) ? 'Нажмите, чтобы открыть' : 'Нажмите, чтобы скопировать', onclick: () => contactLink(c) ? callGuard(p, c, () => openLink(contactLink(c))) : copyText(c.v, CONTACT_KINDS[c.k][1]) }, c.v)),
+    contactLink(c) ? el('button', { class: 'small', 'aria-label': 'Открыть', onclick: () => callGuard(p, c, () => openLink(contactLink(c))) }, '↗') : null,
     el('button', { class: 'small', 'aria-label': 'Скопировать', onclick: () => copyText(c.v, CONTACT_KINDS[c.k][1]) }, '📋'))));
 
   // о человеке
   const chipsOf = (list, cls) => el('div', { class: 'chips', style: 'margin-bottom:10px' }, list.map(t => el('span', { class: 'chip ' + cls }, t)));
-  if (p.likes.length || p.dislikes.length || p.habits || p.character || p.food || p.sizes || p.met || p.fields.length) card('💡 О человеке',
+  if (p.likes.length || p.dislikes.length || p.skills.length || p.habits || p.character || p.food || p.sizes || p.met || p.fields.length) card('💡 О человеке',
+    p.skills.length ? el('div', null, el('div', { class: 'lbl' }, 'Умеет, может помочь'), chipsOf(p.skills.map(s => '🛠 ' + s), 'skillchip')) : null,
     p.likes.length ? el('div', null, el('div', { class: 'lbl' }, 'Увлечения и что любит'), chipsOf(p.likes, 'likechip')) : null,
     p.dislikes.length ? el('div', null, el('div', { class: 'lbl' }, 'Не любит, нельзя'), chipsOf(p.dislikes, 'nochip')) : null,
     kv('Привычки', p.habits), kv('Характер', p.character), kv('Еда и напитки', p.food), kv('Размеры', p.sizes), kv('Как познакомились', p.met),
@@ -293,7 +301,7 @@ screens.person = view => {
 
 /* ----- форма ----- */
 function openPersonForm(p) {
-  const f = p ? clone(p) : { name: '', nick: '', group: pfilter[0] === '/' ? pfilter.slice(1) : '', tags: [], fav: false, photo: '', bd: '', by: 0, contacts: [], city: '', work: '', met: '', likes: [], dislikes: [], habits: '', character: '', food: '', sizes: '', note: '',
+  const f = p ? clone(p) : { name: '', nick: '', group: pfilter[0] === '/' ? pfilter.slice(1) : '', tags: [], fav: false, photo: '', bd: '', by: 0, contacts: [], city: '', tz: '', work: '', met: '', since: '', skills: [], likes: [], dislikes: [], habits: '', character: '', food: '', sizes: '', note: '',
     gifts: [], dates: [], rel: [], log: [], every: 0, fields: [], files: [] };
   const added = [];
   openSheet(p ? 'Изменить карточку' : 'Новый человек', (body, close) => {
@@ -307,6 +315,9 @@ function openPersonForm(p) {
     const bday = el('input', { maxLength: 10, inputMode: 'numeric', value: bdInput(f.bd, f.by), placeholder: 'ДД.ММ.ГГГГ или ДД.ММ, если год неизвестен' });
     const city = inp('city', { maxLength: 60, placeholder: 'Где живёт' }), work = inp('work', { maxLength: 120, placeholder: 'Кем и где работает или учится' });
     const met = inp('met', { maxLength: 300, placeholder: 'Где, когда, через кого' });
+    const since = el('input', { maxLength: 10, inputMode: 'numeric', value: sinceInput(f.since), placeholder: 'ДД.ММ.ГГГГ, ММ.ГГГГ или просто год', autocomplete: 'off' });
+    const skills = el('textarea', { rows: 1, maxLength: 1300, value: f.skills.join(', '), placeholder: 'через запятую: электрик, чинит машины, юрист, английский', style: 'min-height:44px' });
+    const tzs = tzSelect(f.tz, city);
     const likes = el('textarea', { rows: 2, maxLength: 1600, value: f.likes.join(', '), placeholder: 'через запятую: рыбалка, джаз, настолки, кофе, собаки' });
     const dislikes = el('textarea', { rows: 1, maxLength: 1600, value: f.dislikes.join(', '), placeholder: 'через запятую: опоздания, острое, аллергия на орехи', style: 'min-height:44px' });
     const habits = area('habits', { maxLength: 2000, placeholder: 'Встаёт в шесть, не берёт трубку после девяти, всегда пьёт чай с лимоном…' });
@@ -379,6 +390,8 @@ function openPersonForm(p) {
       if (!name.value.trim()) { toast('Как зовут человека?'); name.focus(); return; }
       const bd = parseBday(bday.value);
       if (!bd) { toast('День рождения — в виде 05.03.1990 или 05.03'); bday.focus(); return; }
+      const sn = parseSince(since.value);
+      if (sn === null) { toast('Знакомы с — в виде 12.05.2016, 05.2016 или 2016, не позже сегодня'); since.focus(); return; }
       const ds = [];
       for (const d of dates.read()) {
         if (!d.t && !d.raw) continue;
@@ -387,7 +400,7 @@ function openPersonForm(p) {
         ds.push({ id: uid(), t: d.t, d: v.bd, y: v.by });
       }
       const r = { name: name.value.trim(), nick: nick.value.trim(), group: group.value.trim(), tags: split(tags.value), fav: fav.checked, photo: f.photo, bd: bd.bd, by: bd.by,
-        contacts: contacts.read().filter(c => c.v), city: city.value.trim(), work: work.value.trim(), met: met.value.trim(), likes: split(likes.value), dislikes: split(dislikes.value),
+        contacts: contacts.read().filter(c => c.v), city: city.value.trim(), tz: tzs.get(), work: work.value.trim(), met: met.value.trim(), since: sn, skills: split(skills.value).slice(0, 30), likes: split(likes.value), dislikes: split(dislikes.value),
         habits: habits.value.trim(), character: character.value.trim(), food: food.value.trim(), sizes: sizes.value.trim(), note: note.value.trim(), dates: ds,
         rel: rel.read().filter(x => x.p), every: f.every, fields: fields.read().filter(x => x.k || x.v), files: f.files };
       if (p) touch(Object.assign(p, r));
@@ -401,9 +414,9 @@ function openPersonForm(p) {
     field('Имя', name), el('div', { class: 'two' }, field('Прозвище', nick), field('Кто он мне', group)), gl,
     field('День рождения', bday), field('Метки', tags),
     sect('Контакты'), listOf('', contacts, '＋ Телефон, почта, соцсеть', () => ({ k: contacts.children.length ? 'tg' : 'phone', v: '' })),
-    el('div', { class: 'two' }, field('Город', city), field('Работа, учёба', work)),
-    sect('Что за человек'), field('Увлечения и что любит', likes), field('Не любит, нельзя, аллергии', dislikes), field('Привычки', habits), field('Характер', character),
-    el('div', { class: 'two' }, field('Еда и напитки', food), field('Размеры', sizes)), field('Как познакомились', met),
+    el('div', { class: 'two' }, field('Город', city), field('Работа, учёба', work)), tzs.box,
+    sect('Что за человек'), field('Что умеет, чем может помочь', skills), field('Увлечения и что любит', likes), field('Не любит, нельзя, аллергии', dislikes), field('Привычки', habits), field('Характер', character),
+    el('div', { class: 'two' }, field('Еда и напитки', food), field('Размеры', sizes)), field('Как познакомились', met), field('Знакомы с', since),
     sect('Даты и связи'), listOf('Важные даты, кроме дня рождения', dates, '＋ Дата', () => ({ t: '', d: '', y: 0 })),
     others.length ? listOf('Родные и общие знакомые из базы', rel, '＋ Связь', () => ({ p: others[0].id, t: '' })) : null,
     field('Напоминать связаться', selectOf(Object.keys(EVERY_OPTS).map(k => [k, EVERY_OPTS[k]]), String(f.every), v => { f.every = +v; })),
@@ -417,7 +430,7 @@ function openPersonForm(p) {
 
 /* ----- календарь дат ----- */
 screens.pdates = view => {
-  view.appendChild(header('Дни рождения и даты'));
+  view.appendChild(header('Дни рождения и даты', el('button', { class: 'ghost', 'aria-label': 'Отсчёты', title: 'Свои отсчёты: «До отпуска 23 дня»', onclick: () => go('countdowns') }, '⏳')));
   const ev = peopleEvents(365);
   if (!ev.length) { view.appendChild(el('div', { class: 'card empty' }, 'Укажите в карточках дни рождения и важные даты — здесь появится календарь на год вперёд.')); return; }
   let c = null, month = '';

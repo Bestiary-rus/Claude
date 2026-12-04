@@ -44,6 +44,7 @@ function dayItems(s) {
       items.push({ icon: '🎂', title: 'День рождения: ' + p.name + (age ? ' (' + age + ')' : ''), kind: 'bday', pid: p.id });
     }
     p.dates.forEach(x => { if (s.slice(5) === x.d) items.push({ icon: '📅', title: x.t + ' — ' + p.name, kind: 'pdate', pid: p.id }); });
+    if (p.since && p.since.length === 10 && s > p.since && s.slice(5) === p.since.slice(5)) items.push({ icon: '🤝', title: 'Знакомы ' + years(+s.slice(0, 4) - +p.since.slice(0, 4)) + ' — ' + p.name, kind: 'pdate', pid: p.id });
   });
   state.events.forEach(ev => { if (eventOn(ev, s)) items.push({ icon: ev.icon, title: ev.title, kind: 'event', ev }); });
   state.meds.forEach(m => { if (m.exp === s && !m.buy) items.push({ icon: '💊', title: 'Истекает срок: ' + m.name, kind: 'med', med: m }); });
@@ -197,6 +198,7 @@ function scheduleReminders() {
       list.push({ id: ('medsoon|' + m.id + '|' + m.exp).replace(/[^\w|-]/g, '').slice(0, 60), at, title: details ? '💊 Через месяц истекает срок' : '🔔 Напоминание',
         text: details ? m.name + ' — годен до ' + fmtExp(m.exp) : 'Загляните в «' + APP_NAME + '»: в аптечке скоро истекает срок годности' });
     });
+    if (state.settings.medPush !== false) courseReminders(now, details).forEach(r => list.push(r));
     list.sort((a, b) => a.at - b.at);
     bridge.scheduleNotifications(JSON.stringify(list.slice(0, 50)));
   } catch (e) { /* в другой раз */ }

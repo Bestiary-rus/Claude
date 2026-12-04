@@ -13,4 +13,6 @@ contextBridge.exposeInMainWorld('DesktopBridge', {
   openUrl: url => ipcRenderer.send('warden:open', String(url)),
   /** Снимки всех экранов (data:image/png) — чтобы найти на них QR-код 2FA. */
   screenShots: () => ipcRenderer.invoke('warden:screens'),
+  /** «Живой значок» окна и панели задач: '' — обычный, 'snow', 'cap'. */
+  setAppIcon: name => ipcRenderer.send('warden:icon', String(name || '')),
 });

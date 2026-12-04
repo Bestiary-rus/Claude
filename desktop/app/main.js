@@ -156,6 +156,11 @@ function clearClipNow() {
   try { if (clipSecret !== null && clipboard.readText() === clipSecret) clipboard.clear(); } catch (e) { /* не страшно */ }
   clipSecret = null;
 }
+ipcMain.on('warden:icon', (e, name) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  const file = path.join(__dirname, /^(snow|cap)$/.test(name) ? 'icon-' + name + '.png' : 'icon.png');
+  if (w && fs.existsSync(file)) w.setIcon(file);
+});
 ipcMain.on('warden:copy', (e, q) => {
   const text = String(q && q.text != null ? q.text : ''), n = Math.min(Math.max(Number(q && q.seconds) || 0, 0), 3600);
   clipboard.writeText(text);

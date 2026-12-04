@@ -2,10 +2,11 @@
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.1';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху), без дат. items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '2.1', items: ['Экстренная медкарта для себя и близких: группа крови, аллергии, болезни, лекарства, кому звонить. По желанию — кнопка «🚑 Экстренная медкарта» на экране входа без пароля, крупно для врача', 'Курс лечения: «по таблетке 2 раза в день, 10 дней» — напоминание о каждом приёме и галочка «выпил»; таблетки в аптечке убывают сами', 'Свои отсчёты на главной: «До отпуска 23 дня», «До свадьбы 120 дней», можно каждый год', 'Местное время знакомых: «У Пети сейчас 2 ночи — лучше не звонить», а ночью звонок переспросит', 'Годовщина знакомства: «вы знакомы 10 лет» — в карточке, в датах и календаре', '«Кто что умеет»: запишите умения людей и найдите, кто поможет с машиной, ремонтом или налогами', 'Две копии сразу: запасное облако — та же зашифрованная база, например, в Яндекс Диске и GitHub одновременно', 'Анимированные праздничные темы на весь год: Масленица с падающими блинами, 8 Марта с лепестками и мимозой, День космонавтики со звёздами и ракетой, День Победы с салютом, Золотая осень с листьями', 'Живой значок: в декабре — со снегом, в ваш день рождения — в праздничном колпаке'] },
   { v: '2.0.3', items: ['Поля в паролях — из готового списка: телефон, почта, имя, фамилия, отчество, дата создания, IP регистрации и другие', 'Свои названия полей запоминаются в «Моих полях» и потом выбираются в один тап', 'Поле в карточке: слева название, справа значение целиком; тап по значению копирует, у ссылки — кнопка «Открыть в браузере»', 'К операции можно прикрепить PDF-чек из банка через «Фото или PDF» — сумма, дата и получатель заполнятся сами', 'Понимает квитанции банков и кассовые чеки в PDF, в том числе защищённые от изменения; PDF открывается прямо в приложении', 'История версий — без дат, только номера версий'] },
   { v: '2.0.2', items: ['Новогодние темы: «Новогодняя ночь» с падающим снегом и мерцающей гирляндой и светлая «Зимняя сказка» со снегом', 'На главной — отсчёт до Нового года, а на карточке баланса лежит снег', 'Снег и гирлянду можно выключить в настройках темы; при «Уменьшить движение» в системе снег не идёт', 'Исправлено: при крупном шрифте в телефоне карточки «Быстрых действий» и плитки меню больше не вылезают за край'] },
   { v: '2.0.1', items: ['Новое «Меню» справа внизу в каждом разделе: все функции плитками, быстрые действия и поиск — «чек», «аптечка», «облако»', 'Чек или квитанцию можно сканировать прямо с главной: кнопка «Чек по QR» рядом с «Расход», «Доход», «Перевод»', 'В форме операции кнопка сканера стала крупной и заметной', 'Боковое меню: поиск функций, кнопка «🧾 Чек», группы «Разделы», «Полезное», «Приложение»', 'В «Файлах» — переключатель: все, фото и видео, музыка, документы'] },
@@ -98,6 +99,11 @@ Object.assign(THEMES, {
 // Праздничные: fx — анимация (снег), garland — мерцающая гирлянда сверху, ny — отсчёт до Нового года на главной
 Object.assign(THEMES, {
   newyear:  mkTheme({ name: 'Новогодняя ночь', group: 'Праздничные', ny: 1, fx: 'snow', garland: 1, light: 0, bg: '#0a1428', card: '#121f3a', text: '#f2f5ff', muted: '#9fb0d0', line: '#22355a', accent: '#ff5d6c', accentText: '#2a0008', hero: 'linear-gradient(135deg,#c8182f,#7d0f26 55%,#0f5a3a)', heroText: '#fff8e8', deco: '🎄', bgImage: 'radial-gradient(140% 70% at 50% -15%,#1d3672,#0a1428 62%)' }),
+  maslenitsa: mkTheme({ name: 'Масленица', group: 'Праздничные', hol: 'maslenitsa', fx: 'pancakes', light: 1, bg: '#fff6e8', card: '#ffffff', text: '#3b2412', muted: '#8a6a50', line: '#f2e0c8', accent: '#d2501b', accentText: '#ffffff', hero: 'linear-gradient(135deg,#f7a81c,#e2591f 58%,#b8341b)', heroText: '#ffffff', deco: '🥞', bgImage: 'radial-gradient(110% 55% at 88% -12%,#ffe07a,#fff6e8 58%)' }),
+  march8:   mkTheme({ name: '8 Марта', group: 'Праздничные', hol: 'march8', fx: 'petals', light: 1, bg: '#fff2f6', card: '#ffffff', text: '#3a1d2a', muted: '#8b6374', line: '#f6dbe4', accent: '#d23c70', accentText: '#ffffff', hero: 'linear-gradient(135deg,#ff7ea6,#d23c70 60%,#9b2f8a)', heroText: '#ffffff', deco: '🌷', bgImage: 'linear-gradient(180deg,#ffdfea,#fff2f6 45%)' }),
+  cosmos:   mkTheme({ name: 'День космонавтики', group: 'Праздничные', hol: 'cosmos', fx: 'stars', light: 0, bg: '#070b1f', card: '#10173a', text: '#eef1ff', muted: '#97a2d4', line: '#222c5c', accent: '#ff8a4c', accentText: '#2a0d00', hero: 'linear-gradient(135deg,#1d2c7e,#3c1f74 58%,#0b4a8a)', heroText: '#ffffff', deco: '🚀', bgImage: 'radial-gradient(130% 70% at 20% -10%,#27327e,#070b1f 60%)' }),
+  victory:  mkTheme({ name: 'День Победы', group: 'Праздничные', hol: 'victory', fx: 'salute', light: 0, bg: '#130b0b', card: '#1f1414', text: '#fbf1e6', muted: '#bea392', line: '#3a2622', accent: '#ffb52e', accentText: '#2a1700', hero: 'linear-gradient(135deg,#a8171c,#650e12 60%,#2c0708)', heroText: '#fff3d6', deco: '⭐', bgImage: 'radial-gradient(130% 70% at 50% -15%,#3d1515,#130b0b 60%)' }),
+  autumn:   mkTheme({ name: 'Золотая осень', group: 'Праздничные', hol: 'autumn', fx: 'leaves', light: 1, bg: '#fbf3e8', card: '#ffffff', text: '#33241a', muted: '#85705f', line: '#efdfcc', accent: '#c4511a', accentText: '#ffffff', hero: 'linear-gradient(135deg,#e88a26,#c4511a 55%,#7a3b12)', heroText: '#ffffff', deco: '🍁', bgImage: 'linear-gradient(180deg,#fde3bf,#fbf3e8 45%)' }),
   snowy:    mkTheme({ name: 'Зимняя сказка', group: 'Праздничные', ny: 1, fx: 'snow', light: 1, bg: '#eef5fc', card: '#ffffff', text: '#14233a', muted: '#5b6d87', line: '#d8e5f3', accent: '#1f6fd1', accentText: '#ffffff', hero: 'linear-gradient(135deg,#2f7fe6,#5a5fd8 60%,#8fc8ff)', heroText: '#ffffff', deco: '❄️', bgImage: 'linear-gradient(180deg,#d9eafb,#eef5fc 45%)' }),
 });
 
@@ -138,7 +144,7 @@ const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#
 const MED_FORMS = { pill: ['💊', 'Таблетки'], caps: ['💊', 'Капсулы'], syrup: ['🧴', 'Сироп'], drops: ['💧', 'Капли'], spray: ['🌬️', 'Спрей'], cream: ['🧴', 'Мазь, крем'],
   powder: ['🥄', 'Порошок'], amp: ['💉', 'Ампулы'], band: ['🩹', 'Перевязка'], device: ['🌡️', 'Прибор'], other: ['📦', 'Другое'] };
 const MED_UNITS = ['шт', 'уп', 'мл', 'г', 'доз'];
-const HOME_SECTIONS = { quick: 'Быстрые действия: расход, доход, перевод, чек по QR', accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', meds: 'Аптечка: сроки годности', tiles: 'Плитки разделов', recent: 'Последние операции' };
+const HOME_SECTIONS = { quick: 'Быстрые действия: расход, доход, перевод, чек по QR', accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', meds: 'Аптечка: приём лекарств и сроки годности', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -218,7 +224,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], medcards: [], courses: [], countdowns: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0, docsAdded: 0, gens: 0, syncs: 0, alliance: 0, wandemin: 0, thanks: 0, drawer: 0, night: 0, holiday: 0, f13: 0, changelog: 0, pwlong: 0 }
   };
 }
@@ -231,7 +237,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], medcards: [], courses: [], countdowns: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -258,8 +264,11 @@ function normalize(d) {
   if (s.workHours === false) out.settings.workHours = false;
   if (s.medPush === false) out.settings.medPush = false;
   if (s.fx === false) out.settings.fx = false;
+  if (s.liveIcon === false) out.settings.liveIcon = false;
+  if (/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s.myBd || ''))) out.settings.myBd = s.myBd;
   if (Array.isArray(s.myFields)) { const seen = {}; out.settings.myFields = s.myFields.map(x => ({ k: S(x && x.k, 60).trim(), hid: !!(x && x.hid) })).filter(x => x.k && !seen[x.k.toLowerCase()] && (seen[x.k.toLowerCase()] = 1)).slice(0, 100); }
   if (I(s.nyOffer) >= 2000 && I(s.nyOffer) <= 2100) out.settings.nyOffer = I(s.nyOffer);
+  out.settings.holSeen = A(s.holSeen).filter(k => /^[a-z0-9]{2,20}\d{4}$/.test(String(k))).slice(-12);
   if (I(s.recapSeen) >= 2000 && I(s.recapSeen) <= 2100) out.settings.recapSeen = I(s.recapSeen);
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
   if (I(s.salary) > 0) out.settings.salary = I(s.salary);
@@ -395,7 +404,8 @@ function normalize(d) {
     return { id: ID(x.id), name, nick: S(x.nick, 40).trim(), group: S(x.group, 30).trim(), tags: L(x.tags, 20, 30), fav: !!x.fav, photo: S(x.photo, 40).replace(/[^\w-]/g, ''),
       bd: MD(x.bd), by: MD(x.bd) ? YR(x.by) : 0,
       contacts: A(x.contacts).slice(0, 20).map(c => ({ k: CONTACT_KINDS[c && c.k] ? c.k : 'other', v: S(c && c.v, 300).trim() })).filter(c => c.v),
-      city: S(x.city, 60).trim(), work: S(x.work, 120).trim(), met: S(x.met, 300).trim(),
+      city: S(x.city, 60).trim(), tz: /^(?:[A-Z][\w+-]*\/[\w+-]+(?:\/[\w+-]+)?|Etc\/UTC)$/.test(String(x.tz || '')) ? S(x.tz, 40) : '', work: S(x.work, 120).trim(), met: S(x.met, 300).trim(),
+      since: /^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/.test(String(x.since || '')) ? x.since : '', skills: L(x.skills, 30, 40),
       likes: L(x.likes, 40, 40), dislikes: L(x.dislikes, 40, 40), habits: S(x.habits, 2000), character: S(x.character, 2000), food: S(x.food, 1000), sizes: S(x.sizes, 300), note: S(x.note, 5000),
       gifts: A(x.gifts).slice(0, 50).map(g => ({ id: ID(g && g.id), t: S(g && g.t, 120).trim(), done: !!(g && g.done) })).filter(g => g.t),
       dates: A(x.dates).slice(0, 20).map(g => ({ id: ID(g && g.id), t: S(g && g.t, 60).trim(), d: MD(g && g.d), y: YR(g && g.y) })).filter(g => g.t && g.d),
@@ -427,6 +437,28 @@ function normalize(d) {
       note: S(x.note, 1000), min: Math.max(0, Math.min(100000, I(x.min))), buy: !!x.buy, upd: Math.max(0, Number(x.upd) || 0) });
   });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
+  const TM = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+  A(d.medcards).slice(0, 30).forEach(x => {
+    const me = !!(x && x.me), pid = S(x && x.pid, 40).replace(/[^\w-]/g, ''), name = S(x && x.name, 80).trim();
+    if (!me && !pid && !name) return;
+    out.medcards.push({ id: ID(x.id), me, pid, name, bd: D(x.bd), blood: ['O(I)', 'A(II)', 'B(III)', 'AB(IV)'].indexOf(x.blood) >= 0 ? x.blood : '', rh: x.rh === '+' || x.rh === '−' ? x.rh : '',
+      allergy: S(x.allergy, 1000), chronic: S(x.chronic, 1000), meds: S(x.meds, 1000), notes: S(x.notes, 1000), oms: S(x.oms, 40),
+      contacts: A(x.contacts).slice(0, 4).map(c => ({ n: S(c && c.n, 60).trim(), v: S(c && c.v, 40).trim() })).filter(c => c.v), lock: !!x.lock, upd: Math.max(0, Number(x.upd) || 0) });
+  });
+  if (out.medcards.filter(c => c.me).length > 1) out.medcards.forEach((c, i) => { if (c.me && out.medcards.findIndex(z => z.me) !== i) c.me = false; });
+  A(d.courses).slice(0, 200).forEach(x => {
+    const name = S(x && x.name, 80).trim(), start = D(x && x.start), times = Array.from(new Set(A(x && x.times).map(TM).filter(Boolean))).sort().slice(0, 6);
+    if (!name || !start || !times.length) return;
+    const done = {};
+    if (x.done && typeof x.done === 'object') Object.keys(x.done).sort().slice(-400).forEach(k => { const v = String(x.done[k] || ''); if (D(k) && /^[01]{1,6}$/.test(v) && /1/.test(v)) done[k] = v.slice(0, times.length); });
+    out.courses.push({ id: ID(x.id), name, med: S(x.med, 40).replace(/[^\w-]/g, ''), who: S(x.who, 60).trim(), dose: Math.max(0, Math.min(1000, Math.round(Number(x.dose) * 10) / 10 || 0)),
+      unit: MED_UNITS.indexOf(x.unit) >= 0 ? x.unit : 'шт', times, start, days: Math.min(365, Math.max(1, I(x.days) || 1)), note: S(x.note, 200), remind: x.remind !== false, done, upd: Math.max(0, Number(x.upd) || 0) });
+  });
+  A(d.countdowns).slice(0, 50).forEach(x => {
+    const t = S(x && x.t, 60).trim(), date = D(x && x.d);
+    if (!t || !date) return;
+    out.countdowns.push({ id: ID(x.id), t, e: S(x.e, 8) || '⏳', d: date, y: !!x.y, home: x.home !== false, upd: Math.max(0, Number(x.upd) || 0) });
+  });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
   const login = x => {
     const name = S(x && x.name, 80).trim(); if (!name) return null;

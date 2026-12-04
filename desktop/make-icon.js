@@ -1,6 +1,6 @@
 // Значки для Windows из ../promo/icon.svg (тот же рисунок, что у значка на телефоне):
 //   build/icon.ico   — значок программы и установщика (16…256 px)
-//   app/icon.png     — значок окна (256 px)
+//   app/icon.png     — значок окна (256 px); app/icon-snow.png, app/icon-cap.png — «живой значок»
 //   build/welcome.bmp — картинка слева на первой и последней странице установщика (164×314)
 // Нужен Playwright (Chromium) и ImageMagick (convert) для BMP.
 const { chromium } = require('playwright');
@@ -34,6 +34,14 @@ function ico(pngs) {
   }
   fs.writeFileSync(path.join(OUT, 'icon.ico'), ico(pngs));
   fs.writeFileSync(path.join(DIR, 'app', 'icon.png'), pngs[pngs.length - 1].buf);
+  // «живой значок»: со снегом и с колпаком (рисунки — promo/live-icons.py)
+  for (const n of ['snow', 'cap']) {
+    const v = fs.readFileSync(path.join(DIR, '..', 'promo', 'icon-' + n + '.svg'), 'utf8');
+    const p = await b.newPage({ viewport: { width: 256, height: 256 }, deviceScaleFactor: 1 });
+    await p.setContent('<html><body style="margin:0;background:transparent">' + v.replace('<svg ', '<svg width="256" height="256" ') + '</body></html>');
+    fs.writeFileSync(path.join(DIR, 'app', 'icon-' + n + '.png'), await p.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: 256, height: 256 } }));
+    await p.close();
+  }
 
   // картинка для установщика: тёмный фон серии, значок, название
   const w = await b.newPage({ viewport: { width: 164, height: 314 }, deviceScaleFactor: 1 });
