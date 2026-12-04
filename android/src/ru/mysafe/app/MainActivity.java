@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
                 return true;
             }
 
-            /** Камера — только для сканера QR-кодов, только видео и только после разрешения в системе. */
+            /** Камера — для сканера QR-кодов и фото незваного гостя: только видео и только после разрешения в системе. */
             @Override
             public void onPermissionRequest(final PermissionRequest r) {
                 ui.post(new Runnable() { @Override public void run() {
