@@ -46,6 +46,7 @@ function dayItems(s) {
     p.dates.forEach(x => { if (s.slice(5) === x.d) items.push({ icon: '📅', title: x.t + ' — ' + p.name, kind: 'pdate', pid: p.id }); });
   });
   state.events.forEach(ev => { if (eventOn(ev, s)) items.push({ icon: ev.icon, title: ev.title, kind: 'event', ev }); });
+  state.meds.forEach(m => { if (m.exp === s && !m.buy) items.push({ icon: '💊', title: 'Истекает срок: ' + m.name, kind: 'med', med: m }); });
   return items;
 }
 /** Ближайшие события на days вперёд: [{ date, items }]. */
@@ -118,14 +119,15 @@ function hideHoliday(md) {
 function dayItemRow(it, close, redraw) {
   const open = () => {
     if (it.kind === 'event') { close && close(); calEventForm(null, it.ev); }
+    else if (it.kind === 'med') { close && close(); openMedForm(it.med); }
     else if (it.pid) { const p = personById(it.pid); if (p) { close && close(); curPerson = p.id; go('person'); } }
   };
   const main = el('button', { class: 'rowbtn', onclick: open }, el('span', { class: 'ic' }, it.icon),
-    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')));
+    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : it.kind === 'med' ? 'Аптечка: срок годности' : 'Памятная дата')));
   let action = null;
   if (it.kind === 'holiday') action = el('button', { class: 'small ghost', 'aria-label': 'Убрать этот праздник', title: 'Убрать из календаря', onclick: () => { hideHoliday(it.md); redraw && redraw(); } }, '🗑');
   else if (it.kind === 'event') action = el('button', { class: 'small ghost', 'aria-label': 'Удалить дату', title: 'Удалить', onclick: () => { if (confirm('Удалить дату «' + it.ev.title + '»?')) { state.events = state.events.filter(x => x.id !== it.ev.id); commit(); scheduleReminders(); redraw && redraw(); } } }, '🗑');
-  else if (it.pid) action = el('span', { class: 'muted' }, '›');
+  else if (it.pid || it.kind === 'med') action = el('span', { class: 'muted' }, '›');
   return el('div', { class: 'item' }, main, action);
 }
 screens.calendar = view => {
@@ -176,6 +178,7 @@ function scheduleReminders() {
       dayItems(s).forEach(it => {
         let lead = 0, time = '09:00', remind;
         if (it.kind === 'event') { remind = it.ev.remind; lead = it.ev.lead; time = it.ev.time; }
+        else if (it.kind === 'med') { remind = state.settings.medPush !== false; time = '10:00'; }
         else remind = !!state.settings.push; // праздники и дни рождения — по общему переключателю
         if (!remind) return;
         const notifyDay = addDays(s, -lead), at = parseDate(notifyDay).getTime() + (+time.slice(0, 2)) * 3600000 + (+time.slice(3)) * 60000;
@@ -186,6 +189,14 @@ function scheduleReminders() {
         list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «' + APP_NAME + '»: есть событие ' + when });
       });
     }
+    // аптечка: ещё и за месяц до конца срока годности
+    if (state.settings.medPush !== false) state.meds.forEach(m => {
+      if (!m.exp || m.buy) return;
+      const d = addDays(m.exp, -30), at = parseDate(d).getTime() + 10 * 3600000;
+      if (at <= now || d > addDays(t, 60)) return;
+      list.push({ id: ('medsoon|' + m.id + '|' + m.exp).replace(/[^\w|-]/g, '').slice(0, 60), at, title: details ? '💊 Через месяц истекает срок' : '🔔 Напоминание',
+        text: details ? m.name + ' — годен до ' + fmtExp(m.exp) : 'Загляните в «' + APP_NAME + '»: в аптечке скоро истекает срок годности' });
+    });
     list.sort((a, b) => a.at - b.at);
     bridge.scheduleNotifications(JSON.stringify(list.slice(0, 50)));
   } catch (e) { /* в другой раз */ }

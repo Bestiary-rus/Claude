@@ -88,6 +88,7 @@ const homeBlocks = {
       tile('vault', '🔑', 'Пароли', dek ? (state.logins.length ? 'Записей: ' + state.logins.length : 'Логины, 2FA, заметки') : 'Под мастер-паролем'),
       tile('people', '👥', 'Люди', state.people.length ? 'В базе: ' + state.people.length : 'Знакомые, увлечения, подарки'),
       tile('calendar', '📅', 'Календарь', (function () { const u = upcoming(14)[0]; return u ? u.items[0].title.slice(0, 22) : 'Даты и напоминания'; })()),
+      tile('meds', '💊', 'Аптечка', (function () { const e = state.meds.filter(m => medStatus(m) === 'expired').length; return e ? '⚠️ Просрочено: ' + e : state.meds.length ? 'Лекарств: ' + state.meds.filter(m => !m.buy).length : 'Сроки годности'; })()),
       tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
       tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
       tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),

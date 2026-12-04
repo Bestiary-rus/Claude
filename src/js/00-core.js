@@ -124,7 +124,11 @@ const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#0
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
-const HOME_SECTIONS = { accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', tiles: 'Плитки разделов', recent: 'Последние операции' };
+/** Аптечка: формы лекарств (значок, название) и единицы остатка. */
+const MED_FORMS = { pill: ['💊', 'Таблетки'], caps: ['💊', 'Капсулы'], syrup: ['🧴', 'Сироп'], drops: ['💧', 'Капли'], spray: ['🌬️', 'Спрей'], cream: ['🧴', 'Мазь, крем'],
+  powder: ['🥄', 'Порошок'], amp: ['💉', 'Ампулы'], band: ['🩹', 'Перевязка'], device: ['🌡️', 'Прибор'], other: ['📦', 'Другое'] };
+const MED_UNITS = ['шт', 'уп', 'мл', 'г', 'доз'];
+const HOME_SECTIONS = { accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', meds: 'Аптечка: сроки годности', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -204,7 +208,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0, docsAdded: 0, gens: 0, syncs: 0, alliance: 0, wandemin: 0, thanks: 0, drawer: 0, night: 0, holiday: 0, f13: 0, changelog: 0, pwlong: 0 }
   };
 }
@@ -217,7 +221,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -242,6 +246,7 @@ function normalize(d) {
   if (s.favicons === false) out.settings.favicons = false;
   if (s.eggs) out.settings.eggs = true;
   if (s.workHours === false) out.settings.workHours = false;
+  if (s.medPush === false) out.settings.medPush = false;
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
   if (I(s.salary) > 0) out.settings.salary = I(s.salary);
   if (+s.tmRate > 0 && +s.tmRate <= 100) out.settings.tmRate = Math.round(+s.tmRate * 10) / 10;
@@ -400,6 +405,12 @@ function normalize(d) {
     const kind = ['image', 'video', 'audio', 'doc'].indexOf(x.kind) >= 0 ? x.kind : 'doc';
     out.docs.push({ id, name, size: Math.max(0, I(x.size)), mime: S(x.mime, 80), kind, thumb: S(x.thumb, 40).replace(/[^\w-]/g, ''),
       added: D(x.added) || todayStr(), fav: !!x.fav, upd: Math.max(0, Number(x.upd) || 0) });
+  });
+  A(d.meds).slice(0, 1000).forEach(x => {
+    const name = S(x && x.name, 80).trim(); if (!name) return;
+    out.meds.push({ id: ID(x.id), name, form: MED_FORMS[x.form] ? x.form : 'pill', qty: Math.max(0, Math.min(100000, Math.round(Number(x.qty) * 10) / 10 || 0)),
+      unit: MED_UNITS.indexOf(x.unit) >= 0 ? x.unit : 'шт', exp: D(x.exp), for: S(x.for, 120).trim(), who: S(x.who, 60).trim(), place: S(x.place, 60).trim(),
+      note: S(x.note, 1000), min: Math.max(0, Math.min(100000, I(x.min))), buy: !!x.buy, upd: Math.max(0, Number(x.upd) || 0) });
   });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });

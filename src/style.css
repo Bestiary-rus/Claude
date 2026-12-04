@@ -241,7 +241,7 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .cal-d.today{border-color:var(--accent);outline:2px solid var(--accent);background:var(--accent-soft)}
 .cal-d .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
 .cal-d .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
-.cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}
+.cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}.cal-d .dot.med{background:#a855f7}
 .selbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:40px}
 .selbtn .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .optrow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;font-size:16px}
@@ -439,3 +439,11 @@ button.lsite:hover{color:var(--accent)}
 .workhint{font-size:13px;margin-top:4px;min-height:1em}
 .scanbtn{width:100%;margin-bottom:10px}
 .card.hero.infl .big{font-size:34px}
+
+/* аптечка */
+.medf{margin:0 0 10px}
+.medq{width:100%;margin:0 0 10px}
+.item.med .a small{display:block;font-size:12px}
+.item.med.expired .ic{background:var(--exp-soft)}
+.qtyrow{gap:6px;flex-wrap:nowrap}.qtyrow input{min-width:0;flex:1}.qtyrow button{flex:none;min-width:40px}
+.exphint{display:block;margin-top:4px}

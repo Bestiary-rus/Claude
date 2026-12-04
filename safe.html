@@ -249,7 +249,7 @@ span.chip{border:1px solid var(--line);background:var(--card)}
 .cal-d.today{border-color:var(--accent);outline:2px solid var(--accent);background:var(--accent-soft)}
 .cal-d .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
 .cal-d .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
-.cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}
+.cal-d .dot.holiday{background:var(--exp)}.cal-d .dot.bday{background:var(--accent)}.cal-d .dot.event{background:var(--inc)}.cal-d .dot.pdate{background:var(--warn)}.cal-d .dot.med{background:#a855f7}
 .selbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:40px}
 .selbtn .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .optrow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;font-size:16px}
@@ -447,6 +447,14 @@ button.lsite:hover{color:var(--accent)}
 .workhint{font-size:13px;margin-top:4px;min-height:1em}
 .scanbtn{width:100%;margin-bottom:10px}
 .card.hero.infl .big{font-size:34px}
+
+/* аптечка */
+.medf{margin:0 0 10px}
+.medq{width:100%;margin:0 0 10px}
+.item.med .a small{display:block;font-size:12px}
+.item.med.expired .ic{background:var(--exp-soft)}
+.qtyrow{gap:6px;flex-wrap:nowrap}.qtyrow input{min-width:0;flex:1}.qtyrow button{flex:none;min-width:40px}
+.exphint{display:block;margin-top:4px}
 
 </style>
 </head>
@@ -2898,7 +2906,11 @@ const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#0
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
-const HOME_SECTIONS = { accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', tiles: 'Плитки разделов', recent: 'Последние операции' };
+/** Аптечка: формы лекарств (значок, название) и единицы остатка. */
+const MED_FORMS = { pill: ['💊', 'Таблетки'], caps: ['💊', 'Капсулы'], syrup: ['🧴', 'Сироп'], drops: ['💧', 'Капли'], spray: ['🌬️', 'Спрей'], cream: ['🧴', 'Мазь, крем'],
+  powder: ['🥄', 'Порошок'], amp: ['💉', 'Ампулы'], band: ['🩹', 'Перевязка'], device: ['🌡️', 'Прибор'], other: ['📦', 'Другое'] };
+const MED_UNITS = ['шт', 'уп', 'мл', 'г', 'доз'];
+const HOME_SECTIONS = { accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', meds: 'Аптечка: сроки годности', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -2978,7 +2990,7 @@ function defaults() {
       { id: uid(), name: 'Необходимое', icon: '✅' }, { id: uid(), name: 'Подписка', icon: '🔁' },
       { id: uid(), name: 'Можно было дешевле', icon: '💸' }
     ],
-    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {},
+    tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {},
     ach: {}, counters: { posted: 0, backups: 0, themes: 0, docsAdded: 0, gens: 0, syncs: 0, alliance: 0, wandemin: 0, thanks: 0, drawer: 0, night: 0, holiday: 0, f13: 0, changelog: 0, pwlong: 0 }
   };
 }
@@ -2991,7 +3003,7 @@ function normalize(d) {
   const D = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v))) ? v : '';
   const ID = v => S(v, 40).replace(/[^\w-]/g, '') || uid();
   const A = v => Array.isArray(v) ? v : [];
-  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
+  const out = { v: 2, settings: def.settings, accounts: [], cats: [], tags: [], tx: [], plans: [], goals: [], debts: [], subs: [], cards: [], loyalty: [], loans: [], deposits: [], assets: [], splits: [], challenges: [], trash: [], logins: [], pwTrash: [], pwFolders: [], people: [], peopleTrash: [], events: [], docs: [], meds: [], log: [], worthLog: {}, ach: {}, counters: def.counters };
   const s = d.settings || {};
   if (s.theme === 'auto' || THEMES[s.theme]) out.settings.theme = s.theme;
   if (NUMFMTS[s.numFmt]) out.settings.numFmt = s.numFmt;
@@ -3016,6 +3028,7 @@ function normalize(d) {
   if (s.favicons === false) out.settings.favicons = false;
   if (s.eggs) out.settings.eggs = true;
   if (s.workHours === false) out.settings.workHours = false;
+  if (s.medPush === false) out.settings.medPush = false;
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
   if (I(s.salary) > 0) out.settings.salary = I(s.salary);
   if (+s.tmRate > 0 && +s.tmRate <= 100) out.settings.tmRate = Math.round(+s.tmRate * 10) / 10;
@@ -3174,6 +3187,12 @@ function normalize(d) {
     const kind = ['image', 'video', 'audio', 'doc'].indexOf(x.kind) >= 0 ? x.kind : 'doc';
     out.docs.push({ id, name, size: Math.max(0, I(x.size)), mime: S(x.mime, 80), kind, thumb: S(x.thumb, 40).replace(/[^\w-]/g, ''),
       added: D(x.added) || todayStr(), fav: !!x.fav, upd: Math.max(0, Number(x.upd) || 0) });
+  });
+  A(d.meds).slice(0, 1000).forEach(x => {
+    const name = S(x && x.name, 80).trim(); if (!name) return;
+    out.meds.push({ id: ID(x.id), name, form: MED_FORMS[x.form] ? x.form : 'pill', qty: Math.max(0, Math.min(100000, Math.round(Number(x.qty) * 10) / 10 || 0)),
+      unit: MED_UNITS.indexOf(x.unit) >= 0 ? x.unit : 'шт', exp: D(x.exp), for: S(x.for, 120).trim(), who: S(x.who, 60).trim(), place: S(x.place, 60).trim(),
+      note: S(x.note, 1000), min: Math.max(0, Math.min(100000, I(x.min))), buy: !!x.buy, upd: Math.max(0, Number(x.upd) || 0) });
   });
   A(d.people).forEach(x => { const r = person(x); if (r) out.people.push(r); });
   A(d.peopleTrash).slice(-200).forEach(x => { const r = person(x); if (r && D(x.deletedAt)) { r.deletedAt = x.deletedAt; out.peopleTrash.push(r); } });
@@ -4026,7 +4045,7 @@ const SECTIONS = {
   }
 };
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
-const MENU_EXTRA = [['ach', '🏆', 'Достижения'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
+const MENU_EXTRA = [['meds', '💊', 'Аптечка'], ['ach', '🏆', 'Достижения'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
   ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
@@ -4461,6 +4480,7 @@ const homeBlocks = {
       tile('vault', '🔑', 'Пароли', dek ? (state.logins.length ? 'Записей: ' + state.logins.length : 'Логины, 2FA, заметки') : 'Под мастер-паролем'),
       tile('people', '👥', 'Люди', state.people.length ? 'В базе: ' + state.people.length : 'Знакомые, увлечения, подарки'),
       tile('calendar', '📅', 'Календарь', (function () { const u = upcoming(14)[0]; return u ? u.items[0].title.slice(0, 22) : 'Даты и напоминания'; })()),
+      tile('meds', '💊', 'Аптечка', (function () { const e = state.meds.filter(m => medStatus(m) === 'expired').length; return e ? '⚠️ Просрочено: ' + e : state.meds.length ? 'Лекарств: ' + state.meds.filter(m => !m.buy).length : 'Сроки годности'; })()),
       tile('cards', '💳', 'Мои карты', state.cards.length + state.loyalty.length ? 'Карт: ' + (state.cards.length + state.loyalty.length) : 'Банковские и бонусные'),
       tile('worth', '🏛️', 'Капитал', 'Всё, что есть: ' + fmt(netWorth().total)),
       tile('loans', '🏦', 'Кредиты и вклады', state.loans.length || state.deposits.length ? 'Кредитов: ' + state.loans.length + ' · вкладов: ' + state.deposits.length : 'Графики и проценты'),
@@ -6963,6 +6983,7 @@ function dayItems(s) {
     p.dates.forEach(x => { if (s.slice(5) === x.d) items.push({ icon: '📅', title: x.t + ' — ' + p.name, kind: 'pdate', pid: p.id }); });
   });
   state.events.forEach(ev => { if (eventOn(ev, s)) items.push({ icon: ev.icon, title: ev.title, kind: 'event', ev }); });
+  state.meds.forEach(m => { if (m.exp === s && !m.buy) items.push({ icon: '💊', title: 'Истекает срок: ' + m.name, kind: 'med', med: m }); });
   return items;
 }
 /** Ближайшие события на days вперёд: [{ date, items }]. */
@@ -7035,14 +7056,15 @@ function hideHoliday(md) {
 function dayItemRow(it, close, redraw) {
   const open = () => {
     if (it.kind === 'event') { close && close(); calEventForm(null, it.ev); }
+    else if (it.kind === 'med') { close && close(); openMedForm(it.med); }
     else if (it.pid) { const p = personById(it.pid); if (p) { close && close(); curPerson = p.id; go('person'); } }
   };
   const main = el('button', { class: 'rowbtn', onclick: open }, el('span', { class: 'ic' }, it.icon),
-    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : 'Памятная дата')));
+    el('span', { class: 't' }, el('b', null, it.title), el('small', null, it.kind === 'holiday' ? 'Праздник' : it.kind === 'bday' ? 'День рождения' : it.kind === 'event' ? (REPEATS_EV[it.ev.repeat] + (it.ev.remind ? ' · 🔔' : '')) : it.kind === 'med' ? 'Аптечка: срок годности' : 'Памятная дата')));
   let action = null;
   if (it.kind === 'holiday') action = el('button', { class: 'small ghost', 'aria-label': 'Убрать этот праздник', title: 'Убрать из календаря', onclick: () => { hideHoliday(it.md); redraw && redraw(); } }, '🗑');
   else if (it.kind === 'event') action = el('button', { class: 'small ghost', 'aria-label': 'Удалить дату', title: 'Удалить', onclick: () => { if (confirm('Удалить дату «' + it.ev.title + '»?')) { state.events = state.events.filter(x => x.id !== it.ev.id); commit(); scheduleReminders(); redraw && redraw(); } } }, '🗑');
-  else if (it.pid) action = el('span', { class: 'muted' }, '›');
+  else if (it.pid || it.kind === 'med') action = el('span', { class: 'muted' }, '›');
   return el('div', { class: 'item' }, main, action);
 }
 screens.calendar = view => {
@@ -7093,6 +7115,7 @@ function scheduleReminders() {
       dayItems(s).forEach(it => {
         let lead = 0, time = '09:00', remind;
         if (it.kind === 'event') { remind = it.ev.remind; lead = it.ev.lead; time = it.ev.time; }
+        else if (it.kind === 'med') { remind = state.settings.medPush !== false; time = '10:00'; }
         else remind = !!state.settings.push; // праздники и дни рождения — по общему переключателю
         if (!remind) return;
         const notifyDay = addDays(s, -lead), at = parseDate(notifyDay).getTime() + (+time.slice(0, 2)) * 3600000 + (+time.slice(3)) * 60000;
@@ -7103,6 +7126,14 @@ function scheduleReminders() {
         list.push({ id, at, title: details ? it.icon + ' ' + it.title : '🔔 Напоминание', text: details ? (lead ? it.title + ' — ' + when : it.title) : 'Загляните в «' + APP_NAME + '»: есть событие ' + when });
       });
     }
+    // аптечка: ещё и за месяц до конца срока годности
+    if (state.settings.medPush !== false) state.meds.forEach(m => {
+      if (!m.exp || m.buy) return;
+      const d = addDays(m.exp, -30), at = parseDate(d).getTime() + 10 * 3600000;
+      if (at <= now || d > addDays(t, 60)) return;
+      list.push({ id: ('medsoon|' + m.id + '|' + m.exp).replace(/[^\w|-]/g, '').slice(0, 60), at, title: details ? '💊 Через месяц истекает срок' : '🔔 Напоминание',
+        text: details ? m.name + ' — годен до ' + fmtExp(m.exp) : 'Загляните в «' + APP_NAME + '»: в аптечке скоро истекает срок годности' });
+    });
     list.sort((a, b) => a.at - b.at);
     bridge.scheduleNotifications(JSON.stringify(list.slice(0, 50)));
   } catch (e) { /* в другой раз */ }
@@ -8355,7 +8386,7 @@ const kv = {
    Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
 /** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
 const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'log'];
+const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'meds', 'log'];
 function merge3(base, mine, theirs) {
   const out = clone(theirs);
   base = base || {};
@@ -9960,6 +9991,229 @@ screens.whatif = view => {
     calc();
   }
   if (view.children.length < 2) view.appendChild(el('div', { class: 'card empty' }, 'Калькулятор считает по вашим целям, подпискам, тратам и кредитам. Добавьте что-нибудь из этого — и он оживёт.'));
+};
+
+/* ---------- аптечка: лекарства со сроком годности, остатком и списком покупок ---------- */
+
+/** Срок годности так, как его пишут на упаковке: «03.2027», «3/27», «2027-03», «15.03.2027». Без числа — до конца месяца. */
+function parseExp(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  const yr = y => (y.length === 2 ? 2000 + +y : +y);
+  let m = /^(\d{1,2})\s*[./\-\s]\s*(\d{2}|\d{4})$/.exec(s) || /^(\d{2})(\d{2})$/.exec(s), y, mo, d = 0;
+  if (m) { mo = +m[1]; y = yr(m[2]); }
+  else if ((m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(s))) { y = +m[1]; mo = +m[2]; d = m[3] ? +m[3] : 0; }
+  else if ((m = /^(\d{1,2})\s*[./\-\s]\s*(\d{1,2})\s*[./\-\s]\s*(\d{2}|\d{4})$/.exec(s))) { d = +m[1]; mo = +m[2]; y = yr(m[3]); }
+  else return null;
+  if (mo < 1 || mo > 12 || y < 2000 || y > 2100) return null;
+  const last = new Date(y, mo, 0).getDate();
+  if (d > last) return null;
+  return y + '-' + pad(mo) + '-' + pad(d || last);
+}
+/** Срок для показа: «03.2027», если годен до конца месяца, иначе «15.03.2027». */
+function fmtExp(exp) {
+  if (!exp) return '';
+  const y = +exp.slice(0, 4), mo = +exp.slice(5, 7), d = +exp.slice(8, 10);
+  return (d === new Date(y, mo, 0).getDate() ? '' : pad(d) + '.') + pad(mo) + '.' + y;
+}
+function medStatus(m) {
+  if (m.buy) return 'buy';
+  if (!m.exp) return 'ok';
+  const d = daysBetween(todayStr(), m.exp);
+  return d < 0 ? 'expired' : d <= 30 ? 'soon' : 'ok';
+}
+const medNeedsBuy = m => m.buy || (m.min > 0 && m.qty <= m.min);
+const medQty = m => String(m.qty).replace('.', ',') + ' ' + (m.unit === 'уп' ? 'уп.' : m.unit);
+const medIcon = m => (MED_FORMS[m.form] || MED_FORMS.other)[0];
+const medNorm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
+/** Поиск по названию и «от чего»: «голова» найдёт «от головной боли» — сравнивается начало слова. */
+function medMatch(m, q) {
+  const hay = medNorm([m.name, m.for, m.note, m.who, m.place, (MED_FORMS[m.form] || [])[1]].join(' '));
+  return medNorm(q).split(/[\s,]+/).filter(Boolean).every(w => hay.indexOf(w.length > 4 ? w.slice(0, Math.max(4, w.length - 2)) : w) >= 0);
+}
+
+/** Что обычно держат в домашней аптечке — чтобы подсказать, чего не хватает. Не медицинский совет. */
+const MED_KIT = [
+  ['Жаропонижающее', /жар|температ|парацетамол|панадол|ибупро|нурофен|эффералган|цефекон/],
+  ['Обезболивающее', /бол|анальг|ибупро|нурофен|кеторол|кетанов|найз|нимесул|спазм|шпа|пенталгин|цитрамон|парацетамол/],
+  ['От аллергии', /аллерг|антигистамин|супрастин|зиртек|зодак|цетрин|лоратадин|эриус|кларитин|тавегил|фенистил/],
+  ['При отравлении (сорбент)', /отравл|сорбент|уголь|смекта|энтеросгель|полисорб|фильтрум|диаре|понос/],
+  ['Антисептик для ран', /антисепт|хлоргексидин|мирамистин|перекис|йод|зелен|бетадин|ран[аыу]?\b|порез|ссадин/],
+  ['Пластырь и бинт', /пластыр|бинт|перевяз|салфетк|вата/, 'band'],
+  ['Термометр', /термометр|градусник/],
+  ['От изжоги и для желудка', /изжог|желуд|живот|ренни|гевискон|фосфалюгел|омепразол|мезим|панкреатин|фестал/],
+  ['Средство от насморка', /нос|насморк|ринит|називин|отривин|ксилометазолин|снуп|тизин|маример|аква ?марис|аквалор/],
+  ['Средство для горла', /горл|ангин|стрепсил|тантум|гексорал|лизобакт|граммидин|фарингосепт/]
+];
+function medKitMissing() {
+  return MED_KIT.filter(k => !state.meds.some(m => (k[2] && m.form === k[2]) || k[1].test(medNorm(m.name + ' ' + m.for))));
+}
+
+function openMedForm(m, preset) {
+  const f = m ? clone(m) : Object.assign({ name: '', form: 'pill', qty: 0, unit: 'шт', exp: '', for: '', who: '', place: '', note: '', min: 0, buy: false }, preset || {});
+  const bought = !!(m && m.buy);
+  openSheet(m ? (bought ? 'Купить: ' + m.name : m.name) : 'Новое лекарство', (body, close) => {
+    const name = el('input', { maxLength: 80, placeholder: 'Например: Нурофен 200 мг', value: f.name });
+    const forms = el('div', { class: 'chips' });
+    Object.keys(MED_FORMS).forEach(k => forms.appendChild(el('button', { type: 'button', class: 'chip' + (f.form === k ? ' on' : ''), onclick: e => {
+      f.form = k; [].forEach.call(forms.children, b => b.classList.remove('on')); e.currentTarget.classList.add('on');
+    } }, MED_FORMS[k][0] + ' ' + MED_FORMS[k][1])));
+    const forIn = el('input', { maxLength: 120, placeholder: 'Температура, голова, аллергия…', value: f.for });
+    const hint = el('small', { class: 'muted exphint' });
+    const showHint = () => {
+      const v = parseExp(exp.value);
+      hint.className = 'muted exphint';
+      if (v === null) { hint.textContent = 'Не понял дату — напишите как на упаковке: 03.2027'; hint.className = 'exp exphint'; return; }
+      if (!v) { hint.textContent = 'Можно не указывать'; return; }
+      const d = daysBetween(todayStr(), v);
+      hint.textContent = 'Годен до ' + fmtDate(v) + (d < 0 ? ' — уже просрочен' : d <= 30 ? ' — осталось ' + daysWord(d) : '');
+      if (d < 0) hint.className = 'exp exphint';
+    };
+    const exp = el('input', { inputMode: 'numeric', maxLength: 10, placeholder: 'ММ.ГГГГ — как на упаковке', value: fmtExp(f.exp), oninput: showHint });
+    showHint();
+    const qty = el('input', { inputMode: 'decimal', value: f.qty ? String(f.qty).replace('.', ',') : '', placeholder: '0', style: 'text-align:center' });
+    const num = v => Math.max(0, Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 10) / 10);
+    const step = n => { qty.value = String(Math.max(0, num(qty.value) + n)).replace('.', ','); };
+    let unit = f.unit;
+    const min = el('input', { inputMode: 'numeric', value: f.min ? String(f.min) : '', placeholder: 'не следить' });
+    const who = el('input', { maxLength: 60, placeholder: 'Для всех', value: f.who });
+    const place = el('input', { maxLength: 60, placeholder: 'Например: шкафчик в ванной', value: f.place });
+    const note = el('textarea', { maxLength: 1000, placeholder: 'Как принимать, дозировка, что сказал врач', value: f.note });
+    body.appendChild(el('form', { onsubmit: e => {
+      e.preventDefault();
+      const nm = name.value.trim(), ex = parseExp(exp.value);
+      if (!nm) { toast('Как называется лекарство?'); name.focus(); return; }
+      if (ex === null) { toast('Срок годности — как на упаковке, например 03.2027'); exp.focus(); return; }
+      const r = { name: nm, form: f.form, qty: num(qty.value), unit, exp: ex, for: forIn.value.trim(), who: who.value.trim(), place: place.value.trim(), note: note.value.trim(),
+        min: Math.max(0, Math.round(+min.value) || 0), buy: false };
+      if (m) touch(Object.assign(m, r)); else state.meds.push(touch(Object.assign({ id: uid() }, r)));
+      close(); commit(); scheduleRemindersSoon();
+      toast(bought ? '✓ Куплено — убрано из списка покупок' : m ? 'Сохранено' : 'Лекарство добавлено');
+    } },
+    field('Название', name),
+    el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Что это'), forms),
+    field('От чего', forIn),
+    el('label', { class: 'f' }, el('span', { class: 'lbl' }, 'Срок годности'), exp, hint),
+    el('div', { class: 'two' },
+      el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Осталось'), el('div', { class: 'row qtyrow' },
+        el('button', { type: 'button', class: 'small', 'aria-label': 'Меньше', onclick: () => step(-1) }, '−'), qty,
+        el('button', { type: 'button', class: 'small', 'aria-label': 'Больше', onclick: () => step(1) }, '＋'))),
+      field('Единицы', selectOf(MED_UNITS.map(u => [u, u === 'уп' ? 'упаковок' : u === 'шт' ? 'штук' : u === 'доз' ? 'доз' : u]), unit, v => { unit = v; }, 'Единицы'))),
+    field('Напомнить купить, когда останется', min),
+    el('div', { class: 'two' }, field('Для кого', who), field('Где лежит', place)),
+    field('Заметка', note),
+    el('div', { class: 'row', style: 'flex-wrap:wrap' },
+      el('button', { class: 'primary grow' }, bought ? '✓ Купил — сохранить' : m ? 'Сохранить' : 'Добавить'),
+      m && !bought && m.qty > 0 ? el('button', { type: 'button', onclick: () => {
+        m.qty = Math.max(0, Math.round((m.qty - 1) * 10) / 10); touch(m); close(); commit();
+        toast('Осталось: ' + medQty(m) + (medNeedsBuy(m) ? ' — пора купить, добавлено в список' : ''));
+      } }, '−1 Принял') : null,
+      m ? el('button', { type: 'button', class: 'danger', onclick: () => { close(); medDiscard([m], medStatus(m) === 'expired'); } }, bought ? 'Убрать' : medStatus(m) === 'expired' ? 'Выбросить' : 'Закончилось') : null)));
+    if (bought) setTimeout(() => exp.focus(), 50); else if (!m) setTimeout(() => name.focus(), 50);
+  });
+}
+/** Закончилось или выбросили: купить снова или убрать совсем. */
+function medDiscard(list, expired) {
+  const one = list.length === 1, what = one ? '«' + list[0].name + '»' : list.length + ' ' + plural(list.length, 'лекарство', 'лекарства', 'лекарств');
+  const gone = () => { const ids = list.map(m => m.id); state.meds = state.meds.filter(m => ids.indexOf(m.id) < 0); };
+  if (one && list[0].buy) { if (confirm('Убрать ' + what + ' из списка покупок?')) { gone(); commit(); scheduleRemindersSoon(); } return; }
+  openSheet(expired ? 'Просрочено: ' + (one ? list[0].name : list.length) : list[0].name, (body, close) => {
+    body.appendChild(el('p', { class: 'muted', style: 'margin-top:0' }, expired ? 'Просроченные лекарства лучше не принимать. Что сделать с ' + (one ? 'ним' : 'ними') + '?' : 'Лекарство закончилось или его выбросили?'));
+    body.appendChild(el('div', { class: 'card', style: 'margin:0' },
+      el('button', { class: 'item', onclick: () => {
+        list.forEach(m => touch(Object.assign(m, { buy: true, qty: 0, exp: '' }))); close(); commit(); scheduleRemindersSoon();
+        toast('🛒 В списке покупок: ' + what);
+      } }, el('span', { class: 'ic' }, '🛒'), el('span', { class: 't' }, el('b', null, expired ? 'Выбросить и купить снова' : 'Купить снова'), el('small', null, 'Останется в аптечке — в списке покупок'))),
+      el('button', { class: 'item', onclick: () => { gone(); close(); commit(); scheduleRemindersSoon(); toast('Убрано из аптечки: ' + what); } },
+        el('span', { class: 'ic' }, '🗑️'), el('span', { class: 't' }, el('b', null, expired ? 'Выбросить совсем' : 'Убрать совсем'), el('small', null, 'Больше не нужно')))));
+  });
+}
+
+let medQ = '', medF = 'all';
+screens.meds = view => {
+  view.appendChild(header('💊 Аптечка'));
+  const all = state.meds, by = { expired: [], soon: [], buy: [] };
+  all.forEach(m => { const s = medStatus(m); if (by[s]) by[s].push(m); if (s !== 'buy' && medNeedsBuy(m)) by.buy.push(m); });
+  if (!all.length) {
+    view.appendChild(el('div', { class: 'card empty' }, el('div', { style: 'font-size:44px' }, '💊'),
+      el('p', null, 'Запишите лекарства из домашней аптечки — приложение напомнит, когда истекает срок годности, подскажет, что закончилось, и найдёт нужное по симптому: «голова», «аллергия», «живот».'),
+      el('button', { class: 'primary', onclick: () => openMedForm() }, '＋ Добавить лекарство')));
+    medKitCard(view);
+    return;
+  }
+  if (by.expired.length) view.appendChild(el('div', { class: 'banner bad' },
+    el('div', { class: 'grow' }, el('b', null, '⚠️ Просрочено: ' + by.expired.length), el('div', null, by.expired.map(m => m.name).join(', '))),
+    el('button', { class: 'small', onclick: () => medDiscard(by.expired, true) }, 'Разобрать')));
+  const counts = { all: all.filter(m => !m.buy).length, expired: by.expired.length, soon: by.soon.length, buy: by.buy.length };
+  if (!counts[medF]) medF = 'all';
+  const chips = el('div', { class: 'chips medf' });
+  [['all', 'Все'], ['expired', '⚠️ Просрочено'], ['soon', '⏳ Скоро истекает'], ['buy', '🛒 Купить']].forEach(c => {
+    if (c[0] !== 'all' && !counts[c[0]]) return;
+    chips.appendChild(el('button', { class: 'chip' + (medF === c[0] ? ' on' : ''), onclick: () => { medF = c[0]; render(); } }, c[1] + ' · ' + counts[c[0]]));
+  });
+  view.appendChild(chips);
+  const q = el('input', { type: 'search', class: 'medq', placeholder: 'Поиск: название или симптом', value: medQ, 'aria-label': 'Поиск в аптечке',
+    oninput: () => { medQ = q.value; draw(); } });
+  view.appendChild(q);
+  const box = el('div');
+  view.appendChild(box);
+  const order = { expired: 0, soon: 1, ok: 2, buy: 3 };
+  function draw() {
+    box.textContent = '';
+    let list = medF === 'buy' ? by.buy : medF === 'all' ? all.filter(m => !m.buy) : by[medF];
+    if (medQ.trim()) list = all.filter(m => medMatch(m, medQ));
+    list = list.slice().sort((a, b) => (order[medStatus(a)] - order[medStatus(b)]) || ((a.exp || '9') < (b.exp || '9') ? -1 : (a.exp || '9') > (b.exp || '9') ? 1 : 0));
+    if (!list.length) { box.appendChild(el('div', { class: 'card empty' }, medQ.trim() ? 'Ничего не нашлось. Попробуйте другое слово или добавьте «от чего» в карточку лекарства.' : 'Пусто.')); return; }
+    const c = el('div', { class: 'card' });
+    list.forEach(m => c.appendChild(medRow(m)));
+    if (medF === 'buy' && !medQ.trim()) c.appendChild(el('button', { class: 'small', style: 'margin-top:10px', onclick: () => copyText('Купить в аптеке:\n' + list.map(m => '— ' + m.name).join('\n'), 'Список покупок') }, '📋 Скопировать список для аптеки'));
+    box.appendChild(c);
+  }
+  draw();
+  view.appendChild(el('button', { class: 'primary', style: 'width:100%;margin:4px 0 14px', onclick: () => openMedForm() }, '＋ Добавить лекарство'));
+  medKitCard(view);
+  if (notifCan()) {
+    const cb = el('input', { type: 'checkbox', checked: state.settings.medPush !== false, onchange: () => { if (cb.checked) delete state.settings.medPush; else state.settings.medPush = false; commit(); scheduleReminders(); } });
+    view.appendChild(el('div', { class: 'card' }, el('label', { class: 'row' }, cb, '🔔 Напоминать о сроках годности'),
+      el('p', { class: 'muted', style: 'font-size:13px;margin:6px 0 0 28px' }, 'За месяц до конца срока и в последний день.')));
+  }
+};
+function medRow(m) {
+  const st = medStatus(m), d = m.exp ? daysBetween(todayStr(), m.exp) : 0;
+  const bits = [m.for, m.who ? 'для: ' + m.who : '', m.place ? '📍 ' + m.place : '', st === 'buy' ? '' : m.qty ? 'осталось ' + medQty(m) : ''].filter(Boolean);
+  const right = st === 'buy' ? el('span', { class: 'a' }, '🛒', el('small', null, 'купить'))
+    : st === 'expired' ? el('span', { class: 'a exp' }, 'просрочен', el('small', null, 'с ' + fmtExp(m.exp)))
+    : st === 'soon' ? el('span', { class: 'a warn' }, d ? 'ещё ' + daysWord(d) : 'последний день', el('small', null, 'до ' + fmtExp(m.exp)))
+    : el('span', { class: 'a muted' }, m.exp ? 'до ' + fmtExp(m.exp) : '', medNeedsBuy(m) ? el('small', { class: 'warn' }, 'пора купить') : null);
+  return el('button', { class: 'item med ' + st, onclick: () => openMedForm(m) }, el('span', { class: 'ic' }, medIcon(m)),
+    el('span', { class: 't' }, el('b', null, m.name), bits.length ? el('small', null, bits.join(' · ')) : null), right);
+}
+function medKitCard(view) {
+  const miss = medKitMissing();
+  if (!miss.length) return;
+  const c = el('div', { class: 'card' }, el('h2', null, '🧰 Чего нет в аптечке'),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Что обычно держат дома на всякий случай. Нажмите ＋, чтобы добавить в список покупок.'));
+  miss.forEach(k => c.appendChild(el('div', { class: 'item' }, el('span', { class: 'ic' }, k[2] === 'band' ? '🩹' : k[0] === 'Термометр' ? '🌡️' : '💊'),
+    el('span', { class: 't' }, el('b', null, k[0])),
+    el('button', { class: 'small', 'aria-label': 'В список покупок: ' + k[0], onclick: () => {
+      state.meds.push(touch({ id: uid(), name: k[0], form: k[2] || (k[0] === 'Термометр' ? 'device' : 'pill'), qty: 0, unit: 'шт', exp: '', for: '', who: '', place: '', note: '', min: 0, buy: true }));
+      commit(); toast('🛒 В списке покупок: ' + k[0]);
+    } }, '＋'))));
+  c.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin-bottom:0' }, 'Это не медицинский совет: что держать дома и как принимать — лучше спросить у врача или фармацевта.'));
+  view.appendChild(c);
+}
+
+/* на главной — только когда есть о чём сказать */
+homeBlocks.meds = view => {
+  const ex = [], soon = [], buy = [];
+  state.meds.forEach(m => { const s = medStatus(m); if (s === 'expired') ex.push(m); else if (s === 'soon') soon.push(m); if (medNeedsBuy(m)) buy.push(m); });
+  if (!ex.length && !soon.length && !buy.length) return;
+  const row = (icon, title, list, f) => el('button', { class: 'item', onclick: () => { medF = f; medQ = ''; go('meds'); } }, el('span', { class: 'ic' }, icon),
+    el('span', { class: 't' }, el('b', null, title + ': ' + list.length), el('small', null, list.slice(0, 4).map(m => m.name).join(', '))), el('span', { class: 'muted' }, '›'));
+  view.appendChild(el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, '💊 Аптечка'), el('button', { class: 'small ghost', onclick: () => { medF = 'all'; go('meds'); } }, 'Открыть')),
+    ex.length ? row('⚠️', 'Просрочено', ex, 'expired') : null,
+    soon.length ? row('⏳', 'Скоро истекает срок', soon, 'soon') : null,
+    buy.length ? row('🛒', 'Купить', buy, 'buy') : null));
 };
 
 /* ---------- раздел счёта с друзьями ---------- */

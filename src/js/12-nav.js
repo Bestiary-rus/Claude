@@ -30,7 +30,7 @@ const SECTIONS = {
   }
 };
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
-const MENU_EXTRA = [['ach', '🏆', 'Достижения'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
+const MENU_EXTRA = [['meds', '💊', 'Аптечка'], ['ach', '🏆', 'Достижения'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
   ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
