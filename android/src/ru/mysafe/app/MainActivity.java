@@ -117,16 +117,27 @@ public class MainActivity extends Activity {
 
     /** Выбор файла; для фото на Android 10+ дополнительно предлагается камера. */
     private Intent chooser(WebChromeClient.FileChooserParams p) {
-        boolean image = false;
+        boolean image = false, other = false;
+        java.util.LinkedHashSet<String> mimes = new java.util.LinkedHashSet<>();
         String[] types = p.getAcceptTypes();
-        if (types != null) for (String t : types) if (t != null && t.startsWith("image/")) image = true;
+        if (types != null) for (String t : types) {
+            if (t == null || t.trim().isEmpty()) continue;
+            t = t.trim().toLowerCase();
+            if (t.startsWith("image/")) image = true; else other = true;
+            if (t.indexOf('/') > 0) mimes.add(t); else if (t.equals(".pdf")) mimes.add("application/pdf");
+        }
         Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
         pick.addCategory(Intent.CATEGORY_OPENABLE);
-        pick.setType(image ? "image/*" : "*/*");
+        if (image && !other) pick.setType("image/*");
+        else {
+            // фото или PDF-чек: показываем и картинки, и документы нужного типа
+            pick.setType(mimes.size() == 1 ? mimes.iterator().next() : "*/*");
+            if (mimes.size() > 1) pick.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+        }
         if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         cameraUri = null;
         if (!image || Build.VERSION.SDK_INT < 29) return pick;
-        Intent chooser = Intent.createChooser(pick, "Выберите снимок");
+        Intent chooser = Intent.createChooser(pick, other ? "Фото или PDF-чек" : "Выберите снимок");
         try {
             ContentValues v = new ContentValues();
             v.put(MediaStore.Images.Media.DISPLAY_NAME, "check-" + System.currentTimeMillis() + ".jpg");
@@ -277,6 +288,45 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** Страницы PDF картинками (JPEG в base64, JSON-массив): в WebView своего просмотра PDF нет. Файл — во временной папке и сразу удаляется. */
+        @JavascriptInterface
+        public String pdfPages(String b64, int maxPages, int width) {
+            File f = null;
+            android.os.ParcelFileDescriptor fd = null;
+            android.graphics.pdf.PdfRenderer r = null;
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                f = File.createTempFile("pdf", ".pdf", getCacheDir());
+                FileOutputStream o = new FileOutputStream(f);
+                o.write(data);
+                o.close();
+                fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+                r = new android.graphics.pdf.PdfRenderer(fd);
+                org.json.JSONArray out = new org.json.JSONArray();
+                int n = Math.min(r.getPageCount(), Math.max(1, Math.min(maxPages, 30)));
+                int w = Math.max(120, Math.min(width, 1600));
+                for (int i = 0; i < n; i++) {
+                    android.graphics.pdf.PdfRenderer.Page pg = r.openPage(i);
+                    int h = (int) Math.min(4000, (long) w * pg.getHeight() / Math.max(1, pg.getWidth()));
+                    android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(w, Math.max(1, h), android.graphics.Bitmap.Config.ARGB_8888);
+                    bm.eraseColor(Color.WHITE);
+                    pg.render(bm, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                    pg.close();
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, bo);
+                    bm.recycle();
+                    out.put(Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+                }
+                return out.toString();
+            } catch (Throwable e) {
+                return "[]"; // защищён паролем на открытие или повреждён
+            } finally {
+                try { if (r != null) r.close(); } catch (Throwable e) { /* уже закрыт */ }
+                try { if (fd != null) fd.close(); } catch (Throwable e) { /* уже закрыт */ }
+                if (f != null) f.delete();
+            }
         }
 
         /** Системное окно «Поделиться» с текстом (зашифрованная запись). */

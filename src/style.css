@@ -482,6 +482,18 @@ button.lsite:hover{color:var(--accent)}
 .scanbtn b{display:block;color:var(--accent)}
 .scanbtn small{display:block;color:var(--muted);font-size:12px}
 .scanbtn .chev{font-size:24px;line-height:1;color:var(--accent)}
+.pdfbtn{display:flex;align-items:center;gap:12px;width:100%;margin:-2px 0 12px;padding:8px 12px;border-radius:14px;text-align:left;border:1.5px dashed var(--accent);background:transparent;color:var(--text)}
+.pdfbtn .pi{flex:none;width:42px;height:34px;display:flex;align-items:center;justify-content:center;font-size:21px}
+.pdfbtn .t{flex:1;min-width:0}
+.pdfbtn b{display:block;color:var(--accent)}
+.pdfbtn small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.thumbs .pdfth{width:72px;height:72px;border-radius:10px;border:1px solid var(--line);background:var(--card) center top/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px;cursor:pointer;color:var(--muted);font-size:11px;overflow:hidden}
+.thumbs .pdfth b{font-size:12px;font-weight:800;color:#fff;background:#d6382d;border-radius:5px;padding:1px 6px;letter-spacing:.5px}
+.thumbs .pdfth.pic{justify-content:flex-end;padding:0 0 5px}
+.thumbs .pdfth.pic small{display:none}
+.viewer .vpages{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+.viewer .vpages img{flex:none;width:100%;max-width:900px;height:auto;min-height:0;object-fit:fill;background:#fff;border-radius:4px}
+.viewer .vpempty{color:#fff;text-align:center;padding:30px 20px;margin:auto}
 .card.hero.infl .big{font-size:34px}
 
 /* аптечка */

@@ -150,9 +150,9 @@ function updateBanner(view) {
 screens.changelog = view => {
   view.appendChild(header('История версий'));
   view.appendChild(el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'ic' }, '🛡️'),
-    el('span', { class: 't' }, el('b', null, '' + APP_NAME + ' ' + APP_VERSION), el('small', { style: 'margin-left:6px' }, 'от ' + APP_DATE)))));
+    el('span', { class: 't' }, el('b', null, '' + APP_NAME + ' ' + APP_VERSION)))));
   CHANGELOG.forEach((r, i) => {
-    const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Версия ' + r.v + (i === 0 ? ' · сейчас' : '')), el('small', { class: 'muted' }, r.date)));
+    const c = el('div', { class: 'card' }, el('div', { class: 'cardhead' }, el('h2', null, 'Версия ' + r.v + (i === 0 ? ' · сейчас' : ''))));
     r.items.forEach(it => c.appendChild(el('div', { class: 'dline' }, el('span', null, '•'), el('div', null, it))));
     view.appendChild(c);
   });
@@ -178,6 +178,7 @@ screens.about = view => {
     li('🎯', 'Цели, долги, кредиты и вклады', 'копилки, графики платежей, переплата, проценты'),
     li('📊', 'Аналитика и прогноз', 'графики по категориям, лимиты, прогноз остатка на месяцы вперёд, калькулятор «что будет, если…»'),
     li('🧾', 'Чек и квитанция по QR', 'наведите камеру на QR-код чека или квитанции ЖКХ — сумма, дата, магазин или получатель заполнятся сами'),
+    li('📄', 'PDF-чеки из банка', 'прикрепляются к операции; сумма, дата и получатель берутся из самого PDF, даже защищённого от изменения'),
     li('⏳', 'Цена в часах жизни', 'сколько часов вашей работы стоит покупка'),
     li('🌤️', 'Финансовая погода', 'солнце или гроза впереди и сколько можно тратить в день, чтобы дотянуть; подушка безопасности в днях'),
     li('🕰️', 'Машина времени и личная инфляция', 'сколько было бы сейчас, если бы траты на привычное шли на вклад; насколько подорожали именно ваши покупки'),

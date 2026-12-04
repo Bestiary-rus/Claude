@@ -55,7 +55,9 @@ function scanQr(title, hint, onText, opts) {
       const t = await qrFromBlob(blob).catch(() => '');
       if (t) finish(t, blob); else if (!done) msg.textContent = 'На картинке не нашлось QR-кода. Нужен снимок, где код виден целиком и чётко.';
     };
-    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) tryBlob(f); } });
+    const toPdf = f => { if (done) return; stop(); close(); opts.onPdf(f); };
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f && opts.onPdf && isPdfFile(f)) toPdf(f); else if (f) tryBlob(f); } });
+    const pdfIn = opts.onPdf ? el('input', { type: 'file', accept: PDF_ACCEPT, hidden: true, onchange: () => { const f = pdfIn.files[0]; pdfIn.value = ''; if (f) toPdf(f); } }) : null;
     onPaste = e => {
       const it = [].slice.call((e.clipboardData && e.clipboardData.items) || []).find(i => /^image\//.test(i.type));
       if (it) { e.preventDefault(); tryBlob(it.getAsFile()); }
@@ -84,10 +86,11 @@ function scanQr(title, hint, onText, opts) {
       cam, msg,
       el('div', { class: 'qrbtns' },
         el('button', { type: 'button', onclick: () => file.click() }, '🖼️ Выбрать картинку или скриншот'),
+        pdfIn ? el('button', { type: 'button', onclick: () => pdfIn.click() }, '📄 PDF-чек из банка') : null,
         onDesktop && window.DesktopBridge.screenShots ? el('button', { type: 'button', onclick: fromScreen }, '🖥️ Найти QR-код на экране') : null,
         onDesktop && navigator.clipboard && navigator.clipboard.read ? el('button', { type: 'button', onclick: fromClipboard }, '📋 Вставить снимок из буфера') : null),
       onDesktop ? el('p', { class: 'muted', style: 'font-size:13px' }, 'Можно сделать снимок экрана (Win+Shift+S) и нажать здесь Ctrl+V.') : null,
-      file));
+      file, pdfIn));
     const camFail = e => {
       cam.hidden = true;
       const n = e && e.name;
