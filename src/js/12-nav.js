@@ -30,7 +30,7 @@ const SECTIONS = {
   }
 };
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
-const MENU_EXTRA = [['meds', '💊', 'Аптечка'], ['ach', '🏆', 'Достижения'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
+const MENU_EXTRA = [['meds', '💊', 'Аптечка'], ['ach', '🏆', 'Достижения'], ['recap', '🎁', 'Итоги года'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
   ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
@@ -123,7 +123,7 @@ const drawerOpen = () => document.body.classList.contains('drawer-open');
 /* ----- свайп: вправо — открыть меню, влево — закрыть ----- */
 (function swipe() {
   let x0 = 0, y0 = 0, ok = false;
-  const blocked = t => !!(t.closest && t.closest('.hscroll,.sheetwrap,.viewer,input,textarea,select,.chart,.donut,svg,.cal,#lock,.consent'));
+  const blocked = t => !!(t.closest && t.closest('.hscroll,.recapslides,.sheetwrap,.viewer,input,textarea,select,.chart,.donut,svg,.cal,#lock,.consent'));
   document.addEventListener('touchstart', e => {
     const t = e.touches[0];
     ok = e.touches.length === 1 && !blocked(e.target) && ($('app') && !$('app').hidden);

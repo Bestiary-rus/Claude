@@ -471,3 +471,24 @@ button.lsite:hover{color:var(--accent)}
 .crackres .tier{display:flex;gap:12px;align-items:center}.crackres .ti{font-size:44px;line-height:1}.crackres .tier b{display:block;font-size:19px}
 .crackres.bad .tier b{color:var(--exp)}.crackres.good .tier b{color:var(--inc)}
 .cracktips{margin:10px 0 0;padding-left:20px}.cracktips li{margin:4px 0}
+
+/* год в Warden */
+.recapwrap{position:relative;max-width:460px;margin:0 auto 8px}
+.recapslides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:24px;gap:0}
+.recapslides::-webkit-scrollbar{display:none}
+.rslide{flex:0 0 100%;scroll-snap-align:start;min-height:min(560px,68vh);box-sizing:border-box;padding:34px 26px;color:#fff;display:flex;flex-direction:column;justify-content:center;border-radius:24px;
+  background:linear-gradient(160deg,#2b5cff,#7b3cff)}
+.rslide.c1{background:linear-gradient(160deg,#ff6a3d,#ff2e7a)}.rslide.c2{background:linear-gradient(160deg,#00a37a,#1d6fff)}.rslide.c3{background:linear-gradient(160deg,#8a3cff,#ff4fa3)}
+.rslide.c4{background:linear-gradient(160deg,#ff9f1c,#e8452c)}.rslide.c5{background:linear-gradient(160deg,#0f9bd7,#2bd2a0)}
+.rslide.intro{background:linear-gradient(160deg,#1b2a6b,#7b3cff 60%,#ff4f8b)}.rslide.final{background:linear-gradient(160deg,#ff4f8b,#7b3cff 55%,#2b5cff)}
+.rslide .ri{font-size:64px;line-height:1;margin-bottom:14px}
+.rslide .rbig{font-size:54px;font-weight:800;line-height:1.05;letter-spacing:-.5px;word-break:break-word}
+.rslide .rtitle{font-size:20px;font-weight:600;margin-top:8px;opacity:.95}
+.rslide ul{list-style:none;padding:0;margin:22px 0 0}.rslide li{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 14px;margin:8px 0;font-size:15px}
+.rslide .rbtns{margin-top:22px}.rslide .rbtns button{background:#fff;color:#4a2bd6;border:0}
+.rnav{position:absolute;bottom:14px;width:40px;height:40px;border-radius:50%;padding:0;background:rgba(0,0,0,.28);color:#fff;border:0;font-size:24px;line-height:1}
+.rnav.prev{left:14px}.rnav.next{right:14px}
+.rslide{padding-bottom:64px}
+.recapdots{display:flex;justify-content:center;gap:6px;margin:6px 0 14px}
+.recapdots button{width:8px;height:8px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--line)}
+.recapdots button.on{background:var(--accent);width:20px;border-radius:4px}

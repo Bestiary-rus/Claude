@@ -247,6 +247,7 @@ function normalize(d) {
   if (s.eggs) out.settings.eggs = true;
   if (s.workHours === false) out.settings.workHours = false;
   if (s.medPush === false) out.settings.medPush = false;
+  if (I(s.recapSeen) >= 2000 && I(s.recapSeen) <= 2100) out.settings.recapSeen = I(s.recapSeen);
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
   if (I(s.salary) > 0) out.settings.salary = I(s.salary);
   if (+s.tmRate > 0 && +s.tmRate <= 100) out.settings.tmRate = Math.round(+s.tmRate * 10) / 10;
