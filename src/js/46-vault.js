@@ -419,6 +419,7 @@ function vaultMenu() {
       item('📨', 'Принять запись', 'Открыть запись, которой с вами поделились', () => { close(); receiveRecord(); }),
       item('⚡', 'Автозаполнение', autofillLabel(), () => { close(); openAutofill(); }),
       item('📷', 'Сканировать QR-код 2FA', 'С сайта или «Перенос аккаунтов» из Google Authenticator', () => { close(); scanOtpAnywhere(); }),
+      item('🕹️', 'Взломай сам себя', 'Посмотрите, как подбирают ваши пароли', () => { close(); go('crack'); }),
       item('📥', 'Импорт', 'Файл из Bitwarden, Chrome, Firefox, LastPass, KeePass (JSON или CSV)', () => file.click()),
       item('📤', 'Экспорт', 'Файл в формате Bitwarden — без шифрования', () => { close(); exportLogins(); }),
       item('🗑️', 'Корзина', state.pwTrash.length ? 'Записей: ' + state.pwTrash.length : 'Удалённые записи за 30 дней', () => { close(); go('pwtrash'); }),
@@ -496,6 +497,7 @@ function loginMenu(x) {
       item('🤝', 'Поделиться', 'Зашифровать запись одноразовым кодом', () => shareRecord(x)),
       x.type === 'wifi' ? item('▦', 'QR-код для подключения', null, () => showQr(wifiQr(x), x.name, 'Наведите камеру телефона — он подключится к сети')) : null,
       x.type === 'login' && !x.totp ? item('📷', 'Добавить 2FA по QR-коду', 'Отсканировать код, который показывает сайт', () => scanOtpAnywhere(x)) : null,
+      x.type === 'login' && x.pass ? item('🕹️', 'Попробовать взломать', 'Как быстро подберут этот пароль', () => crackLogin(x)) : null,
       item(x.fav ? '★' : '☆', x.fav ? 'Убрать из избранного' : 'В избранное', null, () => { x.fav = !x.fav; touch(x); commit(); }),
       item('🗑️', 'Удалить', 'Запись 30 дней пролежит в корзине', () => {
         if (!confirm('Удалить «' + x.name + '»? Запись 30 дней пролежит в корзине.')) return;
@@ -840,6 +842,8 @@ screens.pwhealth = view => {
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Надёжных паролей'), el('div', { class: 'big num' }, score + '%'),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Всего'), el('b', null, items.length)), el('div', null, el('span', { class: 'l' }, 'Требуют внимания'), el('b', null, bad)),
       el('div', null, el('span', { class: 'l' }, 'Без 2FA'), el('b', null, no2fa)))));
+  view.appendChild(el('button', { class: 'card crackcta', onclick: () => go('crack') }, el('span', { class: 'ic', 'aria-hidden': 'true' }, '🕹️'),
+    el('span', { class: 't' }, el('b', null, 'Взломай сам себя'), el('small', { class: 'muted' }, 'Посмотрите, как злоумышленник подбирает пароль — и сколько продержится каждый ваш')), el('span', { class: 'muted' }, '›')));
   if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся, старые и попавшие в утечки.')); return; }
   const block = (title, hint, list, extra) => {
     const c = el('div', { class: 'card' }, el('h2', null, title + ' — ' + list.length), el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, hint));

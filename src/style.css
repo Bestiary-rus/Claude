@@ -454,3 +454,20 @@ button.lsite:hover{color:var(--accent)}
 .intrshot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;cursor:zoom-in}
 .intrshot figcaption{padding:6px 8px;font-size:13px}.intrshot figcaption small{display:block;color:var(--muted)}
 .intrshot button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.45);color:#fff}
+
+/* взломай сам себя */
+.card.crackcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.card.crackcta .ic{font-size:30px}.card.crackcta .t{flex:1}.card.crackcta small{display:block}
+.crackterm{background:#0b1220;color:#9be89b;border-radius:16px;padding:12px 14px;margin:12px 0;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.crackterm .top{display:flex;justify-content:space-between;align-items:center;color:#cbd5e1;margin-bottom:6px;font-family:inherit}
+.crackterm .top button{color:#cbd5e1;border-color:#334155;background:transparent}
+.crackterm .lines{height:calc(11 * 1.45em);overflow:hidden;white-space:pre;text-overflow:ellipsis}
+.crackterm .lines div{overflow:hidden;text-overflow:ellipsis}
+.crackterm .hd{color:#7dd3fc}.crackterm .muted{color:#64748b}.crackterm .bad{color:#ff6b6b;font-weight:700}.crackterm .good{color:#4ade80;font-weight:700}
+.crackterm .stat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#cbd5e1;margin-top:8px}.crackterm .stat b{color:#fff}
+.crackterm .track{height:6px;background:#1e293b;margin-top:8px}.crackterm .fill{background:#7dd3fc;transition:width .1s}
+.crackterm.broken{box-shadow:0 0 0 2px #ff6b6b,0 6px 24px rgba(255,80,80,.3)}.crackterm.broken .fill{background:#ff6b6b}
+.crackterm.held{box-shadow:0 0 0 2px #4ade80}.crackterm.held .fill{background:#4ade80}
+.crackres .tier{display:flex;gap:12px;align-items:center}.crackres .ti{font-size:44px;line-height:1}.crackres .tier b{display:block;font-size:19px}
+.crackres.bad .tier b{color:var(--exp)}.crackres.good .tier b{color:var(--inc)}
+.cracktips{margin:10px 0 0;padding-left:20px}.cracktips li{margin:4px 0}
