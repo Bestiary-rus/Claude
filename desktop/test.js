@@ -12,7 +12,7 @@ const AUTH = 'Basic ' + Buffer.from('ivan:secret').toString('base64');
 // Облако WebDAV без CORS — как настоящий Яндекс Диск: запрос из окна браузера к нему не пройдёт
 const store = {}, dirs = { '/': 1, '/dav': 1 }, log = [];
 const dav = http.createServer((q, s) => {
-  const p = decodeURIComponent(q.url), parent = p.replace(/\/[^/]*$/, '') || '/';
+  const p = decodeURIComponent(q.url).replace(/(.)\/+$/, '$1'), parent = p.replace(/\/[^/]*$/, '') || '/';
   log.push(q.method + ' ' + p + (q.headers.origin ? ' origin=' + q.headers.origin : ''));
   if (q.headers.authorization !== AUTH) { s.writeHead(401); return s.end(); }
   const chunks = [];

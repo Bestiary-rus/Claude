@@ -9871,7 +9871,9 @@ function cloudOf(cfg) {
   const mkdirs = async () => { // создаём папки по цепочке (адрес папки — со слешем на конце); «уже есть» — не ошибка
     const parts = (dir + '/files').split('/');
     for (let i = 1; i <= parts.length; i++) {
-      const r = await http('MKCOL', root + '/' + parts.slice(0, i).map(encodeURIComponent).join('/') + '/', H);
+      const at = root + '/' + parts.slice(0, i).map(encodeURIComponent).join('/');
+      let r = await http('MKCOL', at + '/', H);
+      if (r.status >= 400 && r.status !== 405 && r.status !== 401 && r.status !== 403) r = await http('MKCOL', at, H); // редкий сервер хочет без слеша
       if (r.status === 401 || r.status === 403) throw fail(r, 'MKCOL ' + parts.slice(0, i).join('/'));
     }
   };
