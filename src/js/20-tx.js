@@ -95,7 +95,7 @@ function openTxForm(opts) {
             if (isPdfId(id)) {
               const size = el('small', null, '…');
               const b = el('button', { type: 'button', class: 'pdfth', title: 'PDF-чек', onclick: () => viewPdf(id, 'Чек ' + (f.date || todayStr()) + '.pdf', drop) }, el('b', null, 'PDF'), size);
-              getAttachment(id).then(x => { size.textContent = x ? fileSize(x.size) : 'в облаке'; });
+              getAttachment(id).then(x => { size.textContent = x ? fileSize(x.size) : 'нет на устройстве'; });
               pdfThumb(id).then(src => { if (src) { b.style.backgroundImage = 'url(' + src + ')'; b.classList.add('pic'); } });
               thumbs.appendChild(b);
               return;

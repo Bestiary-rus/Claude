@@ -29,27 +29,25 @@ import android.view.autofill.AutofillManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
-import org.json.JSONObject;
 
 /** Оболочка: показывает safe.html из assets и даёт ему файлы, камеру, отпечаток, сеть для облака, буфер обмена и цвет системных панелей. */
 public class MainActivity extends Activity {
     private static final int REQ_OPEN = 1;
     private static final int REQ_SAVE = 2;
+    private static final int REQ_BACKUP = 3;
     private static final int REQ_CAMERA = 8;
 
     private WebView web;
@@ -57,7 +55,9 @@ public class MainActivity extends Activity {
     private Uri cameraUri;
     private String pendingText;
     private byte[] pendingBytes;
-    private final ExecutorService net = Executors.newFixedThreadPool(2);
+    /** Копия базы пишется в выбранный файл по кускам — так влезают и файлы на сотни мегабайт. */
+    private final Object saveLock = new Object();
+    private OutputStream saveOut;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable clipClear;
     /** Странице нужна камера (сканер QR-кодов 2FA) — ждём ответа на системный запрос разрешения. */
@@ -72,7 +72,29 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            /* Программа работает без интернета. В сеть страница ходит только за значками сайтов (картинки с сервиса
+               значков Яндекса, выключаются в настройках) — любой другой запрос получает пустой ответ и никуда не уходит. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String sch = u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
+                if (!sch.equals("http") && !sch.equals("https")) return null;
+                if (faviconRequest(r)) return null;
+                return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
+            }
+            /* Страница никогда не уходит со своего файла: ссылки на сайты открываются во внешнем браузере. */
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String sch = u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
+                if (sch.equals("file")) return false;
+                if (sch.equals("http") || sch.equals("https")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { toast("Нет приложения, чтобы открыть ссылку"); }
+                }
+                return true;
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -269,6 +291,58 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Копия базы: открывает окно «Сохранить как» (флешка, «Загрузки»…). Ответ — window.__saveOpen(true/false),
+            потом страница шлёт куски через saveChunk и закрывает файл через saveEnd. */
+        @JavascriptInterface
+        public void saveBegin(final String name, final String mime) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    closeSave();
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                    i.putExtra(Intent.EXTRA_TITLE, name);
+                    try {
+                        startActivityForResult(i, REQ_BACKUP);
+                    } catch (Exception e) {
+                        toast("Не удалось открыть сохранение файла");
+                        js("window.__saveOpen&&window.__saveOpen(false)");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean saveChunk(String b64) {
+            synchronized (saveLock) {
+                if (saveOut == null) return false;
+                try {
+                    saveOut.write(Base64.decode(b64, Base64.DEFAULT));
+                    return true;
+                } catch (Exception e) {
+                    closeSave();
+                    return false;
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public boolean saveEnd() {
+            synchronized (saveLock) {
+                if (saveOut == null) return false;
+                try {
+                    saveOut.flush();
+                    saveOut.close();
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                } finally {
+                    saveOut = null;
+                }
+            }
+        }
+
         /** Сохранение двоичного файла (вложения записей); содержимое приходит в base64. */
         @JavascriptInterface
         public void saveFileB64(final String name, final String b64, final String mime) {
@@ -455,38 +529,6 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** Запрос в облако. Ответ приходит в window.__http(id, статус, заголовки, тело в base64); статус 0 — нет связи. */
-        @JavascriptInterface
-        public void http(final int id, final String method, final String url, final String headersJson, final String body) {
-            net.execute(new Runnable() {
-                @Override
-                public void run() {
-                    String call;
-                    try {
-                        Map<String, String> headers = new HashMap<String, String>();
-                        JSONObject h = new JSONObject(headersJson == null ? "{}" : headersJson);
-                        for (Iterator<String> it = h.keys(); it.hasNext(); ) {
-                            String k = it.next();
-                            headers.put(k, h.getString(k));
-                        }
-                        Http.Response r = Http.request(method, url, headers, body == null ? null : body.getBytes("UTF-8"), 30000);
-                        // JSONObject.toString экранирует кавычки и переводы строк; base64 безопасен сам по себе
-                        call = "window.__http&&window.__http(" + id + "," + r.status + "," + JSONObject.quote(new JSONObject(r.headers).toString()) + ",'"
-                                + Base64.encodeToString(r.body, Base64.NO_WRAP) + "')";
-                    } catch (Throwable e) {
-                        call = "window.__http&&window.__http(" + id + ",0)";
-                    }
-                    final String code = call;
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            js(code);
-                        }
-                    });
-                }
-            });
-        }
-
         /** Копирует текст; если задано время, буфер обмена потом очищается (для паролей). */
         @JavascriptInterface
         public void copy(final String text, final int clearAfterSec) {
@@ -622,6 +664,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        closeSave();
         if (isFinishing()) applyIcon();
         super.onDestroy();
     }
@@ -694,6 +737,21 @@ public class MainActivity extends Activity {
             dropCameraUri();
             if (fileCallback != null) fileCallback.onReceiveValue(uris);
             fileCallback = null;
+        } else if (req == REQ_BACKUP) {
+            Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+            boolean ok = false;
+            if (uri != null) {
+                try {
+                    OutputStream out = getContentResolver().openOutputStream(uri, "w");
+                    if (out != null) {
+                        synchronized (saveLock) { saveOut = new java.io.BufferedOutputStream(out, 1 << 20); }
+                        ok = true;
+                    }
+                } catch (Exception e) {
+                    toast("Не удалось открыть файл для записи");
+                }
+            }
+            js("window.__saveOpen&&window.__saveOpen(" + ok + ")");
         } else if (req == REQ_SAVE) {
             Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             String text = pendingText;
@@ -712,6 +770,22 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 toast("Не удалось сохранить файл");
             }
+        }
+    }
+
+    /** Значок сайта: только GET по https к сервису значков Яндекса (favicon.yandex.net и его поддомены). */
+    static boolean faviconRequest(WebResourceRequest r) {
+        Uri u = r.getUrl();
+        String host = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.ROOT);
+        return "GET".equalsIgnoreCase(r.getMethod()) && "https".equalsIgnoreCase(u.getScheme())
+            && (host.equals("yandex.net") || host.endsWith(".yandex.net"));
+    }
+
+    private void closeSave() {
+        synchronized (saveLock) {
+            if (saveOut == null) return;
+            try { saveOut.close(); } catch (Exception e) { /* уже закрыт */ }
+            saveOut = null;
         }
     }
 

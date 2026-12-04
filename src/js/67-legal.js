@@ -3,59 +3,40 @@ const CONSENT_KEY = 'my-safe-consent', CONSENT_VER = '1';
 function consented() { try { return localStorage.getItem(CONSENT_KEY) === CONSENT_VER; } catch (e) { return true; } }
 function markConsent() { try { localStorage.setItem(CONSENT_KEY, CONSENT_VER); } catch (e) { /* не страшно */ } }
 
-/* Тексты документов: русский — основной, английский для остальных языков (иначе показываем русский). */
+/* Тексты документов (приложение только на русском). */
 const LEGAL = {
   privacy: {
     title: 'Политика конфиденциальности',
     ru: [
-      ['Коротко', APP_NAME + ' не собирает ваши данные. Всё хранится на вашем устройстве, а при желании — в вашем собственном облаке. У приложения нет сервера, автор не получает и не видит ваши записи.'],
-      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события и настройки хранятся локально на устройстве. Если вы подключите облако (Яндекс Диск, WebDAV или GitHub) — зашифрованная копия хранится там, в вашем аккаунте. Если подключите второе, запасное облако — туда уходит та же зашифрованная копия. Ключи от облаков хранятся на устройстве.'],
+      ['Коротко', APP_NAME + ' не собирает ваши данные и не отправляет их в интернет. Всё хранится только на вашем устройстве и в копиях, которые вы сами сохраните (например, на флешке). У приложения нет сервера, автор не получает и не видит ваши записи.'],
+      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события, файлы и настройки хранятся локально на устройстве. Копия базы сохраняется в файл только по вашей кнопке и туда, куда вы сами укажете (флешка, папка на компьютере). Если стоит мастер-пароль, копия зашифрована им.'],
       ['Шифрование', 'Если вы поставите мастер-пароль, база шифруется AES-256; ключ закрывается вашим паролем. Пароль нигде не сохраняется и не передаётся. Автор не может восстановить ваши данные или пароль.'],
-      ['Выход в сеть', 'Приложение обращается в сеть только: (1) к вашему облаку, которое вы сами подключили; (2) по вашему нажатию — к сервису проверки утечек Have I Been Pwned, куда уходят лишь первые 5 символов хеша пароля (сам пароль не передаётся). Рекламы, аналитики и трекеров нет.'],
-      ['Разрешения (Android)', 'Интернет — для вашего облака и проверки утечек. Отпечаток — для входа. Уведомления — для напоминаний о датах и сроках годности. Камера/файлы — чтобы прикрепить фото и сканы, считать QR-код (2FA, чек, квитанция ЖКХ). Все разрешения используются только по вашему действию.'],
+      ['Выход в сеть', 'Приложение не выходит в интернет: ни облака, ни серверов, ни проверок по сети. Единственное исключение — значки сайтов в паролях: по адресу сайта (например, vk.com) картинка берётся у сервиса значков Яндекса, туда не уходит ничего, кроме этого адреса; значки выключаются в настройках, и тогда приложение совсем не выходит в сеть. Все остальные запросы в сеть приложение блокирует само (и на Android, и в версии для Windows). Рекламы, аналитики и трекеров нет. Ссылки на сайты (например, у записи пароля) открываются во внешнем браузере только по вашему нажатию.'],
+      ['Разрешения (Android)', 'Интернет не запрашивается. Отпечаток — для входа. Уведомления — для напоминаний о датах и сроках годности. Камера/файлы — чтобы прикрепить фото и сканы, считать QR-код (2FA, чек, квитанция ЖКХ). Все разрешения используются только по вашему действию.'],
       ['Камера и QR-коды', 'Кадры с камеры обрабатываются прямо на устройстве и никуда не отправляются. Данные чека и квитанции читаются из самого QR-кода, а у PDF-чека — из текста файла: приложение не обращается ни в налоговую, ни в банк, ни к поставщикам услуг.'],
-      ['Фото незваного гостя', 'Выключено, пока вы сами не включите его в настройках безопасности. Тогда после нескольких неверных паролей фронтальная камера делает снимок без вашего нажатия. Снимок шифруется сразу, хранится только на этом устройстве (последние 10), в облако не уходит; посмотреть и удалить его можно только после входа вашим паролем.'],
-      ['Медкарта на экране входа', 'Выключено, пока вы сами не отметите у медкарты «Показывать на экране входа». Тогда эта карта (имя, дата рождения, группа крови, аллергии, болезни, лекарства, полис ОМС, кому звонить) хранится на устройстве отдельной незашифрованной копией — чтобы врач или спасатель прочитал её без пароля. Остальные данные остаются зашифрованными. Копия не уходит в облако и удаляется, когда вы снимаете отметку или стираете данные.'],
+      ['Фото незваного гостя', 'Выключено, пока вы сами не включите его в настройках безопасности. Тогда после нескольких неверных паролей фронтальная камера делает снимок без вашего нажатия. Снимок шифруется сразу, хранится только на этом устройстве (последние 10), в копию базы не попадает; посмотреть и удалить его можно только после входа вашим паролем.'],
+      ['Медкарта на экране входа', 'Выключено, пока вы сами не отметите у медкарты «Показывать на экране входа». Тогда эта карта (имя, дата рождения, группа крови, аллергии, болезни, лекарства, полис ОМС, кому звонить) хранится на устройстве отдельной незашифрованной копией — чтобы врач или спасатель прочитал её без пароля. Остальные данные остаются зашифрованными. Копия хранится только на этом устройстве и удаляется, когда вы снимаете отметку или стираете данные.'],
       ['Дети', 'Приложение не предназначено для детей младше 13 лет без согласия родителей.'],
       ['Изменения', 'Политика может обновляться; дата и версия указываются в приложении.'],
       ['Контакт', 'Автор: Wandemin (Wandemin Company). Адрес для связи будет добавлен позже; пока — через кнопку «Предложить идею» в настройках.']
-    ],
-    en: [
-      ['In short', APP_NAME + ' does not collect your data. Everything is stored on your device and, if you choose, in your own cloud. The app has no server; the author never receives or sees your records.'],
-      ['What and where', 'Transactions, accounts, passwords, documents, cards, people, events and settings are stored locally. If you connect a cloud (Yandex Disk, WebDAV or GitHub), an encrypted copy is kept there in your own account. Cloud keys stay on your device.'],
-      ['Encryption', 'If you set a master password, the database is encrypted with AES-256; the key is sealed by your password. The password is never stored or transmitted. The author cannot recover your data or password.'],
-      ['Network', 'The app goes online only: (1) to your own connected cloud; (2) on your tap, to the Have I Been Pwned breach-check service, which receives only the first 5 characters of a password hash (never the password). No ads, analytics or trackers.'],
-      ['Permissions (Android)', 'Internet — for your cloud and breach checks. Fingerprint — for sign-in. Notifications — for date reminders. Camera/files — to attach photos and scans. All are used only on your action.'],
-      ['Children', 'Not intended for children under 13 without parental consent.'],
-      ['Changes', 'This policy may be updated; the date and version are shown in the app.'],
-      ['Contact', 'Author: Wandemin (Wandemin Company). A contact address will be added later; for now use the “Send feedback” button in settings.']
     ]
   },
   terms: {
     title: 'Условия использования',
     ru: [
       ['Принятие', 'Устанавливая и используя ' + APP_NAME + ', вы соглашаетесь с этими условиями и с Политикой конфиденциальности.'],
-      ['Что это', APP_NAME + ' — личное приложение для учёта денег, хранения паролей и заметок о людях. Оно работает на вашем устройстве и в вашем облаке.'],
-      ['Ваша ответственность', 'Вы отвечаете за свой мастер-пароль и за резервные копии. Если вы забудете мастер-пароль, восстановить зашифрованные данные будет невозможно. Регулярно делайте копию («Настройки → Сохранить копию»).'],
+      ['Что это', APP_NAME + ' — личное приложение для учёта денег, хранения паролей и заметок о людях. Оно работает на вашем устройстве без интернета.'],
+      ['Ваша ответственность', 'Вы отвечаете за свой мастер-пароль и за резервные копии. Если вы забудете мастер-пароль, восстановить зашифрованные данные будет невозможно. Регулярно сохраняйте копию базы на флешку (☰ → «Копия базы»).'],
       ['Без гарантий', 'Приложение предоставляется «как есть», без гарантий. Автор не несёт ответственности за утрату данных, упущенную выгоду или иной ущерб в пределах, допустимых законом.'],
       ['Допустимое использование', 'Не используйте приложение для незаконных целей и не храните чужие данные без права на это.'],
       ['Безопасность', 'Приложение использует стандартные методы шифрования, но не проходило независимый аудит безопасности. Оценивайте риски сами.'],
       ['Изменения', 'Условия могут меняться; продолжая пользоваться приложением, вы принимаете новую версию.']
-    ],
-    en: [
-      ['Acceptance', 'By installing and using ' + APP_NAME + ' you agree to these Terms and to the Privacy Policy.'],
-      ['What it is', APP_NAME + ' is a personal app for money tracking, password storage and notes about people. It runs on your device and your own cloud.'],
-      ['Your responsibility', 'You are responsible for your master password and your backups. If you forget the master password, encrypted data cannot be recovered. Back up regularly (Settings → Save backup).'],
-      ['No warranty', 'The app is provided “as is”, without warranties. The author is not liable for data loss, lost profit or other damages to the extent permitted by law.'],
-      ['Acceptable use', 'Do not use the app for unlawful purposes or to store other people’s data without the right to do so.'],
-      ['Security', 'The app uses standard encryption but has not undergone an independent security audit. Assess the risks yourself.'],
-      ['Changes', 'These Terms may change; by continuing to use the app you accept the new version.']
     ]
   }
 };
 function legalDoc(kind) {
-  const L = LEGAL[kind], lang = curLang() === 'ru' ? 'ru' : (L.en ? 'en' : 'ru');
-  return { title: L.title, sections: L[lang] || L.ru };
+  const L = LEGAL[kind];
+  return { title: L.title, sections: L.ru };
 }
 function legalScreen(kind) {
   return view => {
@@ -90,9 +71,7 @@ function showConsent(done) {
     el('h1', { style: 'text-align:center;margin:6px 0' }, APP_NAME),
     el('p', { class: 'muted', style: 'text-align:center;margin:0 0 14px' }, APP_TAGLINE),
     Object.keys(LANGS).length > 1 ? el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Язык / Language'), lang) : null,
-    el('p', { style: 'margin:10px 0 0' }, tr('Добро пожаловать') + '! ' + (curLang() === 'ru'
-      ? APP_NAME + ' хранит ваши данные только на устройстве и, по желанию, в вашем облаке. У приложения нет сервера, автор ничего о вас не собирает.'
-      : APP_NAME + ' keeps your data on your device and, optionally, in your own cloud. The app has no server and the author collects nothing about you.')),
+    el('p', { style: 'margin:10px 0 0' }, tr('Добро пожаловать') + '! ' + APP_NAME + ' работает без интернета и хранит ваши данные только на устройстве. У приложения нет сервера, автор ничего о вас не собирает.'),
     el('div', { class: 'row', style: 'margin:12px 0;flex-wrap:wrap' },
       el('button', { onclick: () => openDoc('privacy') }, '📄 ' + tr('Политика конфиденциальности')),
       el('button', { onclick: () => openDoc('terms') }, '📄 ' + tr('Условия использования'))),

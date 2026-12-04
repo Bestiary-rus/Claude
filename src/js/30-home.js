@@ -124,7 +124,6 @@ function draftBanner(view) {
 screens.home = view => {
   const lock = state.settings.lock, kid = curProfile.kid;
   view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : '' + APP_NAME + '', [
-    syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
   updateBanner(view);
@@ -139,6 +138,7 @@ screens.home = view => {
       el('div', null, el('span', { class: 'l' }, kid ? 'Потратил за месяц' : 'Расходы за месяц'), el('b', { class: 'num' }, '−' + fmt(sumType(c.mtx, 'expense')))))));
   cdStrip(view);
   draftBanner(view);
+  if (!kid) backupBanner(view);
 
   if (kid) { // детский режим: только самое простое
     view.appendChild(el('div', { class: 'two', style: 'margin-bottom:12px' },

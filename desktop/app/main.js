@@ -1,6 +1,7 @@
 // Warden для Windows: окно Electron вокруг safe.html и «оболочка» DesktopBridge (как AndroidBridge на телефоне):
-// запросы в облако без ограничений браузера, буфер обмена с автоочисткой, ссылки во внешнем браузере.
-const { app, BrowserWindow, Menu, shell, ipcMain, clipboard, net, screen, session, desktopCapturer } = require('electron');
+// буфер обмена с автоочисткой, ссылки во внешнем браузере. В сеть программа ходит только за значками сайтов
+// (картинки с сервиса значков Яндекса) — все остальные запросы блокируются.
+const { app, BrowserWindow, Menu, shell, ipcMain, clipboard, screen, session, desktopCapturer, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -121,35 +122,6 @@ function createWindow() {
 }
 
 // ---------- DesktopBridge: обработчики ----------
-// запросы в облако (WebDAV, Яндекс Диск, GitHub) — из основного процесса: ограничения браузера (CORS) им не мешают
-ipcMain.on('warden:http', async (e, q) => {
-  const id = Number(q && q.id) || 0;
-  const reply = (status, headers, b64) => {
-    if (e.sender.isDestroyed()) return;
-    e.sender.executeJavaScript('window.__http && window.__http(' + id + ',' + (status | 0) + ',' + JSON.stringify(headers) + ',' + JSON.stringify(b64) + ')').catch(() => {});
-  };
-  const url = String(q && q.url || '');
-  if (!/^https?:\/\//i.test(url)) return reply(0, '{}', '');
-  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 120000);
-  try {
-    let headers = {};
-    try { headers = JSON.parse(q.headers || '{}'); } catch (err) { /* без заголовков */ }
-    const r = await net.fetch(url, {
-      method: String(q.method || 'GET').toUpperCase(),
-      headers,
-      body: q.body == null ? undefined : String(q.body),
-      redirect: 'follow',
-      signal: ac.signal,
-    });
-    const buf = Buffer.from(await r.arrayBuffer());
-    const h = {};
-    r.headers.forEach((v, k) => { h[k.toLowerCase()] = v; });
-    reply(r.status, JSON.stringify(h), buf.toString('base64'));
-  } catch (err) {
-    reply(0, '{}', '');
-  } finally { clearTimeout(timer); }
-});
-
 // буфер обмена: пароль стирается через заданное время, даже если окно свёрнуто или не в фокусе
 let clipTimer = null, clipSecret = null;
 function clearClipNow() {
@@ -166,6 +138,30 @@ ipcMain.on('warden:copy', (e, q) => {
   clipboard.writeText(text);
   clearTimeout(clipTimer); clipTimer = null; clipSecret = null;
   if (n > 0) { clipSecret = text; clipTimer = setTimeout(clearClipNow, n * 1000); }
+});
+
+// копия базы: окно «Сохранить как» (флешка, любая папка), файл пишется кусками — влезают и сотни мегабайт
+let saveFd = null;
+function closeSave() { if (saveFd === null) return; try { fs.closeSync(saveFd); } catch (e) { /* уже закрыт */ } saveFd = null; }
+ipcMain.handle('warden:saveBegin', async (e, name) => {
+  closeSave();
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const file = String(name || 'Warden.warden').replace(/[\\/:*?"<>|]/g, '_');
+  const r = await dialog.showSaveDialog(win, {
+    title: 'Сохранить копию базы', buttonLabel: 'Сохранить',
+    defaultPath: path.join(app.getPath('downloads'), file),
+    filters: [{ name: 'Копия Warden', extensions: ['warden'] }],
+  });
+  if (r.canceled || !r.filePath) return false;
+  try { saveFd = fs.openSync(r.filePath, 'w'); return true; } catch (err) { saveFd = null; return false; }
+});
+ipcMain.handle('warden:saveChunk', (e, b64) => {
+  if (saveFd === null) return false;
+  try { fs.writeSync(saveFd, Buffer.from(String(b64), 'base64')); return true; } catch (err) { closeSave(); return false; }
+});
+ipcMain.handle('warden:saveEnd', () => {
+  if (saveFd === null) return false;
+  try { fs.fsyncSync(saveFd); fs.closeSync(saveFd); return true; } catch (err) { return false; } finally { saveFd = null; }
 });
 
 ipcMain.on('warden:open', (e, url) => {
@@ -191,10 +187,18 @@ ipcMain.handle('warden:screens', async e => {
   }
 });
 
+// Значок сайта: только GET-картинка по https с сервиса значков Яндекса (favicon.yandex.net и его поддомены).
+function faviconRequest(d) {
+  if (d.method !== 'GET' || d.resourceType !== 'image') return false;
+  try { const u = new URL(d.url); return u.protocol === 'https:' && /(^|\.)yandex\.net$/i.test(u.hostname); } catch (e) { return false; }
+}
+
 // ---------- запуск ----------
 function start() {
   Menu.setApplicationMenu(null);
   const ses = session.defaultSession;
+  // без интернета: любые запросы в сеть (http, https, websocket) отменяются; пропускаем только картинки значков сайтов
+  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*', 'ftp://*/*'] }, (d, cb) => cb({ cancel: !faviconRequest(d) }));
   // разрешаем только то, что нужно приложению
   // камера — только видео, для сканера QR-кодов 2FA
   ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['clipboard-sanitized-write', 'clipboard-read', 'fullscreen'].includes(perm)

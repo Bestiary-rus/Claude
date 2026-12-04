@@ -29,7 +29,7 @@ async function enterApp() {
   autofillSync(); autofillLinks();
   applySecure();
   iceSync();
-  syncInit();
+  forgetCloud();
   scheduleRemindersSoon();
   intrNotify();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
@@ -67,7 +67,7 @@ function showLock() {
   lockIceButton(box, showLock),
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
-    if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
+    if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Копии базы, сохранённые на флешку или в файл, останутся.)')) return;
     await files.clear();
     [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d', ICE_KEY, SYNC_KEY + '-m', SYNC_KEY + '~d-m'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
@@ -89,7 +89,7 @@ function lockNow() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
   else if (state.settings.lock.enabled && !locked && hiddenAt && Date.now() - hiddenAt > state.settings.autoLock * 60000) lockNow();
-  else if (!document.hidden && !locked) { syncSoon(1500); autofillSync(); autofillLinks(); }
+  else if (!document.hidden && !locked) { autofillSync(); autofillLinks(); }
 });
 
 function openPasswordForm() {
@@ -130,8 +130,7 @@ function removePassword() {
       busy = true;
       if (!(await vault.check(old.value))) { busy = false; toast('Пароль неверный'); return; }
       const secrets = state.cards.length + state.logins.length;
-      if ((secrets || syncCfg) && !confirm((secrets ? 'Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. ' : '') + (syncCfg ? 'Облако будет отключено. ' : '') + 'Продолжить?')) { busy = false; return; }
-      await syncDisconnect();
+      if (secrets && !confirm('Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. Продолжить?')) { busy = false; return; }
       await intrDisable();
       await vault.disable();
       autofillSync();
@@ -200,23 +199,6 @@ function decoyBlock() {
 }
 
 /* ---------- копии ---------- */
-async function exportBackup() {
-  const receipts = {};
-  for (const k of await files.keys()) {
-    if (String(k).indexOf('#') >= 0) continue;            // куски крупных файлов в копию не кладём
-    const v = await rget(k); if (typeof v === 'string' && DATA_RE.test(v)) receipts[k] = v;
-  }
-  state.counters.backups++; addLog('backup');
-  const data = clone(state);
-  delete data.settings.lock;
-  let out = { app: 'my-budget', v: 3, data, receipts };
-  if (dek) { // копия шифруется тем же паролем, что и база
-    const e = await aesEnc(dek, utf8.encode(JSON.stringify({ data, receipts })));
-    out = { app: 'my-budget', v: 3, enc: Object.assign({}, encHead, { iv: b64(e.iv), ct: b64(e.ct) }) };
-  }
-  download('safe-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
-  commit();
-}
 /** Операции как таблица строк-объектов (из неё делаются и JSON, и CSV). */
 function txRows() {
   const types = { income: 'Доход', expense: 'Расход', transfer: 'Перевод' };
@@ -242,66 +224,6 @@ function exportJson() {
   if (!state.tx.length) { toast('Операций пока нет'); return; }
   download('budget-' + todayStr() + '.json', JSON.stringify(txRows(), null, 1), 'application/json');
 }
-async function applyBackup(d, password) {
-  let next = null, receipts = {};
-  try {
-    if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
-    else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
-  } catch (e) { next = null; }
-  if (!next) { alert('Это не файл копии «Моего сейфа» или «Моего бюджета».'); return; }
-  if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
-  next.settings.lock = state.settings.lock;
-  const hasSecrets = next.cards.length || next.logins.length || next.pwFolders.length;
-  let encrypted = false, dropped = false;
-  if (!dek && hasSecrets && password && subtle) {
-    // Восстанавливаем зашифрованную копию, а мастер-пароля на устройстве ещё нет.
-    // Включаем шифрование тем же паролем из копии — тогда пароли и карты сохраняются (раньше они терялись).
-    state = next;
-    try { await vault.enable(password); encrypted = true; }
-    catch (e) { dek = dekRaw = encHead = null; }
-  }
-  if (!encrypted) {
-    dropped = !dek && hasSecrets;
-    if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
-    state = next; save();
-  }
-  clearDraft();
-  await files.clear();
-  const used = {};
-  usedFiles(state).forEach(id => { used[id] = 1; });
-  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && DATA_RE.test(receipts[k])) await rput(k, receipts[k]);
-  addLog('restore'); save();
-  applySecure(); applyTheme(); navStack = ['home']; render();
-  if (typeof scheduleRemindersSoon === 'function') scheduleRemindersSoon();
-  toast(encrypted ? 'Восстановлено. База зашифрована паролем из этой копии.' : dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
-}
-function importBackup(file) {
-  const r = new FileReader();
-  r.onload = () => {
-    let d = null;
-    try { d = JSON.parse(r.result); } catch (e) { /* ниже */ }
-    if (!(d && d.app === 'my-budget' && d.enc)) { applyBackup(d); return; }
-    if (!subtle) { alert('Эта копия зашифрована, а в этом браузере шифрование недоступно.'); return; }
-    openSheet('Зашифрованная копия', (body, close) => {
-      const pw = el('input', { type: 'password', autocomplete: 'off' });
-      let busy = false;
-      body.appendChild(el('form', { onsubmit: async e => {
-        e.preventDefault();
-        if (busy) return;
-        busy = true;
-        try {
-          const key = await importDek(await unwrapDek(pw.value, d.enc));
-          const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(d.enc.iv), unb64(d.enc.ct))));
-          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts }, pw.value);
-        } catch (e2) { busy = false; toast('Пароль не подошёл'); }
-      } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите пароль, который стоял в приложении, когда сохраняли эту копию.'),
-      field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));
-      setTimeout(() => pw.focus(), 50);
-    });
-  };
-  r.readAsText(file);
-}
-
 /* ---------- настройки ---------- */
 screens.settings = view => {
   const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
@@ -353,7 +275,7 @@ screens.settings = view => {
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
     const fv = el('input', { type: 'checkbox', checked: st.favicons, onchange: () => set('favicons', fv.checked) });
     sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:4px' }, fv, 'Показывать значки сайтов в паролях'));
-    sec.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:0 0 12px 30px' }, 'Значок берётся по адресу сайта у сервиса значков Яндекса — туда уходит только адрес сайта (например, vk.com), без логинов и паролей.'));
+    sec.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:0 0 12px 30px' }, 'Единственное, за чем программа выходит в интернет. Значок берётся по адресу сайта у сервиса значков Яндекса — туда уходит только адрес сайта (например, vk.com), без логинов и паролей. Выключите — и программа совсем не будет выходить в сеть.'));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
     if (bridge && bridge.bioEnroll && !decoyMode) {
@@ -373,13 +295,16 @@ screens.settings = view => {
   }
   view.appendChild(sec);
 
-  const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
+  const file = backupFileInput();
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в меню: ☰ → «Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
-      + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Программа работает без интернета: всё хранится только на этом устройстве. Сохраняйте копию базы на флешку — так она не потеряется.'
+      + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
+      + (state.settings.backupAt ? ' Последняя копия — ' + backupAgo() + '.' : '')
+      + (dek ? ' Копия шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
-      el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
-      el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
+      el('button', { class: 'primary', onclick: async () => { if (await exportBackup()) render(); } }, '💾 Сохранить копию'),
+      el('button', { onclick: () => file.click() }, '📂 Загрузить из копии'),
+      el('button', { onclick: () => go('backup') }, 'Как хранить на флешке'),
       el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)'),
       el('button', { onclick: exportJson }, 'Выгрузить в JSON')), file));
 

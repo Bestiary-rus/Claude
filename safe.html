@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Программа работает без интернета: странице запрещены любые обращения в сеть (http, https, websocket),
+     кроме картинок значков сайтов с сервиса значков Яндекса (выключаются в настройках) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: mediastream:; img-src 'self' data: blob: https://favicon.yandex.net https://*.yandex.net; form-action 'none'; base-uri 'none'">
 <title>Warden</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 108 108%27%3E%3Crect width=%27108%27 height=%27108%27 rx=%2722%27 fill=%27%2317233e%27/%3E%3Cpath d=%27M54 26l24 9v20c0 17-10 30-24 36-14-6-24-19-24-36V35z%27 fill=%27%235b8cff%27/%3E%3Ccircle cx=%2754%27 cy=%2752%27 r=%278%27 fill=%27%23eaf1ff%27/%3E%3Cpath d=%27M50.5 54h7l-1.8 14h-3.4z%27 fill=%27%23eaf1ff%27/%3E%3C/svg%3E">
 <style>
@@ -2979,10 +2982,11 @@ var qrcode = function() {
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '2.1.4';
+const APP_VERSION = '2.2';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху), без дат. items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '2.2', items: ['Программа больше не отправляет данные в интернет: облако и проверка паролей по базе утечек убраны. Всё хранится только на устройстве', 'Копия базы на флешку: ☰ → «Копия базы». Один файл со всем сразу — операции, пароли, карты, люди, фото и файлы любого размера, зашифрован мастер-паролем', 'Копия пишется прямо туда, куда выберете: на компьютере — в окне «Сохранить как», на телефоне — на флешку через переходник или в «Загрузки»', 'Перенос на другое устройство — «Загрузить из копии» и мастер-пароль', 'Напоминание на главной, если копию давно не сохраняли', 'Настройки облаков, оставшиеся на устройстве, стираются сами', 'В сеть программа ходит только за значками сайтов в паролях (выключается в настройках) — любые другие запросы она блокирует сама, и на телефоне, и в версии для Windows'] },
   { v: '2.1.4', items: ['Если облако не пустило — в подсказке видно каждую попытку: с каким логином, какой запрос и что ответил сервер', 'Подсказка для Яндекс Диска: как проверить пароль приложения без Warden'] },
   { v: '2.1.3', items: ['Исправлено: Яндекс Диск отвечал «ошибкой 400», пока в нём не было папки сейфа — теперь приложение понимает, что облако пустое, и создаёт папку само', 'Если на логин без @yandex.ru Яндекс отвечает 400 — приложение пробует логин с @yandex.ru'] },
   { v: '2.1.2', items: ['Исправлено: Яндекс Диск мог отвечать «ошибкой 400» при записи базы — теперь запросы к нему идут так, как ждёт Яндекс', 'Если облако всё же отказало — в ошибке видно, на каком шаге и что ответил сервер'] },
@@ -3108,7 +3112,7 @@ const EVERY_OPTS = { 0: 'Не напоминать', 7: 'Раз в неделю'
 const cleanPath = s => String(s == null ? '' : s).split('/').map(x => x.trim().slice(0, 40)).filter(Boolean).slice(0, 5).join('/');
 const REC_TYPES = { login: ['🔑', 'Логин'], note: ['📝', 'Заметка'], doc: ['🪪', 'Документ'], wifi: ['📶', 'Wi‑Fi'], key: ['🗝️', 'Ключ'] };
 const LOG_KINDS = { open: ['🔓', 'Вход по паролю'], bio: ['👆', 'Вход по отпечатку'], fail: ['⛔', 'Неверный пароль'], pw: ['🔐', 'Сменён мастер-пароль'], cloud: ['☁️', 'Подключено облако'],
-  adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия в файл'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
+  adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия базы'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
 const KOP = { auto: 'Только когда есть', always: 'Всегда', never: 'Не показывать (округлять)' };
 const CURRENCIES = ['₽', '$', '€', '₸', '₴', 'Br', '£', '¥', '₺', '₾', '֏', 'сом', 'сум', 'zł', '₹', '₩'];
 const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
@@ -3246,6 +3250,8 @@ function normalize(d) {
   if (s.medPush === false) out.settings.medPush = false;
   if (s.fx === false) out.settings.fx = false;
   if (s.liveIcon === false) out.settings.liveIcon = false;
+  if (D(s.backupAt)) out.settings.backupAt = s.backupAt;
+  if (D(s.backupNag)) out.settings.backupNag = s.backupNag;
   if (/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s.myBd || ''))) out.settings.myBd = s.myBd;
   if (Array.isArray(s.myFields)) { const seen = {}; out.settings.myFields = s.myFields.map(x => ({ k: S(x && x.k, 60).trim(), hid: !!(x && x.hid) })).filter(x => x.k && !seen[x.k.toLowerCase()] && (seen[x.k.toLowerCase()] = 1)).slice(0, 100); }
   if (I(s.nyOffer) >= 2000 && I(s.nyOffer) <= 2100) out.settings.nyOffer = I(s.nyOffer);
@@ -3520,7 +3526,6 @@ function save() {
       localStorage.setItem(ENC_KEY, JSON.stringify(rec));
       storeOk = true;
     }).catch(() => { storeOk = false; });
-    if (typeof syncTouch === 'function') syncTouch();
     if (typeof autofillSoon === 'function') autofillSoon();
     return;
   }
@@ -3687,7 +3692,7 @@ async function putAttachment(id, file, onProgress) {
     if (onProgress) onProgress(1);
     return;
   }
-  if (!dek) { await files.put(id, file); if (onProgress) onProgress(1); return; } // без пароля — целым Blob, в облако не уходит
+  if (!dek) { await files.put(id, file); if (onProgress) onProgress(1); return; } // без пароля — целым Blob
   const n = Math.max(1, Math.ceil(file.size / CHUNK));
   for (let i = 0; i < n; i++) {
     const buf = new Uint8Array(await file.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());
@@ -3867,7 +3872,7 @@ const utf8 = new TextEncoder(), utf8d = new TextDecoder();
 let dek = null, dekRaw = null, encHead = null;
 /* Скрытый сейф: в одной записи два «слота». Слот 1 — настоящий сейф, слот 2 — сейф-обманка
    (или случайный шум, если обманка не настроена). Какой пароль ввели — тот сейф и откроется.
-   У обманки своё хранилище вложений, черновик и облако — отдельным именем, чтобы ничего не перепуталось. */
+   У обманки своё хранилище вложений и черновик — отдельным именем, чтобы ничего не перепуталось. */
 let decoyMode = false;
 const DECOY = '~d';
 const aDb = () => decoyMode ? DB_NAME + DECOY : DB_NAME;
@@ -4214,7 +4219,7 @@ function render() {
   liveIcon();
   if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
-/** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
+/** Запись изменилась: ставит отметку времени изменения. */
 const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {
@@ -4673,7 +4678,7 @@ const SECTIONS = {
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
 const MENU_EXTRA = [
   ['Полезное', [['meds', '💊', 'Аптечка'], ['courses', '⏰', 'Курс лечения'], ['medcard', '🚑', 'Медкарта'], ['recap', '🎁', 'Итоги года'], ['ach', '🏆', 'Достижения']]],
-  ['Приложение', [['settings', '⚙️', 'Настройки'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']]]];
+  ['Приложение', [['settings', '⚙️', 'Настройки'], ['backup', '💾', 'Копия базы'], ['journal', '📜', 'Журнал входов'], ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']]]];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
 const sectionHome = k => SECTIONS[k].tabs[0][0];
@@ -4885,7 +4890,7 @@ function openTxForm(opts) {
             if (isPdfId(id)) {
               const size = el('small', null, '…');
               const b = el('button', { type: 'button', class: 'pdfth', title: 'PDF-чек', onclick: () => viewPdf(id, 'Чек ' + (f.date || todayStr()) + '.pdf', drop) }, el('b', null, 'PDF'), size);
-              getAttachment(id).then(x => { size.textContent = x ? fileSize(x.size) : 'в облаке'; });
+              getAttachment(id).then(x => { size.textContent = x ? fileSize(x.size) : 'нет на устройстве'; });
               pdfThumb(id).then(src => { if (src) { b.style.backgroundImage = 'url(' + src + ')'; b.classList.add('pic'); } });
               thumbs.appendChild(b);
               return;
@@ -5202,7 +5207,6 @@ function draftBanner(view) {
 screens.home = view => {
   const lock = state.settings.lock, kid = curProfile.kid;
   view.appendChild(header(curProfile.id || profs.list.length > 1 ? curProfile.icon + ' ' + curProfile.name : '' + APP_NAME + '', [
-    syncCfg ? el('button', { class: 'ghost', 'aria-label': 'Облако', title: syncLabel(), onclick: () => go('cloud') }, syncIcon()) : null,
     profs.list.length > 1 ? el('button', { class: 'ghost', 'aria-label': 'Профили', onclick: () => go('profiles') }, '👥') : null,
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
   updateBanner(view);
@@ -5217,6 +5221,7 @@ screens.home = view => {
       el('div', null, el('span', { class: 'l' }, kid ? 'Потратил за месяц' : 'Расходы за месяц'), el('b', { class: 'num' }, '−' + fmt(sumType(c.mtx, 'expense')))))));
   cdStrip(view);
   draftBanner(view);
+  if (!kid) backupBanner(view);
 
   if (kid) { // детский режим: только самое простое
     view.appendChild(el('div', { class: 'two', style: 'margin-bottom:12px' },
@@ -6001,7 +6006,7 @@ function readDataUrl(file) {
 }
 async function openAttachment(f) {
   const blob = await getAttachment(f.id);
-  if (!blob) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return; }
+  if (!blob) { toast('Файл не найден на этом устройстве'); return; }
   if (/^image\/(jpeg|png|webp|gif)$/.test(blob.type || f.mime)) { const u = URL.createObjectURL(blob); viewImage(u, null, () => URL.revokeObjectURL(u)); }
   else saveBlob(f.name, blob);
 }
@@ -6097,7 +6102,8 @@ function loginSub(x) {
   return x.user || hostOf(x.urls.filter(u => !appOf(u))[0] || '') || '—';
 }
 /** Значок записи: у логина с сайтом — значок самого сайта (сервис значков Яндекса: сначала крупный, потом обычный),
-    пока не загрузился или если его нет — цветная буква; у остальных видов — свой значок. big — крупный, для экрана записи. */
+    пока не загрузился или если его нет — цветная буква; у остальных видов — свой значок. big — крупный, для экрана записи.
+    Это единственное, за чем программа выходит в сеть: уходит только адрес сайта (vk.com), без логинов и паролей. Выключается в настройках. */
 const loginLetter = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
 const favFail = {};
 const siteHost = x => x.type === 'login' && state.settings.favicons ? hostOf(x.urls.filter(u => !appOf(u))[0] || '') : '';
@@ -6221,7 +6227,7 @@ function vaultMenu() {
       item('📥', 'Импорт', 'Файл из Bitwarden, Chrome, Firefox, LastPass, KeePass (JSON или CSV)', () => file.click()),
       item('📤', 'Экспорт', 'Файл в формате Bitwarden — без шифрования', () => { close(); exportLogins(); }),
       item('🗑️', 'Корзина', state.pwTrash.length ? 'Записей: ' + state.pwTrash.length : 'Удалённые записи за 30 дней', () => { close(); go('pwtrash'); }),
-      item('☁️', 'Облако', syncLabel(), () => { close(); go('cloud'); }), file));
+      item('💾', 'Копия базы', state.settings.backupAt ? 'Последняя — ' + backupAgo() : 'Сохранить на флешку', () => { close(); go('backup'); }), file));
   });
 }
 
@@ -6622,54 +6628,27 @@ screens.pwtrash = view => {
   view.appendChild(c);
 };
 
-/* ----- проверка паролей ----- */
-const pwned = {}; // результаты проверки по базе утечек живут только до закрытия приложения
-async function sha1hex(s) { return hex(new Uint8Array(await subtle.digest('SHA-1', utf8.encode(s)))).toUpperCase(); }
-/** Проверка по базе утечек: наружу уходят только первые 5 символов хеша, сам пароль никуда не отправляется. */
-async function checkPwned(onStep) {
-  const list = Array.from(new Set(state.logins.filter(x => x.type === 'login').map(x => x.pass).filter(Boolean)));
-  for (let i = 0; i < list.length; i++) {
-    const h = await sha1hex(list[i]);
-    const r = await http('GET', 'https://api.pwnedpasswords.com/range/' + h.slice(0, 5));
-    if (r.status !== 200) throw new Error('http');
-    const m = r.text.split('\n').map(l => l.trim().split(':')).find(p => p[0] === h.slice(5));
-    pwned[h] = m ? +m[1] || 1 : 0;
-    pwned['p:' + list[i]] = pwned[h];
-    if (onStep) onStep(i + 1, list.length);
-  }
-}
+/* ----- проверка паролей (без интернета: слабые, повторы, старые) ----- */
 screens.pwhealth = view => {
   view.appendChild(header('Проверка паролей'));
   if (!dek) { needPassword(view, 'Сначала поставьте мастер-пароль.'); return; }
   const items = state.logins.filter(x => x.type === 'login' && x.pass), t = todayStr(), by = {};
   items.forEach(x => { (by[x.pass] = by[x.pass] || []).push(x); });
   const weak = items.filter(x => strength(x.pass).score < 2), reused = items.filter(x => by[x.pass].length > 1), old = items.filter(x => daysBetween(x.changed, t) > 365);
-  const leaked = items.filter(x => pwned['p:' + x.pass] > 0), checked = items.length && items.every(x => ('p:' + x.pass) in pwned);
   const no2fa = items.filter(x => !x.totp).length;
-  const bad = new Set(weak.concat(reused, leaked)).size, score = items.length ? Math.round((items.length - bad) / items.length * 100) : 100;
+  const bad = new Set(weak.concat(reused)).size, score = items.length ? Math.round((items.length - bad) / items.length * 100) : 100;
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Надёжных паролей'), el('div', { class: 'big num' }, score + '%'),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Всего'), el('b', null, items.length)), el('div', null, el('span', { class: 'l' }, 'Требуют внимания'), el('b', null, bad)),
       el('div', null, el('span', { class: 'l' }, 'Без 2FA'), el('b', null, no2fa)))));
   view.appendChild(el('button', { class: 'card crackcta', onclick: () => go('crack') }, el('span', { class: 'ic', 'aria-hidden': 'true' }, '🕹️'),
     el('span', { class: 't' }, el('b', null, 'Взломай сам себя'), el('small', { class: 'muted' }, 'Посмотрите, как злоумышленник подбирает пароль — и сколько продержится каждый ваш')), el('span', { class: 'muted' }, '›')));
-  if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся, старые и попавшие в утечки.')); return; }
+  if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся и старые.')); return; }
   const block = (title, hint, list, extra) => {
     const c = el('div', { class: 'card' }, el('h2', null, title + ' — ' + list.length), el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, hint));
     list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, loginIcon(x),
       el('span', { class: 't' }, el('b', null, x.name), el('small', null, extra ? extra(x) : loginSub(x))), el('span', { class: 'muted' }, '›'))));
     if (list.length) view.appendChild(c);
   };
-  const st = el('span', { class: 'muted', style: 'font-size:13px' }, checked ? (leaked.length ? '' : '✅ В известных утечках ваших паролей нет') : '');
-  const btn = el('button', { class: checked ? '' : 'primary', onclick: async () => {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    try { await checkPwned((i, n) => { st.textContent = 'Проверено ' + i + ' из ' + n; }); render(); }
-    catch (e) { btn.disabled = false; st.textContent = 'Не получилось — проверьте интернет'; }
-  } }, checked ? 'Проверить ещё раз' : '🌐 Проверить по базе утечек');
-  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Утечки'),
-    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Сверка с базой Have I Been Pwned (сотни миллионов паролей из взломов). Сами пароли никуда не отправляются: сервис получает только первые 5 символов их хеша, по которым пароль не восстановить.'),
-    el('div', { class: 'row', style: 'flex-wrap:wrap' }, btn, st)));
-  block('🚨 Попали в утечки', 'Эти пароли есть в базах взломанных — смените их в первую очередь.', leaked, x => 'встречается в утечках: ' + pwned['p:' + x.pass] + ' раз');
   block('⚠️ Слабые', 'Короткие или очевидные — подбираются быстро.', weak, x => strength(x.pass).label + ' · ' + loginSub(x));
   block('♻️ Повторяются', 'Один пароль на нескольких сайтах: взломают один — откроются все.', reused, x => 'тот же пароль ещё в ' + (by[x.pass].length - 1) + ' ' + (by[x.pass].length - 1 === 1 ? 'записи' : 'записях'));
   block('🕓 Старше года', 'Не срочно, но важные пароли (почта, банк) стоит обновлять.', old, x => 'изменён ' + fmtDate(x.changed, true));
@@ -7087,7 +7066,7 @@ async function addDocs(list) {
       toast('Не получилось добавить «' + file.name + '»');
     } finally { delete pendingFiles[id]; if (thumb) delete pendingFiles[thumb]; }
   }
-  if (ok) { commit(); syncSoon(1500); }
+  if (ok) commit();
   toast((ok ? 'Добавлено файлов: ' + ok : 'Файлы не добавлены') + (big ? '. Больше 500 МБ — не поместились: ' + big : ''));
 }
 
@@ -7102,7 +7081,7 @@ async function docThumbUrl(d) {
 async function docBlob(d) {
   toast(d.size > 8 * 1048576 ? 'Открываю «' + d.name + '»…' : 'Открываю…');
   const b = await getAttachment(d.id);
-  if (!b) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return null; }
+  if (!b) { toast('Файл не найден на этом устройстве'); return null; }
   const t = $('toast'); if (t) t.hidden = true;
   return d.mime && b.type !== d.mime ? new Blob([b], { type: d.mime }) : b;
 }
@@ -7144,7 +7123,7 @@ function playAudio(queue, start, firstBlob) {
       [].forEach.call(list.children, (r, n) => r.classList.toggle('on', n === i));
       const b = blob || await getAttachment(d.id);
       if (closed) return;
-      if (!b) { toast('«' + d.name + '» ещё не загрузился из облака'); return; }
+      if (!b) { toast('«' + d.name + '» не найден на этом устройстве'); return; }
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(d.mime && b.type !== d.mime ? new Blob([b], { type: d.mime }) : b);
       audio.src = url;
@@ -7162,7 +7141,7 @@ function playAudio(queue, start, firstBlob) {
 
 /* ----- действия ----- */
 function deleteDoc(d, asked) {
-  if (!asked && !confirm('Удалить «' + d.name + '»? Файл удалится с этого устройства и из облака.')) return;
+  if (!asked && !confirm('Удалить «' + d.name + '»? Файл удалится с этого устройства.')) return;
   state.docs = state.docs.filter(x => x !== d);
   delAttachment(d.id); if (d.thumb) delAttachment(d.thumb);
   commit(); toast('Файл удалён');
@@ -7176,7 +7155,7 @@ function docMenu(d) {
       item('⬇', 'Сохранить на устройство', window.AndroidBridge && d.size > 45 * 1048576 ? 'Больше 45 МБ — сохраняется с компьютера' : 'Обычная копия, без шифрования', async () => { const b = await docBlob(d); if (b) saveBlob(d.name, b); }),
       item(d.fav ? '★' : '☆', d.fav ? 'Убрать из избранного' : 'В избранное', null, () => { d.fav = !d.fav; touch(d); commit(); }),
       item('✎', 'Переименовать', null, () => renameDoc(d)),
-      item('🗑️', 'Удалить', 'С этого устройства и из облака', () => deleteDoc(d), 'exp')));
+      item('🗑️', 'Удалить', 'С этого устройства', () => deleteDoc(d), 'exp')));
   });
 }
 function renameDoc(d) {
@@ -7193,7 +7172,7 @@ function filesScreen(key) {
   return view => {
     const [title, kinds] = DOC_VIEWS[key];
     view.appendChild(header(title, dek && state.docs.length ? el('button', { class: 'small primary', onclick: pickDocs }, '＋ Добавить') : null));
-    if (!dek) { needPassword(view, '📁 Здесь можно хранить любые файлы до 500 МБ: фото, видео, музыку, документы. Они шифруются тем же мастер-паролем, что и пароли, и синхронизируются через ваше облако. Придумайте мастер-пароль, чтобы начать.'); return; }
+    if (!dek) { needPassword(view, '📁 Здесь можно хранить любые файлы до 500 МБ: фото, видео, музыку, документы. Они шифруются тем же мастер-паролем, что и пароли, и попадают в копию базы на флешку. Придумайте мастер-пароль, чтобы начать.'); return; }
     // переключатель видов: на телефоне в нижней панели только часть из них
     view.appendChild(seg(Object.keys(DOC_VIEWS).map(k => ({ value: k, label: DOC_VIEWS[k][2] })), key, v => go(v, true)));
     const all = state.docs.filter(d => !kinds || kinds.indexOf(d.kind) >= 0);
@@ -7241,14 +7220,14 @@ function filesScreen(key) {
     }
     draw();
     view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Нажмите на файл, чтобы открыть; «⋯» — сохранить, переименовать, удалить. ' +
-      (key === 'fmedia' ? 'Долгое нажатие на плитку — те же действия. ' : '') + 'Крупные файлы уходят в облако кусками при синхронизации.'));
+      (key === 'fmedia' ? 'Долгое нажатие на плитку — те же действия. ' : '') + 'Все файлы попадают в копию базы (☰ → «Копия базы»).'));
   };
 }
 Object.keys(DOC_VIEWS).forEach(k => { screens[k] = filesScreen(k); });
 
 /* ---------- люди ----------
    Личная база знакомых: контакты, дни рождения, увлечения, привычки, идеи подарков, история общения.
-   Лежит в той же базе, что бюджет и пароли: шифруется мастер-паролем и синхронизируется через облако. */
+   Лежит в той же базе, что бюджет и пароли: шифруется мастер-паролем и попадает в копию базы. */
 const GROUPS = ['Семья', 'Друзья', 'Коллеги', 'Знакомые', 'Соседи', 'Учёба', 'Врачи и мастера'];
 const ZODIAC = [[120, '♑ Козерог'], [219, '♒ Водолей'], [320, '♓ Рыбы'], [420, '♈ Овен'], [521, '♉ Телец'], [621, '♊ Близнецы'], [722, '♋ Рак'], [823, '♌ Лев'], [923, '♍ Дева'], [1023, '♎ Весы'], [1122, '♏ Скорпион'], [1221, '♐ Стрелец'], [1231, '♑ Козерог']];
 const zodiac = md => { const n = +md.slice(0, 2) * 100 + +md.slice(3); return ZODIAC.find(z => n <= z[0])[1]; };
@@ -8444,7 +8423,7 @@ const MENU_GROUPS = [
     ['trash', '🗑️', 'Корзина операций', 'Удалённые за 30 дней', 'удаленные восстановить вернуть']]],
   ['vault', '🔑 Пароли', 38, [
     ['vault', '🔑', 'Записи', 'Логины, документы, Wi‑Fi', 'пароли логины сейф'],
-    ['pwhealth', '🛡️', 'Проверка паролей', 'Слабые, повторы, утечки', 'безопасность утечка слабые'],
+    ['pwhealth', '🛡️', 'Проверка паролей', 'Слабые, повторы, старые', 'безопасность слабые повторы надежность'],
     [withVault(() => openGenerator()), '🎲', 'Генератор', 'Надёжный пароль за секунду', 'придумать сгенерировать'],
     ['crack', '🕹️', 'Взломай сам себя', 'Как подбирают ваши пароли', 'взлом игра подбор хакер'],
     [withVault(() => scanOtpAnywhere()), '📷', 'QR-код 2FA', 'Добавить код подтверждения', '2fa totp authenticator двухфакторная google'],
@@ -8471,7 +8450,7 @@ const MENU_GROUPS = [
     ['ach', '🏆', 'Достижения', 'Награды и секреты', 'награды ачивки']]],
   ['app', '⚙️ Приложение', 225, [
     ['settings', '⚙️', 'Настройки', 'Тема, защита, главный экран', 'тема пароль блокировка отпечаток мастер копия'],
-    ['cloud', '☁️', 'Облако', 'Синхронизация между устройствами', 'яндекс диск webdav синхронизация github'],
+    ['backup', '💾', 'Копия базы', 'Сохранить на флешку или загрузить', 'копия резервная бэкап флешка перенос восстановить сохранить выгрузить загрузить база'],
     ['journal', '📜', 'Журнал входов', 'Кто и когда открывал базу', 'история входы незваный гость фото'],
     ['changelog', '🆕', 'История версий', 'Что нового', 'обновление версия'],
     ['feedback', '✉️', 'Обратная связь', 'Идея или ошибка', 'отзыв идея ошибка'],
@@ -8503,7 +8482,7 @@ function menuBadge(id) {
 }
 screens.menu = view => {
   view.appendChild(header('Меню'));
-  const q = el('input', { type: 'search', class: 'menuq', placeholder: '🔍 Найти: чек, пароль, аптечка, облако…', value: menuQ, 'aria-label': 'Поиск по всем функциям',
+  const q = el('input', { type: 'search', class: 'menuq', placeholder: '🔍 Найти: чек, пароль, аптечка, копия…', value: menuQ, 'aria-label': 'Поиск по всем функциям',
     oninput: () => { menuQ = q.value; draw(); } });
   view.appendChild(el('div', { class: 'card wide menusearch' }, q));
   const icon = (ic, hue) => el('span', { class: 'fic', style: '--h:' + hue, 'aria-hidden': 'true' }, ic);
@@ -9085,7 +9064,7 @@ const ACH_LIST = [
   // — общее
   ['backup', '💾', 'Предусмотрительный', 'Сохранить резервную копию', 'backups', 1],
   ['theme', '🎨', 'Дизайнер', 'Сменить тему оформления', 'themes', 1],
-  ['sync', '☁️', 'В облаках', 'Синхронизироваться с облаком', 'syncs', 1],
+  ['sync', '🗂️', 'Архивариус', 'Сохранить копию базы 5 раз', 'backups', 5],
   ['year', '🎖️', 'Ветеран', 'Пользоваться приложением год', 'age', 365],
   ['ach50', '🌟', 'Коллекционер', 'Получить 50 достижений', 'achGot', 50]
 ];
@@ -9174,7 +9153,7 @@ async function enterApp() {
   autofillSync(); autofillLinks();
   applySecure();
   iceSync();
-  syncInit();
+  forgetCloud();
   scheduleRemindersSoon();
   intrNotify();
   if (justEncrypted) { justEncrypted = false; toast('База теперь зашифрована вашим паролем'); }
@@ -9212,7 +9191,7 @@ function showLock() {
   lockIceButton(box, showLock),
   el('button', { type: 'button', class: 'ghost small', onclick: async () => {
     if (!confirm('Пароль восстановить нельзя: без него базу не расшифровать. Можно только стереть ВСЕ данные и начать заново. Стереть?')) return;
-    if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Если подключено облако, копия в нём останется.)')) return;
+    if (!confirm('Точно стереть на этом устройстве все счета, операции, карты и пароли? Отменить будет нельзя. (Копии базы, сохранённые на флешку или в файл, останутся.)')) return;
     await files.clear();
     [KEY, OLD_KEY, ENC_KEY, DRAFT_KEY, SYNC_KEY, FAILS_KEY, INTR_KEY, DRAFT_KEY + '~d', SYNC_KEY + '~d', ICE_KEY, SYNC_KEY + '-m', SYNC_KEY + '~d-m'].forEach(k => localStorage.removeItem(k));
     try { indexedDB.deleteDatabase(DB_NAME + '~d'); indexedDB.deleteDatabase(KV_NAME + '~d'); } catch (e2) { /* не страшно */ }
@@ -9234,7 +9213,7 @@ function lockNow() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
   else if (state.settings.lock.enabled && !locked && hiddenAt && Date.now() - hiddenAt > state.settings.autoLock * 60000) lockNow();
-  else if (!document.hidden && !locked) { syncSoon(1500); autofillSync(); autofillLinks(); }
+  else if (!document.hidden && !locked) { autofillSync(); autofillLinks(); }
 });
 
 function openPasswordForm() {
@@ -9275,8 +9254,7 @@ function removePassword() {
       busy = true;
       if (!(await vault.check(old.value))) { busy = false; toast('Пароль неверный'); return; }
       const secrets = state.cards.length + state.logins.length;
-      if ((secrets || syncCfg) && !confirm((secrets ? 'Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. ' : '') + (syncCfg ? 'Облако будет отключено. ' : '') + 'Продолжить?')) { busy = false; return; }
-      await syncDisconnect();
+      if (secrets && !confirm('Сохранённые карты и пароли (' + secrets + ') будут удалены с этого устройства: без шифрования они не хранятся. Продолжить?')) { busy = false; return; }
       await intrDisable();
       await vault.disable();
       autofillSync();
@@ -9345,23 +9323,6 @@ function decoyBlock() {
 }
 
 /* ---------- копии ---------- */
-async function exportBackup() {
-  const receipts = {};
-  for (const k of await files.keys()) {
-    if (String(k).indexOf('#') >= 0) continue;            // куски крупных файлов в копию не кладём
-    const v = await rget(k); if (typeof v === 'string' && DATA_RE.test(v)) receipts[k] = v;
-  }
-  state.counters.backups++; addLog('backup');
-  const data = clone(state);
-  delete data.settings.lock;
-  let out = { app: 'my-budget', v: 3, data, receipts };
-  if (dek) { // копия шифруется тем же паролем, что и база
-    const e = await aesEnc(dek, utf8.encode(JSON.stringify({ data, receipts })));
-    out = { app: 'my-budget', v: 3, enc: Object.assign({}, encHead, { iv: b64(e.iv), ct: b64(e.ct) }) };
-  }
-  download('safe-' + todayStr() + '.json', JSON.stringify(out), 'application/json');
-  commit();
-}
 /** Операции как таблица строк-объектов (из неё делаются и JSON, и CSV). */
 function txRows() {
   const types = { income: 'Доход', expense: 'Расход', transfer: 'Перевод' };
@@ -9387,66 +9348,6 @@ function exportJson() {
   if (!state.tx.length) { toast('Операций пока нет'); return; }
   download('budget-' + todayStr() + '.json', JSON.stringify(txRows(), null, 1), 'application/json');
 }
-async function applyBackup(d, password) {
-  let next = null, receipts = {};
-  try {
-    if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
-    else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
-  } catch (e) { next = null; }
-  if (!next) { alert('Это не файл копии «Моего сейфа» или «Моего бюджета».'); return; }
-  if (!confirm('Заменить текущие данные (операций: ' + state.tx.length + ') данными из копии (операций: ' + next.tx.length + ')?')) return;
-  next.settings.lock = state.settings.lock;
-  const hasSecrets = next.cards.length || next.logins.length || next.pwFolders.length;
-  let encrypted = false, dropped = false;
-  if (!dek && hasSecrets && password && subtle) {
-    // Восстанавливаем зашифрованную копию, а мастер-пароля на устройстве ещё нет.
-    // Включаем шифрование тем же паролем из копии — тогда пароли и карты сохраняются (раньше они терялись).
-    state = next;
-    try { await vault.enable(password); encrypted = true; }
-    catch (e) { dek = dekRaw = encHead = null; }
-  }
-  if (!encrypted) {
-    dropped = !dek && hasSecrets;
-    if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
-    state = next; save();
-  }
-  clearDraft();
-  await files.clear();
-  const used = {};
-  usedFiles(state).forEach(id => { used[id] = 1; });
-  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && DATA_RE.test(receipts[k])) await rput(k, receipts[k]);
-  addLog('restore'); save();
-  applySecure(); applyTheme(); navStack = ['home']; render();
-  if (typeof scheduleRemindersSoon === 'function') scheduleRemindersSoon();
-  toast(encrypted ? 'Восстановлено. База зашифрована паролем из этой копии.' : dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены');
-}
-function importBackup(file) {
-  const r = new FileReader();
-  r.onload = () => {
-    let d = null;
-    try { d = JSON.parse(r.result); } catch (e) { /* ниже */ }
-    if (!(d && d.app === 'my-budget' && d.enc)) { applyBackup(d); return; }
-    if (!subtle) { alert('Эта копия зашифрована, а в этом браузере шифрование недоступно.'); return; }
-    openSheet('Зашифрованная копия', (body, close) => {
-      const pw = el('input', { type: 'password', autocomplete: 'off' });
-      let busy = false;
-      body.appendChild(el('form', { onsubmit: async e => {
-        e.preventDefault();
-        if (busy) return;
-        busy = true;
-        try {
-          const key = await importDek(await unwrapDek(pw.value, d.enc));
-          const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(d.enc.iv), unb64(d.enc.ct))));
-          close(); applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts }, pw.value);
-        } catch (e2) { busy = false; toast('Пароль не подошёл'); }
-      } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите пароль, который стоял в приложении, когда сохраняли эту копию.'),
-      field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));
-      setTimeout(() => pw.focus(), 50);
-    });
-  };
-  r.readAsText(file);
-}
-
 /* ---------- настройки ---------- */
 screens.settings = view => {
   const st = state.settings, set = (k, v) => { if (k === 'theme' && st.theme !== v) state.counters.themes++; st[k] = v; applyTheme(); commit(); };
@@ -9498,7 +9399,7 @@ screens.settings = view => {
     sec.appendChild(field('Очищать буфер обмена после копирования пароля', selectOf(Object.keys(CLIP_OPTS).map(k => [k, CLIP_OPTS[k]]), String(st.clip), v => set('clip', +v))));
     const fv = el('input', { type: 'checkbox', checked: st.favicons, onchange: () => set('favicons', fv.checked) });
     sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:4px' }, fv, 'Показывать значки сайтов в паролях'));
-    sec.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:0 0 12px 30px' }, 'Значок берётся по адресу сайта у сервиса значков Яндекса — туда уходит только адрес сайта (например, vk.com), без логинов и паролей.'));
+    sec.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin:0 0 12px 30px' }, 'Единственное, за чем программа выходит в интернет. Значок берётся по адресу сайта у сервиса значков Яндекса — туда уходит только адрес сайта (например, vk.com), без логинов и паролей. Выключите — и программа совсем не будет выходить в сеть.'));
     if (bridge && bridge.setSecure) { const sc = el('input', { type: 'checkbox', checked: st.secure, onchange: () => { set('secure', sc.checked); applySecure(); } });
       sec.appendChild(el('label', { class: 'row', style: 'margin-bottom:12px' }, sc, 'Запретить снимки экрана и скрывать окно в списке приложений')); }
     if (bridge && bridge.bioEnroll && !decoyMode) {
@@ -9518,13 +9419,16 @@ screens.settings = view => {
   }
   view.appendChild(sec);
 
-  const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
+  const file = backupFileInput();
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Данные'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, (syncCfg ? 'База синхронизируется с облаком. Копия в файл — запасной вариант.' : 'Всё хранится только на этом устройстве. Подключите облако в меню: ☰ → «Облако» или сохраняйте копию в файл.') + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
-      + (dek ? ' Копия тоже шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'Программа работает без интернета: всё хранится только на этом устройстве. Сохраняйте копию базы на флешку — так она не потеряется.'
+      + ' Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + '.'
+      + (state.settings.backupAt ? ' Последняя копия — ' + backupAgo() + '.' : '')
+      + (dek ? ' Копия шифруется вашим паролем; выгрузка для Excel — нет.' : '')),
     el('div', { class: 'row', style: 'flex-wrap:wrap' },
-      el('button', { class: 'primary', onclick: exportBackup }, 'Сохранить копию'),
-      el('button', { onclick: () => file.click() }, 'Восстановить из копии'),
+      el('button', { class: 'primary', onclick: async () => { if (await exportBackup()) render(); } }, '💾 Сохранить копию'),
+      el('button', { onclick: () => file.click() }, '📂 Загрузить из копии'),
+      el('button', { onclick: () => go('backup') }, 'Как хранить на флешке'),
       el('button', { onclick: exportCsv }, 'Выгрузить в Excel (CSV)'),
       el('button', { onclick: exportJson }, 'Выгрузить в JSON')), file));
 
@@ -9559,7 +9463,7 @@ function liveIconBox() {
    После нескольких неверных паролей фронтальная камера тихо делает снимок того, кто пытается войти.
    База в этот момент закрыта, поэтому снимок шифруется открытым ключом (ECDH P-256 + AES-256-GCM):
    зашифровать может кто угодно, а расшифровать — только владелец после входа (закрытый ключ лежит под ключом базы).
-   Настройка и снимки хранятся только на этом устройстве и в облако не уходят. */
+   Настройка и снимки хранятся только на этом устройстве и в копию базы не попадают. */
 const INTR_KEY = 'my-safe-intruder' + SFX, INTR_SHOTS = 'intruder-shots', INTR_MAX = 10;
 const INTR_AFTER = { 1: 'после 1 неверного пароля', 2: 'после 2 неверных паролей', 3: 'после 3 неверных паролей', 5: 'после 5 неверных паролей' };
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
@@ -9670,7 +9574,7 @@ function intruderBlock() {
   else box.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap' },
     el('button', { onclick: () => go('journal') }, 'Посмотреть снимки'),
     el('button', { class: 'danger', onclick: async () => { if (!confirm('Выключить и удалить все снимки?')) return; await intrDisable(); render(); toast('Выключено'); } }, 'Выключить')));
-  box.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin-bottom:0' }, 'Работает только на этом устройстве, снимки в облако не уходят; хранятся последние ' + INTR_MAX + '. На телефоне в момент снимка на секунду может загореться значок камеры.'));
+  box.appendChild(el('p', { class: 'muted', style: 'font-size:12px;margin-bottom:0' }, 'Работает только на этом устройстве, снимки никуда не уходят и в копию базы не попадают; хранятся последние ' + INTR_MAX + '. На телефоне в момент снимка на секунду может загореться значок камеры.'));
   return box;
 }
 /** Карточка со снимками в журнале входов. */
@@ -9698,52 +9602,13 @@ function intruderCard(view) {
   });
 }
 
-/* ---------- облако ----------
-   База уходит в облако только зашифрованной (тем же ключом AES-256, что и на устройстве): владелец облака видит набор байтов.
-   В облаке лежит файл vault.json и папка files с фото чеков. Изменения с разных устройств сливаются по записям. */
+/* ---------- копия базы в файл: на флешку, на компьютер, куда угодно ----------
+   Программа работает без интернета: всё хранится только на устройстве. Чтобы не потерять базу и перенести её
+   на другое устройство — копия в один файл .warden. В начале файла — база и мелкие вложения (с мастер-паролем —
+   зашифрованы тем же ключом, что и на устройстве), за ними — крупные файлы кусками. Файл пишется и читается
+   по кускам, поэтому подходит и для вложений на сотни мегабайт. */
 
-/* ----- запросы в сеть: в приложении на телефоне идут через оболочку (ей не мешают ограничения браузера) ----- */
-const httpWait = {};
-let httpSeq = 0;
-window.__http = (id, status, headers, bodyB64) => {
-  const w = httpWait[id];
-  if (!w) return;
-  delete httpWait[id];
-  if (!status) { w.rej(new Error('net')); return; }
-  let h = {};
-  try { h = JSON.parse(headers || '{}'); } catch (e) { /* без заголовков */ }
-  w.res({ status, headers: h, text: bodyB64 ? utf8d.decode(unb64(bodyB64)) : '' });
-};
-/** Возвращает { status, headers (имена строчными), text }. Ошибка сети — исключение. */
-/** Запрос через телефон или браузер. По переадресации (3xx) идём сами — не больше трёх раз;
-   на чужой сервер пароль не отдаём. */
-async function http(method, url, headers, body, hops) {
-  const r = await http1(method, url, headers, body);
-  const loc = r.headers && r.headers.location;
-  if (!loc || [301, 302, 303, 307, 308].indexOf(r.status) < 0 || (hops || 0) >= 3) return r;
-  if (body != null && r.status !== 307 && r.status !== 308) return r; // запись переадресуем только с телом (307/308)
-  let next;
-  try { next = new URL(loc, url); } catch (e) { return r; }
-  if (!/^https?:$/.test(next.protocol)) return r;
-  const h = Object.assign({}, headers);
-  if (next.host !== new URL(url).host) delete h.Authorization;
-  return http(r.status === 303 ? 'GET' : method, next.href, h, r.status === 303 ? null : body, (hops || 0) + 1);
-}
-function http1(method, url, headers, body) {
-  headers = headers || {};
-  if (bridge && bridge.http) return new Promise((res, rej) => {
-    const id = ++httpSeq;
-    httpWait[id] = { res, rej };
-    try { bridge.http(id, method, url, JSON.stringify(headers), body == null ? null : body); } catch (e) { delete httpWait[id]; rej(new Error('net')); }
-  });
-  return fetch(url, { method, headers, body: body == null ? undefined : body, cache: 'no-store', credentials: 'omit', redirect: 'follow' }).then(async r => {
-    const h = {};
-    r.headers.forEach((v, k) => { h[k.toLowerCase()] = v; });
-    return { status: r.status, headers: h, text: await r.text() };
-  }, () => { throw new Error('net'); });
-}
-
-/* ----- маленькое хранилище в IndexedDB: снимок базы на момент последней синхронизации ----- */
+/* ----- маленькое хранилище в IndexedDB (снимки «незваного гостя» и т. п.) ----- */
 const kv = {
   db: null,
   open() {
@@ -9770,732 +9635,270 @@ const kv = {
   },
   get(k) { return kv.run('readonly', s => s.get(k)); },
   put(k, v) { return kv.run('readwrite', s => s.put(v, k)); },
+  del(k) { return kv.run('readwrite', s => s.delete(k)); },
   clear() { return kv.run('readwrite', s => s.clear()); }
 };
-
-/* ----- слияние изменений с двух устройств -----
-   base — база на момент последней синхронизации, mine — здесь, theirs — в облаке.
-   Что изменено только с одной стороны — берётся оттуда. Если запись меняли и тут, и там — берётся более свежая. */
-/** JSON с ключами по алфавиту: одинаковые записи дают одинаковую строку, в каком бы порядке ни шли поля. */
-const J = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, n) => { r[n] = v[n]; return r; }, {}) : v);
-const MERGE_LISTS = ['accounts', 'cats', 'tags', 'tx', 'plans', 'goals', 'debts', 'subs', 'cards', 'loyalty', 'loans', 'deposits', 'assets', 'splits', 'challenges', 'trash', 'logins', 'pwTrash', 'pwFolders', 'people', 'peopleTrash', 'events', 'docs', 'meds', 'medcards', 'courses', 'countdowns', 'log'];
-function merge3(base, mine, theirs) {
-  const out = clone(theirs);
-  base = base || {};
-  MERGE_LISTS.forEach(k => {
-    const B = {}, M = {}, T = {}, list = [];
-    (base[k] || []).forEach(x => { B[x.id] = J(x); });
-    (mine[k] || []).forEach(x => { M[x.id] = x; });
-    (theirs[k] || []).forEach(x => { T[x.id] = 1; });
-    (theirs[k] || []).forEach(x => {
-      const b = B[x.id], m = M[x.id];
-      if (!m) { if (b && b === J(x)) return; list.push(x); return; } // удалено здесь, там не трогали — удаляем
-      const jm = J(m), jt = J(x);
-      if (jm === jt || jm === b) list.push(x);
-      else if (jt === b) list.push(m);
-      else list.push((x.upd || 0) > (m.upd || 0) ? x : m);
-    });
-    (mine[k] || []).forEach(x => {
-      if (T[x.id]) return;
-      if (!B[x.id] || B[x.id] !== J(x)) list.push(x); // добавлено здесь; либо там удалили, а здесь успели изменить — правка важнее
-    });
-    out[k] = list;
-  });
-  const bs = base.settings || {}, ms = mine.settings || {}, ts = theirs.settings || {};
-  out.settings = clone(ts);
-  Object.keys(ms).forEach(k => { if (k !== 'lock' && J(ms[k]) !== J(bs[k])) out.settings[k] = clone(ms[k]); });
-  ['worthLog', 'ach'].forEach(k => { out[k] = Object.assign({}, theirs[k], mine[k]); });
-  out.counters = {};
-  Object.keys(Object.assign({}, theirs.counters, mine.counters)).forEach(k => { out.counters[k] = Math.max((theirs.counters || {})[k] || 0, (mine.counters || {})[k] || 0); });
-  // корзины: запись, которую вернули или удалили на одном устройстве, не должна двоиться
-  const liveTx = {}, livePw = {};
-  out.tx.forEach(x => { liveTx[x.id] = 1; }); out.logins.forEach(x => { livePw[x.id] = 1; });
-  out.trash = out.trash.filter(x => !liveTx[x.id]); out.pwTrash = out.pwTrash.filter(x => !livePw[x.id]);
-  const livePp = {};
-  out.people.forEach(x => { livePp[x.id] = 1; });
-  out.peopleTrash = out.peopleTrash.filter(x => !livePp[x.id]);
-  return out;
+/** Облака больше нет: после обновления стираем с устройства его настройки (логины и пароли от облаков) и снимок для слияния. */
+function forgetCloud() {
+  try { [aSync(), aSync() + '-m'].forEach(k => { if (localStorage.getItem(k) != null) localStorage.removeItem(k); }); } catch (e) { /* не страшно */ }
+  kv.del('base');
 }
 
-/* ----- облака ----- */
-const b64utf = s => b64(utf8.encode(s));
-const CLOUDS = {
-  yandex: { name: 'Яндекс Диск', dav: 'https://webdav.yandex.ru' },
-  webdav: { name: 'WebDAV', dav: '' },
-  github: { name: 'GitHub', dav: null }
-};
-const cleanDir = d => String(d || '').split('/').map(s => s.trim()).filter(s => s && s !== '.' && s !== '..').join('/') || 'MoySeif';
-/** Облако = три действия: прочитать файл, записать файл (с проверкой, что его никто не поменял), и всё. */
-const NO_IFMATCH = {}; // облака, которые не понимают If-Match (до перезапуска)
-const etagKey = t => String(t || '').replace(/^W\//, '').replace(/^"|"$/g, '');
-/** Коротко, что сказал сервер: текст ошибки без разметки. */
-function serverSays(r) {
-  const t = String((r && r.text) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  return t.length > 140 ? t.slice(0, 140) + '…' : t;
-}
-function cloudOf(cfg) {
-  const dir = cleanDir(cfg.dir);
-  if (cfg.kind === 'github') {
-    const api = (cfg.api || 'https://api.github.com') + '/repos/' + cfg.repo.split('/').map(encodeURIComponent).join('/') + '/contents/';
-    const H = { Authorization: 'Bearer ' + cfg.token };
-    const url = p => api + (dir + '/' + p).split('/').map(encodeURIComponent).join('/');
-    const fail = r => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 404 ? 'norepo' : 'http' + r.status); e.status = r.status; e.detail = 'HTTP ' + r.status; return e; };
-    return {
-      async get(p) {
-        const r = await http('GET', url(p), Object.assign({ Accept: 'application/vnd.github+json' }, H));
-        if (r.status === 404) {
-          if (p !== 'vault.json') return null;
-          const chk = await http('GET', api.replace(/\/contents\/$/, ''), Object.assign({ Accept: 'application/vnd.github+json' }, H)); // нет файла или нет доступа к репозиторию?
-          if (chk.status !== 200) throw fail(chk);
-          return null;
-        }
-        if (r.status !== 200) throw fail(r);
-        const d = JSON.parse(r.text);
-        if (d.content) return { text: utf8d.decode(unb64(d.content.replace(/\s/g, ''))), tag: d.sha };
-        const raw = await http('GET', url(p), Object.assign({ Accept: 'application/vnd.github.raw+json' }, H)); // файл больше 1 МБ отдаётся отдельно
-        if (raw.status !== 200) throw fail(raw);
-        return { text: raw.text, tag: d.sha };
-      },
-      async put(p, text, tag) {
-        const body = { message: 'sync', content: b64utf(text) };
-        if (tag) body.sha = tag;
-        const r = await http('PUT', url(p), Object.assign({ Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, H), JSON.stringify(body));
-        if (r.status === 409 || r.status === 422) { const e = new Error('conflict'); e.conflict = true; throw e; }
-        if (r.status !== 200 && r.status !== 201) throw fail(r);
-        return { tag: JSON.parse(r.text).content.sha };
-      }
+/* ----- формат файла ----- */
+const BK_MAGIC = 'WARDEN-BACKUP-4\n';
+const BK_PART = 3 * 1048576; // столько байт за раз уходит в файл на телефоне
+const u32 = n => new Uint8Array([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]);
+const readU32 = b => ((b[0] << 24) >>> 0) + (b[1] << 16) + (b[2] << 8) + b[3];
+let backupBusy = false;
+const backupName = () => 'Warden-' + todayStr() + '.warden'; // имя латиницей: с кириллицей браузер может подменить его на «download»
+
+/** Куда писать копию. В приложении на телефоне и на компьютере — сразу в файл, который выбрали в окне сохранения
+   (флешка, «Загрузки», любая папка), по кускам. Телефон отвечает через window.__saveOpen и сразу (true/false),
+   компьютер — обещаниями (Promise). В браузере — собираем файл и отдаём на скачивание. null — сохранение отменили. */
+function backupWriter(name) {
+  if (bridge && bridge.saveBegin) return new Promise(res => {
+    window.__saveOpen = ok => {
+      window.__saveOpen = null;
+      if (!ok) { res(null); return; }
+      res({
+        async write(u8) {
+          for (let i = 0; i < u8.length; i += BK_PART) if (!(await bridge.saveChunk(b64(u8.subarray(i, i + BK_PART))))) throw new Error('write');
+        },
+        async close() { if (!(await bridge.saveEnd())) throw new Error('write'); }
+      });
     };
-  }
-  const root = String(cfg.url || '').replace(/\/+$/, ''), H = { Authorization: 'Basic ' + b64utf(cfg.user + ':' + cfg.pass), Accept: '*/*' };
-  const url = p => root + '/' + (dir + (p ? '/' + p : '')).split('/').map(encodeURIComponent).join('/');
-  const fail = (r, what) => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 507 ? 'full' : 'http' + r.status); e.status = r.status; e.detail = what + (serverSays(r) ? ': ' + serverSays(r) : ''); return e; };
-  const conflict = () => { const e = new Error('conflict'); e.conflict = true; return e; };
-  const PF = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>';
-  const propfind = u => http('PROPFIND', u, Object.assign({ Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' }, H), PF);
-  const found = st => st === 207 || st === 200;
-  /** Яндекс Диск отвечает 400 на чтение файла из папки, которой ещё нет. Разбираемся, что это:
-     пускает ли облако вообще (корень есть всегда) и есть ли сам файл. Если файл есть — не притворяемся, что облако пустое. */
-  const missing = async (p, r) => {
-    const top = await propfind(root + '/');
-    if (top.status === 401 || top.status === 403) throw fail(top, 'PROPFIND /');
-    if (!found(top.status)) throw fail(top, 'GET ' + p + ' — 400, PROPFIND / — ' + top.status);
-    const sure = () => { const e = fail(r, 'GET ' + p); e.authOk = true; return e; }; // облако пустило — дело не в логине
-    const f = await propfind(url(p));
-    if (found(f.status)) throw sure();
-    if (f.status === 404 || f.status === 409) return true;
-    const d = await propfind(url('') + '/');
-    if (found(d.status)) throw sure();
-    return true;
-  };
-  const mkdirs = async () => { // создаём папки по цепочке (адрес папки — со слешем на конце); «уже есть» — не ошибка
-    const parts = (dir + '/files').split('/');
-    for (let i = 1; i <= parts.length; i++) {
-      const at = root + '/' + parts.slice(0, i).map(encodeURIComponent).join('/');
-      let r = await http('MKCOL', at + '/', H);
-      if (r.status >= 400 && r.status !== 405 && r.status !== 401 && r.status !== 403) r = await http('MKCOL', at, H); // редкий сервер хочет без слеша
-      if (r.status === 401 || r.status === 403) throw fail(r, 'MKCOL ' + parts.slice(0, i).join('/'));
-    }
-  };
-  return {
-    async get(p) {
-      const r = await http('GET', url(p), H);
-      if (r.status === 404 || r.status === 409) return null;
-      if (r.status === 400 && await missing(p, r)) return null;
-      if (r.status !== 200) throw fail(r, 'GET ' + p);
-      return { text: r.text, tag: r.headers.etag || '' };
-    },
-    async put(p, text, tag) {
-      const plain = Object.assign({ 'Content-Type': 'application/octet-stream' }, H), h = Object.assign({}, plain);
-      const cond = !!tag && !/^W\//.test(tag);
-      if (cond) h['If-Match'] = /^".*"$/.test(tag) ? tag : '"' + tag + '"';
-      const send = () => http('PUT', url(p), cond && !NO_IFMATCH[root] ? h : plain, text);
-      if (cond && NO_IFMATCH[root]) { const g = await http('HEAD', url(p), H); if (g.status === 200 && g.headers.etag && etagKey(g.headers.etag) !== etagKey(tag)) throw conflict(); }
-      let r = await send();
-      if (cond && !NO_IFMATCH[root] && (r.status === 400 || r.status === 501)) {
-        // облако не понимает «записать, только если файл не меняли» (так бывает у Яндекс Диска): сверяем сами и пишем без условия
-        NO_IFMATCH[root] = 1;
-        const g = await http('HEAD', url(p), H);
-        if (g.status === 200 && g.headers.etag && etagKey(g.headers.etag) !== etagKey(tag)) throw conflict();
-        r = await send();
-      }
-      if (r.status === 404 || r.status === 409 || r.status === 400) { await mkdirs(); r = await send(); } // нет папки (Яндекс отвечает и 400)
-      if (r.status === 412) throw conflict();
-      if (r.status < 200 || r.status > 204) throw fail(r, 'PUT ' + p);
-      let etag = r.headers.etag || '';
-      if (!etag && p === 'vault.json') { const g = await http('HEAD', url(p), H); etag = (g.status === 200 && g.headers.etag) || ''; }
-      return { tag: etag };
-    }
-  };
+    try {
+      const r = bridge.saveBegin(name, 'application/octet-stream');
+      if (r && typeof r.then === 'function') r.then(ok => { if (window.__saveOpen) window.__saveOpen(!!ok); }, () => { if (window.__saveOpen) window.__saveOpen(false); });
+    } catch (e) { window.__saveOpen = null; res(null); }
+  });
+  let blob = new Blob([]);
+  return Promise.resolve({
+    async write(u8) { blob = new Blob([blob, u8]); },
+    async close() { saveBlob(name, new Blob([blob], { type: 'application/octet-stream' })); }
+  });
 }
-function syncErrorText(e) {
-  const m = (e && e.message) || '';
-  if (m === 'net') return bridge ? 'Нет связи с облаком — проверьте интернет' : 'Нет связи с облаком. Если интернет есть — этот сервер не принимает запросы из браузера: подключите его в приложении на телефоне или выберите GitHub';
-  if (m === 'auth') return 'Облако не приняло логин или пароль (токен)';
-  if (m === 'denied') return 'Облако отказало в доступе — проверьте права токена или пароля приложения';
-  if (m === 'norepo') return 'Репозиторий не найден или у токена нет к нему доступа';
-  if (m === 'full') return 'В облаке закончилось место';
-  if (m === 'key') return 'В облаке лежит база с другим мастер-паролем. Отключите облако и подключите заново';
-  if (m === 'bad') return 'Файл в облаке повреждён или это не база «Моего сейфа»';
-  if (m === 'busy') return 'Не удалось записать: облако всё время меняется. Попробуйте ещё раз';
-  return 'Облако ответило ошибкой' + (/^http\d+$/.test(m) ? ' ' + m.slice(4) : '') + (e && e.detail && /^http\d+$/.test(m) ? ' (' + e.detail + ')' : '');
-}
-
-/* ----- состояние синхронизации на этом устройстве ----- */
-let syncCfg = null;   // настройки подключения; на диске лежат зашифрованными
-let syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
-let syncBusy = false, syncTimer = 0, syncSeq = 0, syncApplying = false, syncLive = false;
-function syncStore() {
-  try {
-    const r = JSON.parse(localStorage.getItem(aSync()) || 'null');
-    return r && typeof r === 'object' ? r : null;
-  } catch (e) { return null; }
-}
-function syncSaveMeta() {
-  const r = syncStore();
-  if (!r) return;
-  r.meta = syncMeta;
-  try { localStorage.setItem(aSync(), JSON.stringify(r)); } catch (e) { /* не страшно */ }
-}
-async function syncSaveCfg(cfg) {
-  const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
-  syncCfg = cfg;
-  localStorage.setItem(aSync(), JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: syncMeta }));
-}
-/** Вызывается после входа: читает настройки облака и запускает первую синхронизацию. */
-async function syncInit() {
-  syncLive = true;
-  const r = syncStore();
-  if (!r || !r.cfg || !dek) return;
-  try {
-    syncCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
-    syncMeta = Object.assign(syncMeta, r.meta || {});
-    if (!Array.isArray(syncMeta.files)) syncMeta.files = [];
-    await mirrorInit();
-    render();
-    syncSoon(800);
-  } catch (e) { syncCfg = null; }
-}
-/** База изменилась — запомним и вскоре отправим в облако. */
-function syncTouch() {
-  if (syncApplying || !syncLive) return;
-  syncSeq++;
-  if (!syncCfg) return;
-  if (!syncMeta.dirty) { syncMeta.dirty = true; syncSaveMeta(); }
-  syncSoon(4000);
-}
-function syncSoon(ms) {
-  if (!syncCfg) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncNow(); }, ms);
-}
-window.addEventListener('online', () => syncSoon(500));
-const syncIcon = () => syncBusy ? '🔄' : syncMeta.err ? '⚠️' : '☁️';
-function syncLabel() {
-  if (!syncCfg) return 'Не подключено — данные только на этом устройстве';
-  if (syncBusy) return 'Синхронизация…';
-  if (syncMeta.err) return syncMeta.err;
-  return CLOUDS[syncCfg.kind].name + (syncMeta.last ? ' · ' + syncWhen(syncMeta.last) : '');
-}
-function syncWhen(iso) {
-  const d = new Date(iso);
-  if (isNaN(d)) return '';
-  return dayLabel(ymd(d)).toLowerCase() + ' в ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-}
-const syncPlain = () => { const d = clone(state); delete d.settings.lock; return d; };
-const usedReceipts = usedFiles;
-const headOf = r => ({ salt: r.salt, iter: r.iter, wrapIv: r.wrapIv, wrapped: r.wrapped });
-const validRemote = r => !!(r && r.app === 'my-safe' && r.salt && r.wrapped && r.iv && r.ct && r.rev);
-async function decryptRemote(r, key) {
-  try { return JSON.parse(utf8d.decode(await aesDec(key, unb64(r.iv), unb64(r.ct)))); } catch (e) { throw new Error('key'); }
-}
-/** Как люди вводят вход в облако: «ivan@yandex.ru» или «ivan», пароль с пробелом при вставке, первая буква заглавная.
-   Перебираем разумные варианты (не больше четырёх) и оставляем тот, что подошёл. */
-const YA_DOMAIN = /@(yandex\.(ru|com|by|kz|ua|uz|com\.tr|com\.am|com\.ge|az|co\.il|ee|lt|lv|md|tj|tm|fr)|ya\.ru|narod\.ru)$/i;
-function loginVariants(cfg) {
-  if (cfg.kind === 'github') return [cfg];
-  const out = [], seen = {}, add = (user, pass) => { const k = user + '\n' + pass; if (user && pass && !seen[k]) { seen[k] = 1; out.push(Object.assign({}, cfg, { user, pass })); } };
-  if (cfg.kind === 'yandex') {
-    const login = String(cfg.user || '').trim().toLowerCase(), base = login.replace(YA_DOMAIN, ''), pass = String(cfg.pass || '').replace(/\s+/g, '');
-    const users = login.indexOf('@') < 0 ? [login, login + '@yandex.ru'] : [base, login];
-    users.forEach(u => add(u, pass));
-    if (pass !== pass.toLowerCase()) users.forEach(u => add(u, pass.toLowerCase())); // пароли приложений Яндекса — строчные буквы
-  } else {
-    add(String(cfg.user || '').trim(), String(cfg.pass || ''));
-    add(String(cfg.user || '').trim(), String(cfg.pass || '').trim());
-  }
-  return out;
-}
-/** Проверка входа при подключении: возвращает подошедшие настройки, облако и то, что в нём лежит. */
-async function cloudLogin(cfg, allowBad) {
-  let auth = null, other = null;
-  const tried = []; // что пробовали и что ответило облако — показываем в подсказке
-  for (const c of loginVariants(cfg).slice(0, 4)) {
-    const cloud = cloudOf(c);
-    try { return { cfg: c, cloud, remote: await readRemote(cloud) }; }
-    catch (e) {
-      if (e.message === 'bad' && allowBad) return { cfg: c, cloud, remote: { bad: true } };
-      if (c.user) tried.push(c.user + (c.pass !== loginVariants(cfg)[0].pass ? ' (пароль строчными)' : '') + ': ' + (e.status || e.message) + (e.detail ? ' — ' + e.detail : ''));
-      e.tried = tried;
-      if (e.message === 'auth') auth = auth || e;
-      else if (e.message === 'http400' && cfg.kind !== 'github' && !e.authOk) other = other || e; // Яндекс на «не тот» логин может ответить 400
-      else throw e;
-    }
-  }
-  throw auth || other || new Error('auth');
-}
-/** Подробная подсказка, когда облако не пустило: прямо в форме, а не в исчезающем сообщении. */
-function cloudErrorBox(e, kind) {
-  const box = cloudErrorBody(e, kind);
-  const small = t => el('div', { class: 'muted', style: 'font-size:12px;margin-top:6px;overflow-wrap:anywhere' }, t);
-  if (e && e.tried && e.tried.length > 1) box.firstChild.appendChild(el('div', null, small('Что проверили:'), e.tried.map(t => small('• ' + t))));
-  else if (e && e.status) box.firstChild.appendChild(small('Ответ облака: ' + e.status + (e.detail && !/^HTTP /.test(e.detail) ? ' — ' + e.detail : '')));
-  return box;
-}
-function cloudErrorBody(e, kind) {
-  const m = (e && e.message) || '', li = t => el('li', null, t);
-  if (m === 'auth' && kind === 'yandex') return el('div', { class: 'banner bad cloudErr' }, el('div', null,
-    el('b', null, 'Яндекс не принял логин или пароль приложения'),
-    el('ul', { style: 'margin:6px 0 0;padding-left:18px' },
-      li('Нужен пароль приложения с типом «Файлы (WebDAV)» — не основной пароль и не пароль для почты.'),
-      li('Пароль — 16 латинских букв. Нажмите 👁 и сверьте, что он вставился целиком.'),
-      li('Логин можно писать и с @yandex.ru, и без — приложение проверит оба.'),
-      li('Пароль создан только что? Яндекс иногда включает его не сразу — попробуйте ещё раз немного позже.'),
-      li('Не помогло — удалите пароль «Warden» в Яндекс ID и создайте новый: Яндекс показывает его только один раз.'),
-      li('Проверка без приложения: на компьютере в Проводнике — «Подключить сетевой диск», адрес https://webdav.yandex.ru, те же логин и пароль. Не пускает и там — Яндекс не принимает этот пароль.'),
-      li('Включён VPN — попробуйте подключиться без него.'))));
-  if (m === 'auth' && kind === 'webdav') return el('div', { class: 'banner bad cloudErr' }, el('div', null,
-    el('b', null, 'Облако не приняло логин или пароль'),
-    el('ul', { style: 'margin:6px 0 0;padding-left:18px' },
-      li('Во многих облаках (Nextcloud, Облако Mail.ru) нужен отдельный пароль приложения, а не основной.'),
-      li('Проверьте адрес: у Nextcloud он заканчивается на /remote.php/dav/files/ваш-логин.'))));
-  return el('div', { class: 'banner bad cloudErr' }, el('div', null, el('b', null, syncErrorText(e))));
-}
-
-async function readRemote(cloud) {
-  const g = await cloud.get('vault.json');
-  if (!g) return null;
-  let r = null;
-  try { r = JSON.parse(g.text); } catch (e) { /* ниже */ }
-  if (!validRemote(r)) throw new Error('bad');
-  r.tag = g.tag;
-  return r;
-}
-async function setBase(data) {
-  const e = await aesEnc(dek, utf8.encode(JSON.stringify(data)));
-  await kv.put('base', { iv: e.iv, ct: e.ct });
-}
-async function getBase() {
-  const v = await kv.get('base');
-  if (!v || !v.iv) return null;
-  try { return JSON.parse(utf8d.decode(await aesDec(dek, v.iv, v.ct))); } catch (e) { return null; }
-}
-/** Заменяет базу на устройстве присланной из облака (или результатом слияния). */
-function syncApply(data, head) {
-  syncApplying = true;
-  try {
-    const lock = state.settings.lock, next = normalize(data);
-    next.settings.lock = lock;
-    state = next;
-    if (head && head.wrapped !== encHead.wrapped) encHead = head; // на другом устройстве сменили мастер-пароль
-    save();
-    applyTheme();
-    iceSync();
-    if (!screens[navStack[navStack.length - 1]]) navStack = ['home'];
-    render();
-  } finally { syncApplying = false; }
-}
-async function pushFiles(cloud, known) {
-  const have = {};
-  known.forEach(id => { have[id] = 1; });
-  const putOnce = async (name, text) => { try { await cloud.put(name, text); } catch (e) { if (!e.conflict) throw e; } };
-  for (const id of usedReceipts(state)) {
-    if (have[id]) continue;
+/** Что войдёт в копию: мелкие вложения — внутрь базы, крупные — отдельными кусками после неё. */
+async function backupParts() {
+  const receipts = {}, big = [];
+  for (const id of usedFiles(state)) {
     const head = await files.get(id);
-    if (!head) continue;
-    try {
-      if (head.v === 2) { // крупное вложение: каждый кусок — отдельный файл, плюс «шапка»
-        for (let i = 0; i < head.n; i++) {
-          const c = await files.get(id + '#' + i);
-          if (!c || !c.iv) throw new Error('chunk');
-          await putOnce('files/' + id + '.' + i + '.json', JSON.stringify({ iv: b64(c.iv), ct: b64(c.ct) }));
-        }
-        await putOnce('files/' + id + '.json', JSON.stringify({ v: 2, n: head.n, mime: head.mime }));
-      } else if (head.iv) await putOnce('files/' + id + '.json', JSON.stringify({ iv: b64(head.iv), ct: b64(head.ct) }));
-      else continue; // без пароля в облако не кладём
-    } catch (e) { if (e.message === 'net') throw e; continue; }
-    have[id] = 1;
+    if (head == null) continue;
+    if (head instanceof Blob) big.push({ id, mime: head.type || 'application/octet-stream', n: Math.max(1, Math.ceil(head.size / CHUNK)), size: head.size, blob: head });
+    else if (head.v === 2) { if (dek) big.push({ id, mime: head.mime || 'application/octet-stream', n: head.n }); }
+    else { const v = await rget(id); if (typeof v === 'string' && DATA_RE.test(v)) receipts[id] = v; }
   }
-  return Object.keys(have);
+  return { receipts, big };
 }
-async function pullFiles(cloud, remoteFiles) {
-  const local = {}, remote = {};
-  (await files.keys()).forEach(k => { local[String(k).replace(/#\d+$/, '')] = 1; });
-  remoteFiles.forEach(id => { remote[id] = 1; });
-  for (const id of usedReceipts(state)) {
-    if (local[id] || !remote[id]) continue;
-    try {
-      const g = await cloud.get('files/' + id + '.json');
-      if (!g) continue;
-      const d = JSON.parse(g.text);
-      if (d.v === 2) {
-        let ok = true;
-        for (let i = 0; i < d.n && ok; i++) {
-          const c = await cloud.get('files/' + id + '.' + i + '.json');
-          if (!c) { ok = false; break; }
-          const cd = JSON.parse(c.text), iv = unb64(cd.iv), ct = unb64(cd.ct);
-          try { await aesDec(dek, iv, ct); } catch (e) { ok = false; break; } // наш ли ключ
-          await files.put(id + '#' + i, { iv, ct });
-        }
-        if (ok) await files.put(id, { v: 2, n: d.n, mime: d.mime });
-        else for (let i = 0; i < d.n; i++) await files.del(id + '#' + i);
-      } else if (d.iv) {
-        const iv = unb64(d.iv), ct = unb64(d.ct);
-        if (DATA_RE.test(utf8d.decode(await aesDec(dek, iv, ct)))) await files.put(id, { iv, ct });
-      }
-    } catch (e) { if (e.message === 'net') throw e; }
-  }
-}
-/** Одна попытка синхронизации. true — всё сошлось; false — данные успели измениться, надо повторить. */
-async function syncRound(cloud, st) {
-  const seq = syncSeq, mine = syncPlain();
-  const remote = await readRemote(cloud);
-  let merged = false;
-  if (remote && remote.rev !== syncMeta.rev) {
-    const theirs = await decryptRemote(remote, dek);
-    const next = syncMeta.dirty ? merge3(await getBase(), mine, theirs) : theirs;
-    if (seq !== syncSeq || sheets.length) return false; // пока качали, человек что-то менял или открыл форму — не подменяем данные под руками
-    syncApply(next, headOf(remote));
-    merged = syncMeta.dirty;
-    syncMeta.rev = remote.rev; syncMeta.tag = remote.tag; syncMeta.files = remote.files || [];
-    await setBase(theirs);
-    syncSaveMeta();
-    await pullFiles(cloud, syncMeta.files);
-    cleanReceipts();
-  }
-  if (!remote || syncMeta.dirty || merged) {
-    if (seq !== syncSeq) return false;
-    const data = syncPlain(), known = await pushFiles(cloud, remote ? (remote.files || []) : []);
-    const e = await aesEnc(dek, utf8.encode(JSON.stringify(data))), rev = randomHex(8), seen = remote ? remote.rev : '';
-    // некоторые облака не умеют «записать, только если файл не меняли»: если отказ повторяется, а файл тот же — пишем без условия
-    const tag = !remote || (st.rev === seen && st.n >= 2) ? '' : remote.tag;
-    const used = {};
-    usedReceipts(state).forEach(id => { used[id] = 1; });
-    const body = Object.assign({ app: 'my-safe', v: 1, rev, at: new Date().toISOString(), files: known.filter(id => used[id]) }, encHead, { iv: b64(e.iv), ct: b64(e.ct) });
-    let r;
-    try { r = await cloud.put('vault.json', JSON.stringify(body), tag); }
-    catch (e2) { if (e2.conflict) { if (st.rev === seen) st.n++; else { st.rev = seen; st.n = 1; } } throw e2; }
-    syncMeta.rev = rev; syncMeta.tag = r.tag; syncMeta.files = body.files;
-    await setBase(data);
-    syncMeta.dirty = seq !== syncSeq;
-    syncSaveMeta();
-  }
-  return true;
-}
-async function syncNow(manual) {
-  if (!syncCfg || !dek || locked) return;
-  if (syncBusy) return;
-  if (sheets.length && !manual) { syncSoon(5000); return; }
-  syncBusy = true; refreshSyncUi();
-  let err = '';
+/** Сохраняет копию всей базы. Возвращает true, если файл записан (или отдан в окно «Сохранить как»). */
+async function exportBackup() {
+  if (backupBusy) return false;
+  backupBusy = true;
   try {
-    await saveChain;
-    const cloud = cloudOf(syncCfg);
-    let ok = false;
-    const st = { rev: null, n: 0 };
-    for (let i = 0; i < 5 && !ok; i++) {
-      try { ok = await syncRound(cloud, st); } catch (e) { if (!e.conflict) throw e; }
+    const { receipts, big } = await backupParts();
+    const w = await backupWriter(backupName());
+    if (!w) return false;
+    toast('💾 Сохраняю копию…');
+    const data = clone(state);
+    delete data.settings.lock;
+    const list = big.map(b => ({ id: b.id, mime: b.mime, n: b.n }));
+    let head = { app: 'my-budget', v: 4, data, receipts, big: list };
+    if (dek) { // копия шифруется тем же ключом, что и база; открыть её можно мастер-паролем
+      const e = await aesEnc(dek, utf8.encode(JSON.stringify({ data, receipts, big: list })));
+      head = { app: 'my-budget', v: 4, enc: Object.assign({}, encHead, { iv: b64(e.iv), ct: b64(e.ct) }) };
     }
-    if (!ok && !sheets.length) throw new Error('busy');
-    syncMeta.last = new Date().toISOString();
-    bump('syncs');
-    if (ok) await mirrorPush(manual);
-  } catch (e) { err = syncErrorText(e); }
-  syncBusy = false;
-  const changed = err !== syncMeta.err;
-  syncMeta.err = err; syncSaveMeta();
-  refreshSyncUi();
-  if (manual) toast(err || (mirrorCfg && mirrorMeta.err ? 'Синхронизировано, но запасная копия не сохранилась: ' + mirrorMeta.err : 'Синхронизировано' + (mirrorCfg ? ' — и в запасное облако' : '')));
-  else if (err && changed) toast('☁️ ' + err);
-  if (!err && syncMeta.dirty) syncSoon(3000);
-}
-/** Обновляет значок и экран облака, не трогая остальное (чтобы не сбивать ввод). */
-function refreshSyncUi() {
-  const name = navStack[navStack.length - 1];
-  if (!locked && !sheets.length && (name === 'cloud' || name === 'home' || name === 'menu')) render();
-}
-async function syncDisconnect() {
-  clearTimeout(syncTimer);
-  mirrorDrop();
-  syncCfg = null;
-  syncMeta = { rev: '', tag: '', dirty: false, last: '', err: '', files: [] };
-  try { localStorage.removeItem(aSync()); } catch (e) { /* не страшно */ }
-  await kv.clear();
+    await w.write(utf8.encode(BK_MAGIC + JSON.stringify(head) + '\n'));
+    const total = big.reduce((s, b) => s + b.n, 0);
+    let done = 0;
+    for (const b of big) {
+      for (let i = 0; i < b.n; i++) {
+        let part;
+        if (b.blob) { // файл лежит целиком (без мастер-пароля); с паролем копию всё равно шифруем
+          const raw = new Uint8Array(await b.blob.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());
+          if (dek) { const e = await aesEnc(dek, raw); part = new Uint8Array(e.iv.length + e.ct.length); part.set(e.iv); part.set(new Uint8Array(e.ct), e.iv.length); }
+          else part = raw;
+        } else { // кусок уже зашифрован ключом базы — переносим как есть
+          const c = await files.get(b.id + '#' + i);
+          if (!c || !c.iv) throw new Error('missing');
+          const iv = new Uint8Array(c.iv), ct = new Uint8Array(c.ct);
+          part = new Uint8Array(iv.length + ct.length); part.set(iv); part.set(ct, iv.length);
+        }
+        await w.write(u32(part.length)); await w.write(part);
+        done++;
+        if (total > 1) toast('💾 Сохраняю копию… ' + Math.round(done / total * 100) + '%');
+      }
+    }
+    await w.close();
+    state.counters.backups++; addLog('backup');
+    state.settings.backupAt = todayStr();
+    commit();
+    toast(bridge && bridge.saveBegin ? '💾 Копия сохранена' : '💾 Копия готова — выберите, куда её сохранить (например, флешку)');
+    return true;
+  } catch (e) {
+    toast(e && e.message === 'missing' ? 'Не удалось прочитать один из файлов — копия не сохранена' : 'Не удалось сохранить копию');
+    return false;
+  } finally { backupBusy = false; }
 }
 
-/* ----- запасное облако: та же зашифрованная база — сразу во второе облако ----- */
-let mirrorCfg = null, mirrorMeta = { rev: '', last: '', err: '', files: [] }, mirrorBusy = false;
-const aMirror = () => aSync() + '-m';
-function mirrorStore() {
-  try { const r = JSON.parse(localStorage.getItem(aMirror()) || 'null'); return r && typeof r === 'object' ? r : null; } catch (e) { return null; }
-}
-function mirrorSaveMeta() {
-  const r = mirrorStore();
-  if (!r) return;
-  r.meta = mirrorMeta;
-  try { localStorage.setItem(aMirror(), JSON.stringify(r)); } catch (e) { /* не страшно */ }
-}
-async function mirrorSaveCfg(cfg) {
-  const e = await aesEnc(dek, utf8.encode(JSON.stringify(cfg)));
-  mirrorCfg = cfg;
-  localStorage.setItem(aMirror(), JSON.stringify({ cfg: { iv: b64(e.iv), ct: b64(e.ct) }, meta: mirrorMeta }));
-}
-async function mirrorInit() {
-  const r = mirrorStore();
-  if (!r || !r.cfg || !dek) return;
+/** Открывает файл копии: новый (.warden) и старые (.json, в том числе от «Моего бюджета»). */
+async function importBackup(file) {
+  let magic = '';
+  try { magic = utf8d.decode(new Uint8Array(await file.slice(0, BK_MAGIC.length).arrayBuffer())); } catch (e) { /* ниже */ }
+  if (magic !== BK_MAGIC) { importOldBackup(file); return; }
+  // заголовок — одна строка JSON (переводов строки внутри JSON не бывает)
+  let pos = BK_MAGIC.length, end = -1;
+  const parts = [];
   try {
-    mirrorCfg = JSON.parse(utf8d.decode(await aesDec(dek, unb64(r.cfg.iv), unb64(r.cfg.ct))));
-    mirrorMeta = Object.assign({ rev: '', last: '', err: '', files: [] }, r.meta || {});
-    if (!Array.isArray(mirrorMeta.files)) mirrorMeta.files = [];
-  } catch (e) { mirrorCfg = null; }
-}
-function mirrorDrop() {
-  mirrorCfg = null;
-  mirrorMeta = { rev: '', last: '', err: '', files: [] };
-  try { localStorage.removeItem(aMirror()); } catch (e) { /* не страшно */ }
-}
-/** Кладёт во второе облако то же, что сейчас лежит в основном (после удачной синхронизации). Ошибки не прерывают основную синхронизацию. */
-async function mirrorPush(manual) {
-  if (!mirrorCfg || !syncCfg || !dek || mirrorBusy) return;
-  const base = await getBase();
-  if (!base || !syncMeta.rev) return;
-  if (!manual && mirrorMeta.rev === syncMeta.rev && !mirrorMeta.err) return; // копия уже свежая
-  mirrorBusy = true;
-  let err = '';
-  try {
-    const cloud = cloudOf(mirrorCfg), rev = syncMeta.rev;
-    const known = await pushFiles(cloud, mirrorMeta.files), used = {};
-    usedReceipts(base).forEach(id => { used[id] = 1; });
-    const e = await aesEnc(dek, utf8.encode(JSON.stringify(base)));
-    const body = JSON.stringify(Object.assign({ app: 'my-safe', v: 1, rev, at: new Date().toISOString(), files: known.filter(id => used[id]) }, encHead, { iv: b64(e.iv), ct: b64(e.ct) }));
-    for (let i = 0; ; i++) { // запасная копия только пишется: что там лежало — заменяем
-      const g = await cloud.get('vault.json');
-      try { await cloud.put('vault.json', body, g ? g.tag : ''); break; } catch (e2) { if (!e2.conflict || i >= 2) throw e2; }
+    while (end < 0 && pos < file.size) {
+      const buf = new Uint8Array(await file.slice(pos, pos + 8 * 1048576).arrayBuffer());
+      const k = buf.indexOf(10);
+      if (k >= 0) { parts.push(buf.subarray(0, k)); end = pos + k; } else { parts.push(buf); pos += buf.length; }
     }
-    mirrorMeta.rev = rev; mirrorMeta.files = known; mirrorMeta.last = new Date().toISOString();
-  } catch (e) { err = syncErrorText(e); }
-  mirrorBusy = false;
-  const changed = err !== mirrorMeta.err;
-  mirrorMeta.err = err; mirrorSaveMeta();
-  if (err && changed && !manual) toast('🪞 Запасная копия: ' + err);
+  } catch (e) { end = -1; }
+  let hd = null;
+  if (end >= 0) { try { hd = JSON.parse(await new Blob(parts).text()); } catch (e) { hd = null; } }
+  if (!(hd && hd.app === 'my-budget')) { alert('Файл копии повреждён или это не копия ' + APP_NAME + '.'); return; }
+  const bin = { file, at: end + 1 };
+  if (!hd.enc) { applyBackup({ app: 'my-budget', data: hd.data, receipts: hd.receipts, big: hd.big, bin }); return; }
+  askBackupPassword(hd.enc, (inner, pw, key) => applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts, big: inner.big, bin, key }, pw));
 }
-/** Поменять облака местами: запасное становится основным. */
-async function mirrorSwap() {
-  if (!mirrorCfg || !syncCfg) return;
-  if (!confirm('Сделать «' + cloudWhere(mirrorCfg) + '» основным облаком, а «' + cloudWhere(syncCfg) + '» — запасным?')) return;
-  const a = syncCfg, b = mirrorCfg;
-  clearTimeout(syncTimer);
-  syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
-  await kv.clear();
-  await syncSaveCfg(b);
-  mirrorMeta = { rev: '', last: '', err: '', files: [] };
-  await mirrorSaveCfg(a);
-  render(); syncNow(true);
+function importOldBackup(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    let d = null;
+    try { d = JSON.parse(r.result); } catch (e) { /* ниже */ }
+    if (!(d && d.app === 'my-budget' && d.enc)) { applyBackup(d); return; }
+    askBackupPassword(d.enc, (inner, pw) => applyBackup({ app: 'my-budget', data: inner.data, receipts: inner.receipts }, pw));
+  };
+  r.readAsText(file);
 }
-const cloudWhere = c => CLOUDS[c.kind].name + ' · ' + (c.kind === 'github' ? c.repo + ' / ' + c.dir : (c.kind === 'yandex' ? c.user + ' / ' : hostOf(c.url) + ' / ') + c.dir);
-const sameCloud = (a, b) => !!(a && b) && a.kind === b.kind && cleanDir(a.dir) === cleanDir(b.dir) && (a.kind === 'github' ? a.repo.toLowerCase() === b.repo.toLowerCase() : a.url.replace(/\/+$/, '') === b.url.replace(/\/+$/, '') && (a.kind === 'yandex' ? yaUser(a.user) === yaUser(b.user) : a.user === b.user));
-const yaUser = u => String(u || '').trim().toLowerCase().replace(YA_DOMAIN, '');
-
-/* ----- подключение ----- */
-/** Берёт базу из облака вместо локальной: ключ и мастер-пароль тоже становятся облачными. */
-async function adoptRemote(cfg, cloud, remote, password) {
-  const raw = await unwrapDek(password, remote); // неверный пароль — исключение
-  const key = await importDek(raw), data = await decryptRemote(remote, key);
-  await saveChain;
-  await files.clear(); await kv.clear();
-  mirrorDrop();
-  clearDraft();
-  try { if (bridge && bridge.bioClear) bridge.bioClear(); } catch (e) { /* нет оболочки */ }
-  dek = key; dekRaw = raw; encHead = headOf(remote);
-  syncApplying = true;
-  try {
-    state = normalize(data);
-    state.settings.lock = { enabled: true, enc: true, bio: false, salt: '', hash: '' };
-    save(); await saveChain;
-  } finally { syncApplying = false; }
-  localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY);
-  syncMeta = { rev: remote.rev, tag: remote.tag, dirty: false, last: new Date().toISOString(), err: '', files: remote.files || [] };
-  await syncSaveCfg(cfg);
-  await setBase(syncPlain());
-  addLog('adopt'); save();
-  applyTheme(); applySecure(); navStack = ['home']; render();
-  try { await pullFiles(cloud, syncMeta.files); } catch (e) { /* докачаются при следующей синхронизации */ }
-}
-function openCloudForm(mirror) {
-  mirror = mirror === true; // кнопка передаёт сюда событие клика
-  const f = { kind: mirror && syncCfg && syncCfg.kind === 'yandex' ? 'github' : 'yandex', url: '', user: '', pass: '', repo: '', token: '', dir: mirror && syncCfg ? syncCfg.dir : 'MoySeif' + (PID ? '-' + PID : '') };
-  openSheet(mirror ? 'Запасное облако' : 'Подключить облако', (body, close) => {
-    const inp = (k, o) => el('input', Object.assign({ value: f[k], autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: false, oninput: e => { f[k] = e.target.value; if (errBox.firstChild) errBox.textContent = ''; } }, o));
-    const secret = (k, o) => { const i = inp(k, Object.assign({ type: 'password' }, o)); return el('div', { class: 'row' }, el('div', { class: 'grow' }, i),
-      el('button', { type: 'button', 'aria-label': 'Показать пароль', title: 'Показать или скрыть', onclick: e => { const on = i.type === 'password'; i.type = on ? 'text' : 'password'; e.currentTarget.classList.toggle('on', on); } }, '👁')); };
-    const part = el('div'), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Подключить'), errBox = el('div');
-    const showErr = e2 => { errBox.textContent = ''; errBox.appendChild(cloudErrorBox(e2, f.kind)); errBox.scrollIntoView({ block: 'nearest' }); };
-    const help = (...lines) => el('ol', { class: 'muted', style: 'font-size:13px;padding-left:18px;margin:0 0 12px' }, lines.map(l => el('li', null, l)));
-    const draw = () => {
-      part.textContent = '';
-      if (f.kind === 'yandex') part.appendChild(el('div', null,
-        help('Откройте id.yandex.ru → «Безопасность» → «Пароли приложений».', 'Создайте пароль типа «Файлы (WebDAV)».', 'Введите сюда логин Яндекса и этот пароль приложения (не основной пароль от аккаунта).'),
-        field('Логин Яндекса', inp('user', { placeholder: 'ivanov или ivanov@yandex.ru', inputMode: 'email' })), field('Пароль приложения', secret('pass', { placeholder: '16 латинских букв' })),
-        bridge ? null : el('p', { class: 'warn', style: 'font-size:13px;margin-top:0' }, 'Яндекс Диск подключается из приложения на телефоне. В браузере на компьютере он не ответит — для него выберите GitHub.')));
-      else if (f.kind === 'webdav') part.appendChild(el('div', null,
-        el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Подойдёт любое облако с WebDAV: Nextcloud, Облако Mail.ru, Koofr, свой сервер или NAS. Адрес и пароль приложения смотрите в настройках облака.'),
-        field('Адрес WebDAV', inp('url', { placeholder: 'https://cloud.example.com/remote.php/dav/files/ivan', inputMode: 'url' })),
-        field('Логин', inp('user')), field('Пароль', secret('pass'))));
-      else part.appendChild(el('div', null,
-        help('Создайте на github.com приватный (Private) репозиторий, например my-safe, и поставьте галочку «Add a README».', 'Settings → Developer settings → Fine-grained tokens → Generate new token.', 'Repository access: только этот репозиторий. Permissions → Contents: Read and write.', 'Скопируйте токен сюда.'),
-        field('Репозиторий', inp('repo', { placeholder: 'логин/my-safe' })), field('Токен', secret('token', { placeholder: 'github_pat_…' }))));
-      part.appendChild(field('Папка в облаке', inp('dir', { maxLength: 80 })));
-    };
-    let busy = false;
-    body.appendChild(el('form', { autocomplete: 'off', onsubmit: async e => {
-      e.preventDefault();
-      if (busy) return;
-      const cfg = { kind: f.kind, dir: cleanDir(f.dir) };
-      if (f.kind === 'github') {
-        cfg.repo = f.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, ''); cfg.token = f.token.trim();
-        if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) { toast('Репозиторий — в виде логин/название'); return; }
-        if (!cfg.token) { toast('Вставьте токен'); return; }
-      } else {
-        cfg.url = f.kind === 'yandex' ? CLOUDS.yandex.dav : f.url.trim(); cfg.user = f.user.trim(); cfg.pass = f.pass;
-        if (!/^https?:\/\/[^\s/]+/i.test(cfg.url)) { toast('Адрес должен начинаться с https://'); return; }
-        if (/^http:/i.test(cfg.url) && !confirm('Адрес без https: логин и пароль от облака пойдут по сети открыто (сама база всё равно зашифрована). Продолжить?')) return;
-        if (!cfg.user || !cfg.pass) { toast('Введите логин и пароль'); return; }
-      }
-      errBox.textContent = '';
-      if (mirror) { connectMirror(cfg, close, v => { busy = v; btn.textContent = v ? 'Проверяю…' : 'Подключить'; }, showErr); return; }
-      busy = true; btn.textContent = 'Проверяю…';
-      try {
-        const got = await cloudLogin(cfg), cloud = got.cloud, remote = got.remote;
-        Object.assign(cfg, got.cfg);
-        if (!remote) {
-          if (!dek) { toast('В облаке пока пусто. Сначала поставьте мастер-пароль на этом устройстве'); busy = false; btn.textContent = 'Подключить'; return; }
-          syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
-          await syncSaveCfg(cfg);
-          addLog('cloud'); save();
-          close(); render(); syncNow(true);
-          return;
-        }
-        let same = false;
-        if (dek) { try { await decryptRemote(remote, dek); same = true; } catch (e2) { /* другой ключ */ } }
-        close();
-        if (same) { // это наша же база (например, облако подключают заново) — просто сливаем
-          syncMeta = { rev: '', tag: '', dirty: true, last: '', err: '', files: [] };
-          await kv.clear();
-          await syncSaveCfg(cfg);
-          addLog('cloud'); save();
-          render(); syncNow(true);
-        } else askAdopt(cfg, cloud, remote);
-      } catch (e2) { busy = false; btn.textContent = 'Подключить'; showErr(e2); }
-    } },
-    mirror ? el('p', { class: 'muted', style: 'margin-top:0' }, 'Вторая копия сейфа в другом облаке. Лучше выбрать облако другой компании: если одно пропадёт или заблокирует аккаунт, база останется во втором.') : null,
-    seg(Object.keys(CLOUDS).map(k => ({ value: k, label: CLOUDS[k].name })), f.kind, v => { f.kind = v; errBox.textContent = ''; draw(); }), part, errBox,
-    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, '🔐 В облако попадает только зашифрованный файл. Логин и пароль от облака хранятся на этом устройстве, тоже зашифрованными.'), btn));
-    draw();
-  });
-}
-/** Подключить запасное облако: проверяем доступ и что не затрём чужую базу. */
-async function connectMirror(cfg, close, setBusy, showErr) {
-  if (sameCloud(cfg, syncCfg)) { toast('Это то же облако и папка, что и основное. Выберите другое облако или другую папку'); return; }
-  setBusy(true);
-  try {
-    const got = await cloudLogin(cfg, true), cloud = got.cloud;
-    Object.assign(cfg, got.cfg);
-    let remote = got.remote, same = false;
-    if (remote && !remote.bad) { try { await decryptRemote(remote, dek); same = true; } catch (e2) { /* чужая база */ } }
-    if (remote && !same && !confirm('В этой папке облака уже лежит другой файл базы. Заменить его копией этого сейфа? Чтобы ничего не трогать — укажите другую папку.')) { setBusy(false); return; }
-    mirrorMeta = { rev: '', last: '', err: '', files: same ? remote.files || [] : [] };
-    await mirrorSaveCfg(cfg);
-    addLog('cloud'); save();
-    close(); render();
-    await mirrorPush(true);
-    render();
-    toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия сохранена: ' + CLOUDS[cfg.kind].name);
-  } catch (e2) { setBusy(false); if (showErr) showErr(e2); else toast(syncErrorText(e2)); }
-}
-/** В облаке уже лежит база с другим ключом: спрашиваем, что с ней делать. */
-function askAdopt(cfg, cloud, remote) {
-  openSheet('В облаке уже есть база', (body, close) => {
-    const pw = el('input', { type: 'password', autocomplete: 'off' }), btn = el('button', { class: 'primary', style: 'width:100%' }, 'Загрузить из облака');
-    const local = state.tx.length + state.logins.length + state.cards.length;
+/** Зашифрованная копия: спрашиваем мастер-пароль, которым она закрыта. */
+function askBackupPassword(enc, done) {
+  if (!subtle) { alert('Эта копия зашифрована, а в этом браузере шифрование недоступно.'); return; }
+  openSheet('Зашифрованная копия', (body, close) => {
+    const pw = el('input', { type: 'password', autocomplete: 'off' });
     let busy = false;
     body.appendChild(el('form', { onsubmit: async e => {
       e.preventDefault();
       if (busy) return;
-      if (local && !confirm('Данные на этом устройстве (операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ') будут заменены базой из облака. Продолжить?')) return;
-      busy = true; btn.textContent = 'Расшифровываю…';
-      try { await adoptRemote(cfg, cloud, remote, pw.value); close(); toast('Готово: база загружена из облака'); }
-      catch (e2) { busy = false; btn.textContent = 'Загрузить из облака'; toast(e2.message === 'key' ? syncErrorText(e2) : 'Мастер-пароль не подошёл'); }
-    } },
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'Сохранена ' + syncWhen(remote.at) + '. Введите мастер-пароль, которым она зашифрована, — на этом устройстве он станет паролем для входа.'),
-    field('Мастер-пароль от базы в облаке', pw), btn));
-    if (dek) body.appendChild(el('button', { class: 'danger', style: 'width:100%;margin-top:10px', onclick: async () => {
-      if (!confirm('База в облаке будет ЗАМЕНЕНА данными этого устройства. На других устройствах после этого придётся подключить облако заново. Продолжить?')) return;
-      close();
+      busy = true;
       try {
-        syncMeta = { rev: remote.rev, tag: remote.tag, dirty: true, last: '', err: '', files: [] };
-        await kv.clear(); await setBase(syncPlain());
-        await syncSaveCfg(cfg);
-        render(); syncNow(true);
-      } catch (e2) { toast(syncErrorText(e2)); }
-    } }, 'Нет, записать в облако это устройство'));
+        const key = await importDek(await unwrapDek(pw.value, enc));
+        const inner = JSON.parse(utf8d.decode(await aesDec(key, unb64(enc.iv), unb64(enc.ct))));
+        close(); done(inner, pw.value, key);
+      } catch (e2) { busy = false; toast('Пароль не подошёл'); }
+    } }, el('p', { class: 'muted', style: 'margin-top:0' }, 'Введите мастер-пароль, который стоял в приложении, когда сохраняли эту копию.'),
+    field('Пароль от копии', pw), el('button', { class: 'primary', style: 'width:100%' }, 'Открыть копию')));
     setTimeout(() => pw.focus(), 50);
   });
 }
-screens.cloud = view => {
-  view.appendChild(header('Облако'));
-  if (!subtle) { view.appendChild(el('div', { class: 'card' }, el('p', { class: 'exp', style: 'margin:0' }, 'В этом браузере шифрование недоступно, поэтому облако не подключить.'))); return; }
-  if (!syncCfg) {
-    view.appendChild(el('div', { class: 'card' }, el('h2', null, '☁️ Синхронизация между устройствами'),
-      el('p', { class: 'muted', style: 'margin-top:0' }, 'Бюджет и пароли будут сами сохраняться в ваше облако и появляться на всех ваших устройствах. В облако уходит только зашифрованный файл — прочитать его без мастер-пароля не сможет никто, включая владельца облака.'),
-      dek ? el('button', { class: 'primary', onclick: openCloudForm }, 'Подключить облако')
-        : el('div', { class: 'row', style: 'flex-wrap:wrap' }, el('button', { class: 'primary', onclick: openPasswordForm }, '🔐 Сначала поставить мастер-пароль'),
-          el('button', { onclick: openCloudForm }, 'У меня уже есть база в облаке'))));
-    view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Подходят Яндекс Диск, любое облако с WebDAV (Nextcloud, Mail.ru, свой сервер) и приватный репозиторий GitHub. Своего сервера у приложения нет — данные лежат только у вас.'));
-    return;
+async function applyBackup(d, password) {
+  let next = null, receipts = {};
+  try {
+    if (d && d.app === 'my-budget' && d.data) { next = normalize(d.data); receipts = d.receipts || {}; }
+    else if (d && Array.isArray(d.tx) && d.cats && Array.isArray(d.cats.expense)) next = normalize(migrateV1(d));
+  } catch (e) { next = null; }
+  if (!next) { alert('Это не файл копии ' + APP_NAME + ', «Моего сейфа» или «Моего бюджета».'); return; }
+  if (!confirm('Заменить данные на этом устройстве (операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ') данными из копии (операций: ' + next.tx.length + ', паролей: ' + next.logins.length + ')?')) return;
+  next.settings.lock = state.settings.lock;
+  const hasSecrets = next.cards.length || next.logins.length || next.pwFolders.length;
+  let encrypted = false, dropped = false;
+  if (!dek && hasSecrets && password && subtle) {
+    // Восстанавливаем зашифрованную копию, а мастер-пароля на устройстве ещё нет.
+    // Включаем шифрование тем же паролем из копии — тогда пароли и карты сохраняются.
+    state = next;
+    try { await vault.enable(password); encrypted = true; }
+    catch (e) { dek = dekRaw = encHead = null; }
   }
-  view.appendChild(el('div', { class: 'card' + (syncMeta.err ? '' : ' hero') }, el('div', { class: 'l' }, cloudWhere(syncCfg)),
-    el('div', { class: 'big', style: 'font-size:22px' }, syncBusy ? '🔄 Синхронизация…' : syncMeta.err ? '⚠️ Не синхронизировано' : syncMeta.dirty ? '⏳ Есть неотправленные изменения' : '✅ Всё сохранено в облаке'),
-    syncMeta.err ? el('p', { class: 'exp', style: 'margin-bottom:0' }, syncMeta.err) : el('div', { class: 'l', style: 'margin-top:6px' }, syncMeta.last ? 'Последняя синхронизация: ' + syncWhen(syncMeta.last) : 'Ещё не синхронизировалось')));
+  if (!encrypted) {
+    dropped = !dek && hasSecrets;
+    if (!dek) { next.cards = []; next.logins = []; next.pwTrash = []; next.pwFolders = []; }
+    state = next; save();
+  }
+  clearDraft();
+  await files.clear();
+  const used = {};
+  usedFiles(state).forEach(id => { used[id] = 1; });
+  for (const k of Object.keys(receipts)) if (used[k] && typeof receipts[k] === 'string' && DATA_RE.test(receipts[k])) await rput(k, receipts[k]);
+  let lost = 0;
+  if (Array.isArray(d.big) && d.bin) { // крупные файлы: читаем кусками, расшифровываем ключом копии, кладём под ключ этого устройства
+    const f = d.bin.file, total = d.big.reduce((s, b) => s + (b.n | 0), 0);
+    let at = d.bin.at, done = 0;
+    for (const b of d.big) {
+      let blob = new Blob([], { type: b.mime || 'application/octet-stream' }), ok = true;
+      for (let i = 0; i < (b.n | 0); i++) {
+        const len = at + 4 <= f.size ? readU32(new Uint8Array(await f.slice(at, at + 4).arrayBuffer())) : -1;
+        if (len < 0 || at + 4 + len > f.size) { ok = false; at = f.size; break; }
+        at += 4;
+        if (used[b.id] && ok) {
+          let u = new Uint8Array(await f.slice(at, at + len).arrayBuffer());
+          if (d.key) { try { u = await aesDec(d.key, u.subarray(0, 12), u.subarray(12)); } catch (e) { ok = false; } }
+          if (ok) blob = new Blob([blob, u], { type: blob.type });
+        }
+        at += len; done++;
+        if (total > 1) toast('📂 Загружаю файлы… ' + Math.round(done / total * 100) + '%');
+      }
+      if (!used[b.id]) continue;
+      if (ok) { try { await putAttachment(b.id, blob); } catch (e) { ok = false; } }
+      if (!ok) lost++;
+    }
+  }
+  addLog('restore'); save();
+  applySecure(); applyTheme(); navStack = ['home']; render();
+  if (typeof scheduleRemindersSoon === 'function') scheduleRemindersSoon();
+  toast((encrypted ? 'Восстановлено. База зашифрована паролем из этой копии.' : dropped ? 'Восстановлено. Карты и пароли не перенесены: сначала поставьте пароль' : 'Данные восстановлены')
+    + (lost ? ' Не удалось прочитать файлов: ' + lost : ''));
+}
+
+/* ----- экран «Копия базы» ----- */
+function backupAgo() {
+  const at = state.settings.backupAt;
+  if (!at) return '';
+  const n = daysBetween(at, todayStr());
+  return n <= 0 ? 'сегодня' : n === 1 ? 'вчера' : n + ' ' + plural(n, 'день', 'дня', 'дней') + ' назад';
+}
+const backupOld = () => !state.settings.backupAt || daysBetween(state.settings.backupAt, todayStr()) >= 30;
+function backupFileInput() {
+  const file = el('input', { type: 'file', class: 'bkfile', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
+  return file;
+}
+screens.backup = view => {
+  view.appendChild(header('Копия базы'));
+  const ago = backupAgo(), nFiles = usedFiles(state).length;
+  view.appendChild(el('div', { class: 'card' + (backupOld() ? '' : ' hero') }, el('div', { class: 'l' }, 'Последняя копия'),
+    el('div', { class: 'big', style: 'font-size:22px' }, ago ? (backupOld() ? '⏳ ' : '✅ ') + ago[0].toUpperCase() + ago.slice(1) : '⚠️ Ещё не сохраняли'),
+    el('div', { class: 'l', style: 'margin-top:6px' }, 'Операций: ' + state.tx.length + ', паролей: ' + state.logins.length + ', людей: ' + state.people.length + (nFiles ? ', файлов и фото: ' + nFiles : ''))));
+  const file = backupFileInput();
   view.appendChild(el('div', { class: 'row', style: 'flex-wrap:wrap;margin-bottom:12px' },
-    el('button', { class: 'primary', disabled: syncBusy, onclick: () => syncNow(true) }, '🔄 Синхронизировать сейчас'),
-    el('button', { class: 'danger', onclick: async () => {
-      if (!confirm('Отключить облако на этом устройстве? Данные останутся и здесь, и в облаке, но перестанут обновляться.' + (mirrorCfg ? ' Запасная копия тоже перестанет обновляться.' : ''))) return;
-      await syncDisconnect(); render(); toast('Облако отключено');
-    } }, 'Отключить')));
-  view.appendChild(mirrorCard());
-  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как это работает'),
-    el('div', { class: 'dline' }, el('span', null, '🔁'), el('div', null, 'Изменения отправляются сами через несколько секунд и при каждом входе. Без интернета всё работает как обычно — отправится позже.')),
-    el('div', { class: 'dline' }, el('span', null, '📱'), el('div', null, 'На другом устройстве откройте меню ☰ → «Облако», подключите то же облако и введите ваш мастер-пароль — база загрузится.')),
-    el('div', { class: 'dline' }, el('span', null, '🤝'), el('div', null, 'Если меняли на двух устройствах сразу — изменения сливаются по записям. Когда одну и ту же запись изменили в двух местах, остаётся одна правка (у паролей — более свежая).')),
-    el('div', { class: 'dline' }, el('span', null, '🔐'), el('div', null, 'Файл в облаке зашифрован AES-256 вашим мастер-паролем. Забудете пароль — расшифровать базу не сможет никто.'))));
+    el('button', { class: 'primary', onclick: async () => { if (await exportBackup()) render(); } }, '💾 Сохранить копию'),
+    el('button', { onclick: () => file.click() }, '📂 Загрузить из копии'), file));
+  if (!dek) view.appendChild(el('div', { class: 'banner bad' }, el('div', { class: 'grow' }, el('b', null, '🔓 Копия не будет зашифрована'),
+    el('div', null, 'Без мастер-пароля всё в файле читается как есть, а карты и пароли в копию не попадут. Прежде чем носить копию на флешке, поставьте мастер-пароль.')),
+    subtle ? el('button', { class: 'small primary', onclick: openPasswordForm }, 'Поставить') : null));
+  const line = (i, t) => el('div', { class: 'dline' }, el('span', null, i), el('div', null, t));
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Как хранить на флешке'),
+    line('🔌', 'Программа работает без интернета: всё лежит только на этом устройстве. Сохраняйте копию на флешку — тогда база не потеряется, даже если телефон или компьютер сломается.'),
+    line('💻', 'На компьютере: вставьте флешку, нажмите «Сохранить копию» и в окне сохранения выберите флешку.'),
+    line('📱', 'На телефоне: подключите флешку через переходник (OTG) и выберите её в окне сохранения. Или сохраните копию в «Загрузки», а потом перенесите файл на флешку через компьютер.'),
+    line('🔐', 'Копия зашифрована вашим мастер-паролем (AES-256): без него чужой человек ничего не прочитает, даже найдя флешку. Забудете пароль — открыть копию не сможет никто.'),
+    line('🔁', 'Перенести на другое устройство: установите ' + APP_NAME + ', нажмите ☰ → «Копия базы» → «Загрузить из копии», выберите файл и введите мастер-пароль.'),
+    line('🗂️', 'Храните две-три последние копии в разных местах: на флешке и, например, на компьютере. Файл называется «Warden-дата.warden».'),
+    bridge && bridge.platform === 'windows' ? line('🧳', 'Переносная версия для Windows (архив «portable») работает прямо с флешки: распакуйте её на флешку — и программа, и база будут храниться там, в папке Warden-data.') : null));
 };
-/** Карточка запасного облака на экране «Облако». */
-function mirrorCard() {
-  if (!mirrorCfg) return el('div', { class: 'card mirror' }, el('h2', null, '🪞 Запасная копия'),
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'Сейф будет сохраняться сразу в два облака — например, в Яндекс Диск и GitHub. Если одно облако пропадёт или заблокирует аккаунт, база останется во втором.'),
-    el('button', { onclick: () => openCloudForm(true) }, '＋ Подключить второе облако'));
-  const st = mirrorBusy ? '🔄 Сохраняю копию…' : mirrorMeta.err ? '⚠️ ' + mirrorMeta.err : mirrorMeta.last ? '✅ Копия от ' + syncWhen(mirrorMeta.last) + (mirrorMeta.rev === syncMeta.rev ? '' : ' — обновится после синхронизации') : '⏳ Копия ещё не сохранена';
-  return el('div', { class: 'card mirror' }, el('h2', null, '🪞 Запасная копия'),
-    el('div', { class: 'muted', style: 'font-size:13px' }, cloudWhere(mirrorCfg)),
-    el('p', { class: mirrorMeta.err ? 'exp' : '', style: 'margin:8px 0 10px' }, st),
-    el('div', { class: 'row', style: 'flex-wrap:wrap' },
-      el('button', { disabled: mirrorBusy || syncBusy, onclick: async () => { await mirrorPush(true); render(); toast(mirrorMeta.err ? '🪞 ' + mirrorMeta.err : '🪞 Запасная копия обновлена'); } }, '🔄 Обновить копию'),
-      el('button', { onclick: mirrorSwap }, '⇄ Сделать основным'),
-      el('button', { class: 'ghost', onclick: () => { if (confirm('Отключить запасное облако? Файл в нём останется, но перестанет обновляться.')) { mirrorDrop(); render(); toast('Запасное облако отключено'); } } }, 'Отключить')),
-    el('p', { class: 'muted', style: 'font-size:12px;margin:10px 0 0' }, 'Копия обновляется сама после каждой синхронизации. Если основное облако недоступно — на новом устройстве подключите запасное как обычное облако: база загрузится из него тем же мастер-паролем.'));
+/** Напоминание на главной: копию давно не сохраняли. «Позже» — не напоминать неделю. */
+function backupBanner(view) {
+  const st = state.settings, t = todayStr();
+  if (!backupOld() || (st.backupNag && st.backupNag > t)) return;
+  if (state.tx.length + state.logins.length + state.people.length < 5) return;
+  view.appendChild(el('div', { class: 'banner' },
+    el('div', { class: 'grow' }, el('b', null, '💾 ' + (st.backupAt ? 'Давно не сохраняли копию базы' : 'Сохраните копию базы')),
+      el('div', { class: 'muted' }, st.backupAt ? 'Последняя — ' + backupAgo() + '. Скиньте свежую на флешку.' : 'Всё хранится только на этом устройстве. Скиньте копию на флешку.')),
+    el('button', { class: 'small primary', onclick: async () => { if (await exportBackup()) render(); } }, 'Сохранить'),
+    el('button', { class: 'small', onclick: () => { st.backupNag = addDays(t, 7); commit(); } }, 'Позже')));
 }
 
 /* ---------- журнал входов ----------
-   Кто и когда открывал базу. Журнал лежит внутри зашифрованной базы и синхронизируется: видно входы со всех устройств. */
+   Кто и когда открывал базу. Журнал лежит внутри зашифрованной базы и попадает в её копию. */
 const DEV_KEY = 'my-safe-device', FAILS_KEY = 'my-budget-fails' + SFX;
 function guessDevice() {
   const ua = navigator.userAgent || '';
@@ -10576,7 +9979,7 @@ screens.journal = view => {
       el('span', { class: 'muted num' }, logWhen(x.t))));
   });
   view.appendChild(c);
-  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Хранятся последние 300 событий. Если видите вход, которого не делали, или незнакомое устройство — сразу смените мастер-пароль в настройках, а пароль от облака — в самом облаке.'));
+  view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Хранятся последние 300 событий. Если видите вход, которого не делали, или незнакомое устройство — сразу смените мастер-пароль в настройках.'));
 };
 
 /* ---------- автозаполнение (приложение на телефоне) ----------
@@ -10664,7 +10067,7 @@ screens.about = view => {
   const li = (ic, b, t) => el('div', { class: 'dline' }, el('span', null, ic), el('div', null, el('b', null, b), t ? ' — ' + t : ''));
   sec('Что это',
     '«' + APP_NAME + '» — личное приложение Wandemin Company, которое заменяет сразу несколько программ: домашнюю бухгалтерию, менеджер паролей с хранилищем документов, личную базу знакомых и зашифрованное хранилище файлов. Всё лежит в одной зашифрованной базе под одним мастер-паролем и одинаково работает на телефоне и в браузере на компьютере.',
-    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Данные принадлежат только вам — на вашем устройстве и, если захотите, в вашем же облаке.',
+    'Приложение сделано «под себя»: без рекламы, без подписок, без регистрации и без собственного сервера. Программа работает без интернета: данные лежат только на вашем устройстве и в копиях, которые вы сами сохраните — например, на флешке.',
     el('p', { class: 'vkline' }, 'Я ВКонтакте: ', el('a', { href: 'https://vk.com/warderss', onclick: e => { e.preventDefault(); openUrl('https://vk.com/warderss'); } }, 'vk.com/warderss')));
   view.appendChild(thanksCard());
   sec('💰 Деньги',
@@ -10688,7 +10091,7 @@ screens.about = view => {
     li('📎', 'Вложения', 'сканы и фото документов, PDF — зашифрованы вместе с базой'),
     li('⚡', 'Автозаполнение', 'на телефоне приложение само подставляет логин и пароль в других приложениях и в браузере'),
     li('📷', 'QR-коды 2FA', 'сканер камерой, с картинки, из буфера или с экрана компьютера; перенос из Google Authenticator'),
-    li('🎲', 'Генератор и проверка', 'случайные и запоминаемые пароли; поиск слабых, повторяющихся и попавших в утечки'),
+    li('🎲', 'Генератор и проверка', 'случайные и запоминаемые пароли; поиск слабых, повторяющихся и давно не менявшихся'),
     li('🕵️', 'Взломай сам себя', 'приложение на глазах подбирает пароль, как злоумышленник, и показывает, сколько он продержится'),
     li('🤝', 'Передача', 'поделиться одной записью: она шифруется одноразовым кодом и живёт ограниченное время'),
     li('📥', 'Перенос', 'импорт из Bitwarden, Chrome, Firefox, LastPass, KeePass и экспорт обратно'));
@@ -10707,7 +10110,7 @@ screens.about = view => {
     li('🔗', 'Связи', 'кто кому жена, брат или начальник; долги этого человека из бюджета'),
     li('📥', 'Перенос', 'импорт и экспорт телефонной книги в формате vCard (.vcf)'));
   sec('📁 Файлы',
-    'Любые файлы до 500 МБ: фото, видео, музыка, документы, архивы. Каждый файл шифруется тем же мастер-паролем и уходит в ваше облако вместе с базой.',
+    'Любые файлы до 500 МБ: фото, видео, музыка, документы, архивы. Каждый файл шифруется тем же мастер-паролем и попадает в копию базы вместе со всем остальным.',
     li('🖼️', 'Фото и видео', 'сеткой, с превью; открываются на весь экран'),
     li('🎵', 'Музыка', 'встроенный плеер с очередью — слушайте прямо в приложении'),
     li('📄', 'Документы', 'PDF, таблицы, архивы — открыть или сохранить обычную копию на устройство'));
@@ -10718,9 +10121,10 @@ screens.about = view => {
     li('🛒', 'Список покупок', 'что закончилось, просрочено и чего не хватает в базовой аптечке'));
   sec('🎁 Итоги года',
     'В декабре — ваш год в «' + APP_NAME + '» карточками: главные траты, лучший месяц, сколько удалось отложить, сейф и люди. Картинкой можно поделиться — на ней нет сумм, имён и названий.');
-  sec('☁️ Облако и устройства',
-    'Синхронизация идёт через ваше собственное облако: Яндекс Диск, любой сервер WebDAV (Nextcloud, Облако Mail.ru, домашний NAS) или приватный репозиторий GitHub. Туда попадает только зашифрованный файл.',
-    'Можно работать без интернета: изменения отправятся позже. Если база менялась на двух устройствах, правки сливаются по отдельным записям.',
+  sec('💾 Без интернета, копия на флешке',
+    'Программа не отправляет данные в интернет: ни облака, ни серверов, ни проверок по сети. Всё хранится только на этом устройстве. В сеть она ходит лишь за значками сайтов в паролях (это выключается в настройках).',
+    'Чтобы не потерять базу и перенести её на другое устройство — ☰ → «Копия базы» → «Сохранить копию». Получится один файл со всем сразу: операции, пароли, карты, люди, фото и файлы. Он зашифрован мастер-паролем — его можно спокойно носить на флешке.',
+    'Переносная версия для Windows работает прямо с флешки: и программа, и база лежат на ней.',
     'В журнале входов видно, когда и с какого устройства открывали базу и сколько раз пароль вводили неверно.');
   sec('🔐 Как защищены данные',
     li('🧱', 'Шифрование', 'AES-256-GCM; ключ базы случайный и закрыт мастер-паролем через PBKDF2-SHA256 (250 000 итераций)'),
@@ -10729,10 +10133,10 @@ screens.about = view => {
     li('🫥', 'Скрытый сейф', 'второй пароль-обманка открывает отдельный подставной сейф — на случай, когда телефон заставляют разблокировать'),
     li('📸', 'Фото незваного гостя', 'если включить, после нескольких неверных паролей фронтальная камера тихо фотографирует того, кто пытается войти; снимок зашифрован и виден только вам'),
     li('⏱️', 'Автоблокировка', 'база закрывается в фоне; буфер обмена очищается после копирования пароля; снимки экрана можно запретить'),
-    li('🌐', 'Сеть', 'приложение обращается только к вашему облаку и, по вашей кнопке, к базе утечек Have I Been Pwned (туда уходят 5 символов хеша, не пароль)'));
+    li('🔌', 'Сеть', 'данные никуда не уходят: в сеть программа ходит только за значками сайтов (уходит лишь адрес сайта, выключается в настройках), все остальные запросы она блокирует сама — и на телефоне, и в версии для Windows'));
   sec('Если что-то случилось',
-    li('💾', 'Запасная копия', '«Настройки → Сохранить копию» — зашифрованный файл, из которого восстанавливается всё'),
-    li('📱', 'Новый телефон', 'установите приложение, откройте меню ☰ → «Облако», подключите то же облако и введите мастер-пароль'),
+    li('💾', 'Запасная копия', '☰ → «Копия базы» → «Сохранить копию» — зашифрованный файл, из которого восстанавливается всё. Храните его на флешке'),
+    li('📱', 'Новый телефон или компьютер', 'установите приложение, откройте ☰ → «Копия базы» → «Загрузить из копии», выберите файл с флешки и введите мастер-пароль'),
     li('❓', 'Забыт мастер-пароль', 'расшифровать базу не сможет никто, включая автора приложения. Остаётся только стереть данные и начать заново'));
   view.appendChild(el('div', { class: 'card' }, el('button', { class: 'item', onclick: () => { bump('changelog'); go('changelog'); } }, el('span', { class: 'ic' }, '🆕'), el('span', { class: 't' }, el('b', null, 'История версий'), el('small', null, 'Что менялось по версиям')), el('span', { class: 'muted' }, '›')),
     el('button', { class: 'item', onclick: () => go('feedback') }, el('span', { class: 'ic' }, '✉️'), el('span', { class: 't' }, el('b', null, 'Обратная связь')), el('span', { class: 'muted' }, '›')),
@@ -10867,59 +10271,40 @@ const CONSENT_KEY = 'my-safe-consent', CONSENT_VER = '1';
 function consented() { try { return localStorage.getItem(CONSENT_KEY) === CONSENT_VER; } catch (e) { return true; } }
 function markConsent() { try { localStorage.setItem(CONSENT_KEY, CONSENT_VER); } catch (e) { /* не страшно */ } }
 
-/* Тексты документов: русский — основной, английский для остальных языков (иначе показываем русский). */
+/* Тексты документов (приложение только на русском). */
 const LEGAL = {
   privacy: {
     title: 'Политика конфиденциальности',
     ru: [
-      ['Коротко', APP_NAME + ' не собирает ваши данные. Всё хранится на вашем устройстве, а при желании — в вашем собственном облаке. У приложения нет сервера, автор не получает и не видит ваши записи.'],
-      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события и настройки хранятся локально на устройстве. Если вы подключите облако (Яндекс Диск, WebDAV или GitHub) — зашифрованная копия хранится там, в вашем аккаунте. Если подключите второе, запасное облако — туда уходит та же зашифрованная копия. Ключи от облаков хранятся на устройстве.'],
+      ['Коротко', APP_NAME + ' не собирает ваши данные и не отправляет их в интернет. Всё хранится только на вашем устройстве и в копиях, которые вы сами сохраните (например, на флешке). У приложения нет сервера, автор не получает и не видит ваши записи.'],
+      ['Какие данные и где', 'Операции, счета, пароли, документы, карты, люди, события, файлы и настройки хранятся локально на устройстве. Копия базы сохраняется в файл только по вашей кнопке и туда, куда вы сами укажете (флешка, папка на компьютере). Если стоит мастер-пароль, копия зашифрована им.'],
       ['Шифрование', 'Если вы поставите мастер-пароль, база шифруется AES-256; ключ закрывается вашим паролем. Пароль нигде не сохраняется и не передаётся. Автор не может восстановить ваши данные или пароль.'],
-      ['Выход в сеть', 'Приложение обращается в сеть только: (1) к вашему облаку, которое вы сами подключили; (2) по вашему нажатию — к сервису проверки утечек Have I Been Pwned, куда уходят лишь первые 5 символов хеша пароля (сам пароль не передаётся). Рекламы, аналитики и трекеров нет.'],
-      ['Разрешения (Android)', 'Интернет — для вашего облака и проверки утечек. Отпечаток — для входа. Уведомления — для напоминаний о датах и сроках годности. Камера/файлы — чтобы прикрепить фото и сканы, считать QR-код (2FA, чек, квитанция ЖКХ). Все разрешения используются только по вашему действию.'],
+      ['Выход в сеть', 'Приложение не выходит в интернет: ни облака, ни серверов, ни проверок по сети. Единственное исключение — значки сайтов в паролях: по адресу сайта (например, vk.com) картинка берётся у сервиса значков Яндекса, туда не уходит ничего, кроме этого адреса; значки выключаются в настройках, и тогда приложение совсем не выходит в сеть. Все остальные запросы в сеть приложение блокирует само (и на Android, и в версии для Windows). Рекламы, аналитики и трекеров нет. Ссылки на сайты (например, у записи пароля) открываются во внешнем браузере только по вашему нажатию.'],
+      ['Разрешения (Android)', 'Интернет не запрашивается. Отпечаток — для входа. Уведомления — для напоминаний о датах и сроках годности. Камера/файлы — чтобы прикрепить фото и сканы, считать QR-код (2FA, чек, квитанция ЖКХ). Все разрешения используются только по вашему действию.'],
       ['Камера и QR-коды', 'Кадры с камеры обрабатываются прямо на устройстве и никуда не отправляются. Данные чека и квитанции читаются из самого QR-кода, а у PDF-чека — из текста файла: приложение не обращается ни в налоговую, ни в банк, ни к поставщикам услуг.'],
-      ['Фото незваного гостя', 'Выключено, пока вы сами не включите его в настройках безопасности. Тогда после нескольких неверных паролей фронтальная камера делает снимок без вашего нажатия. Снимок шифруется сразу, хранится только на этом устройстве (последние 10), в облако не уходит; посмотреть и удалить его можно только после входа вашим паролем.'],
-      ['Медкарта на экране входа', 'Выключено, пока вы сами не отметите у медкарты «Показывать на экране входа». Тогда эта карта (имя, дата рождения, группа крови, аллергии, болезни, лекарства, полис ОМС, кому звонить) хранится на устройстве отдельной незашифрованной копией — чтобы врач или спасатель прочитал её без пароля. Остальные данные остаются зашифрованными. Копия не уходит в облако и удаляется, когда вы снимаете отметку или стираете данные.'],
+      ['Фото незваного гостя', 'Выключено, пока вы сами не включите его в настройках безопасности. Тогда после нескольких неверных паролей фронтальная камера делает снимок без вашего нажатия. Снимок шифруется сразу, хранится только на этом устройстве (последние 10), в копию базы не попадает; посмотреть и удалить его можно только после входа вашим паролем.'],
+      ['Медкарта на экране входа', 'Выключено, пока вы сами не отметите у медкарты «Показывать на экране входа». Тогда эта карта (имя, дата рождения, группа крови, аллергии, болезни, лекарства, полис ОМС, кому звонить) хранится на устройстве отдельной незашифрованной копией — чтобы врач или спасатель прочитал её без пароля. Остальные данные остаются зашифрованными. Копия хранится только на этом устройстве и удаляется, когда вы снимаете отметку или стираете данные.'],
       ['Дети', 'Приложение не предназначено для детей младше 13 лет без согласия родителей.'],
       ['Изменения', 'Политика может обновляться; дата и версия указываются в приложении.'],
       ['Контакт', 'Автор: Wandemin (Wandemin Company). Адрес для связи будет добавлен позже; пока — через кнопку «Предложить идею» в настройках.']
-    ],
-    en: [
-      ['In short', APP_NAME + ' does not collect your data. Everything is stored on your device and, if you choose, in your own cloud. The app has no server; the author never receives or sees your records.'],
-      ['What and where', 'Transactions, accounts, passwords, documents, cards, people, events and settings are stored locally. If you connect a cloud (Yandex Disk, WebDAV or GitHub), an encrypted copy is kept there in your own account. Cloud keys stay on your device.'],
-      ['Encryption', 'If you set a master password, the database is encrypted with AES-256; the key is sealed by your password. The password is never stored or transmitted. The author cannot recover your data or password.'],
-      ['Network', 'The app goes online only: (1) to your own connected cloud; (2) on your tap, to the Have I Been Pwned breach-check service, which receives only the first 5 characters of a password hash (never the password). No ads, analytics or trackers.'],
-      ['Permissions (Android)', 'Internet — for your cloud and breach checks. Fingerprint — for sign-in. Notifications — for date reminders. Camera/files — to attach photos and scans. All are used only on your action.'],
-      ['Children', 'Not intended for children under 13 without parental consent.'],
-      ['Changes', 'This policy may be updated; the date and version are shown in the app.'],
-      ['Contact', 'Author: Wandemin (Wandemin Company). A contact address will be added later; for now use the “Send feedback” button in settings.']
     ]
   },
   terms: {
     title: 'Условия использования',
     ru: [
       ['Принятие', 'Устанавливая и используя ' + APP_NAME + ', вы соглашаетесь с этими условиями и с Политикой конфиденциальности.'],
-      ['Что это', APP_NAME + ' — личное приложение для учёта денег, хранения паролей и заметок о людях. Оно работает на вашем устройстве и в вашем облаке.'],
-      ['Ваша ответственность', 'Вы отвечаете за свой мастер-пароль и за резервные копии. Если вы забудете мастер-пароль, восстановить зашифрованные данные будет невозможно. Регулярно делайте копию («Настройки → Сохранить копию»).'],
+      ['Что это', APP_NAME + ' — личное приложение для учёта денег, хранения паролей и заметок о людях. Оно работает на вашем устройстве без интернета.'],
+      ['Ваша ответственность', 'Вы отвечаете за свой мастер-пароль и за резервные копии. Если вы забудете мастер-пароль, восстановить зашифрованные данные будет невозможно. Регулярно сохраняйте копию базы на флешку (☰ → «Копия базы»).'],
       ['Без гарантий', 'Приложение предоставляется «как есть», без гарантий. Автор не несёт ответственности за утрату данных, упущенную выгоду или иной ущерб в пределах, допустимых законом.'],
       ['Допустимое использование', 'Не используйте приложение для незаконных целей и не храните чужие данные без права на это.'],
       ['Безопасность', 'Приложение использует стандартные методы шифрования, но не проходило независимый аудит безопасности. Оценивайте риски сами.'],
       ['Изменения', 'Условия могут меняться; продолжая пользоваться приложением, вы принимаете новую версию.']
-    ],
-    en: [
-      ['Acceptance', 'By installing and using ' + APP_NAME + ' you agree to these Terms and to the Privacy Policy.'],
-      ['What it is', APP_NAME + ' is a personal app for money tracking, password storage and notes about people. It runs on your device and your own cloud.'],
-      ['Your responsibility', 'You are responsible for your master password and your backups. If you forget the master password, encrypted data cannot be recovered. Back up regularly (Settings → Save backup).'],
-      ['No warranty', 'The app is provided “as is”, without warranties. The author is not liable for data loss, lost profit or other damages to the extent permitted by law.'],
-      ['Acceptable use', 'Do not use the app for unlawful purposes or to store other people’s data without the right to do so.'],
-      ['Security', 'The app uses standard encryption but has not undergone an independent security audit. Assess the risks yourself.'],
-      ['Changes', 'These Terms may change; by continuing to use the app you accept the new version.']
     ]
   }
 };
 function legalDoc(kind) {
-  const L = LEGAL[kind], lang = curLang() === 'ru' ? 'ru' : (L.en ? 'en' : 'ru');
-  return { title: L.title, sections: L[lang] || L.ru };
+  const L = LEGAL[kind];
+  return { title: L.title, sections: L.ru };
 }
 function legalScreen(kind) {
   return view => {
@@ -10954,9 +10339,7 @@ function showConsent(done) {
     el('h1', { style: 'text-align:center;margin:6px 0' }, APP_NAME),
     el('p', { class: 'muted', style: 'text-align:center;margin:0 0 14px' }, APP_TAGLINE),
     Object.keys(LANGS).length > 1 ? el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Язык / Language'), lang) : null,
-    el('p', { style: 'margin:10px 0 0' }, tr('Добро пожаловать') + '! ' + (curLang() === 'ru'
-      ? APP_NAME + ' хранит ваши данные только на устройстве и, по желанию, в вашем облаке. У приложения нет сервера, автор ничего о вас не собирает.'
-      : APP_NAME + ' keeps your data on your device and, optionally, in your own cloud. The app has no server and the author collects nothing about you.')),
+    el('p', { style: 'margin:10px 0 0' }, tr('Добро пожаловать') + '! ' + APP_NAME + ' работает без интернета и хранит ваши данные только на устройстве. У приложения нет сервера, автор ничего о вас не собирает.'),
     el('div', { class: 'row', style: 'margin:12px 0;flex-wrap:wrap' },
       el('button', { onclick: () => openDoc('privacy') }, '📄 ' + tr('Политика конфиденциальности')),
       el('button', { onclick: () => openDoc('terms') }, '📄 ' + tr('Условия использования'))),
@@ -12118,7 +11501,7 @@ async function pdfThumb(id) {
 /** Просмотр PDF: на компьютере и в браузере — встроенный просмотрщик, на телефоне — страницы картинками. */
 async function viewPdf(id, name, onDelete) {
   const raw = await getAttachment(id);
-  if (!raw) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return; }
+  if (!raw) { toast('Файл не найден на этом устройстве'); return; }
   const blob = raw.type === 'application/pdf' ? raw : new Blob([raw], { type: 'application/pdf' });
   let url = '', content;
   if (window.AndroidBridge) {

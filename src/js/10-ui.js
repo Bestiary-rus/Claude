@@ -215,7 +215,7 @@ function render() {
   liveIcon();
   if (typeof i18nApply === 'function') { i18nApply(view); i18nApply($('nav')); }
 }
-/** Запись изменилась: ставит отметку времени — по ней при синхронизации выбирается более свежая версия. */
+/** Запись изменилась: ставит отметку времени изменения. */
 const touch = o => { o.upd = Date.now(); return o; };
 function commit() { checkAch(); logWorth(); save(); render(); }
 function header(title, extra) {

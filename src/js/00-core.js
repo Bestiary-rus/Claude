@@ -2,10 +2,11 @@
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '2.1.4';
+const APP_VERSION = '2.2';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху), без дат. items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '2.2', items: ['Программа больше не отправляет данные в интернет: облако и проверка паролей по базе утечек убраны. Всё хранится только на устройстве', 'Копия базы на флешку: ☰ → «Копия базы». Один файл со всем сразу — операции, пароли, карты, люди, фото и файлы любого размера, зашифрован мастер-паролем', 'Копия пишется прямо туда, куда выберете: на компьютере — в окне «Сохранить как», на телефоне — на флешку через переходник или в «Загрузки»', 'Перенос на другое устройство — «Загрузить из копии» и мастер-пароль', 'Напоминание на главной, если копию давно не сохраняли', 'Настройки облаков, оставшиеся на устройстве, стираются сами', 'В сеть программа ходит только за значками сайтов в паролях (выключается в настройках) — любые другие запросы она блокирует сама, и на телефоне, и в версии для Windows'] },
   { v: '2.1.4', items: ['Если облако не пустило — в подсказке видно каждую попытку: с каким логином, какой запрос и что ответил сервер', 'Подсказка для Яндекс Диска: как проверить пароль приложения без Warden'] },
   { v: '2.1.3', items: ['Исправлено: Яндекс Диск отвечал «ошибкой 400», пока в нём не было папки сейфа — теперь приложение понимает, что облако пустое, и создаёт папку само', 'Если на логин без @yandex.ru Яндекс отвечает 400 — приложение пробует логин с @yandex.ru'] },
   { v: '2.1.2', items: ['Исправлено: Яндекс Диск мог отвечать «ошибкой 400» при записи базы — теперь запросы к нему идут так, как ждёт Яндекс', 'Если облако всё же отказало — в ошибке видно, на каком шаге и что ответил сервер'] },
@@ -131,7 +132,7 @@ const EVERY_OPTS = { 0: 'Не напоминать', 7: 'Раз в неделю'
 const cleanPath = s => String(s == null ? '' : s).split('/').map(x => x.trim().slice(0, 40)).filter(Boolean).slice(0, 5).join('/');
 const REC_TYPES = { login: ['🔑', 'Логин'], note: ['📝', 'Заметка'], doc: ['🪪', 'Документ'], wifi: ['📶', 'Wi‑Fi'], key: ['🗝️', 'Ключ'] };
 const LOG_KINDS = { open: ['🔓', 'Вход по паролю'], bio: ['👆', 'Вход по отпечатку'], fail: ['⛔', 'Неверный пароль'], pw: ['🔐', 'Сменён мастер-пароль'], cloud: ['☁️', 'Подключено облако'],
-  adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия в файл'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
+  adopt: ['📥', 'База загружена из облака'], backup: ['💾', 'Сохранена копия базы'], exp: ['📤', 'Пароли выгружены в открытый файл'], share: ['🤝', 'Запись передана'], restore: ['♻️', 'База восстановлена из копии'] };
 const KOP = { auto: 'Только когда есть', always: 'Всегда', never: 'Не показывать (округлять)' };
 const CURRENCIES = ['₽', '$', '€', '₸', '₴', 'Br', '£', '¥', '₺', '₾', '֏', 'сом', 'сум', 'zł', '₹', '₩'];
 const PREFIX_CUR = ['$', '€', '£', '¥', '₹', '₩'];
@@ -269,6 +270,8 @@ function normalize(d) {
   if (s.medPush === false) out.settings.medPush = false;
   if (s.fx === false) out.settings.fx = false;
   if (s.liveIcon === false) out.settings.liveIcon = false;
+  if (D(s.backupAt)) out.settings.backupAt = s.backupAt;
+  if (D(s.backupNag)) out.settings.backupNag = s.backupNag;
   if (/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s.myBd || ''))) out.settings.myBd = s.myBd;
   if (Array.isArray(s.myFields)) { const seen = {}; out.settings.myFields = s.myFields.map(x => ({ k: S(x && x.k, 60).trim(), hid: !!(x && x.hid) })).filter(x => x.k && !seen[x.k.toLowerCase()] && (seen[x.k.toLowerCase()] = 1)).slice(0, 100); }
   if (I(s.nyOffer) >= 2000 && I(s.nyOffer) <= 2100) out.settings.nyOffer = I(s.nyOffer);
@@ -543,7 +546,6 @@ function save() {
       localStorage.setItem(ENC_KEY, JSON.stringify(rec));
       storeOk = true;
     }).catch(() => { storeOk = false; });
-    if (typeof syncTouch === 'function') syncTouch();
     if (typeof autofillSoon === 'function') autofillSoon();
     return;
   }
@@ -710,7 +712,7 @@ async function putAttachment(id, file, onProgress) {
     if (onProgress) onProgress(1);
     return;
   }
-  if (!dek) { await files.put(id, file); if (onProgress) onProgress(1); return; } // без пароля — целым Blob, в облако не уходит
+  if (!dek) { await files.put(id, file); if (onProgress) onProgress(1); return; } // без пароля — целым Blob
   const n = Math.max(1, Math.ceil(file.size / CHUNK));
   for (let i = 0; i < n; i++) {
     const buf = new Uint8Array(await file.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());

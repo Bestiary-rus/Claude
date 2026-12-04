@@ -7,29 +7,9 @@ const APP = path.join(__dirname, 'app');
 const BIN = require(path.join(__dirname, 'node_modules', 'electron'));
 const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok  ' + m); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const AUTH = 'Basic ' + Buffer.from('ivan:secret').toString('base64');
-
-// Облако WebDAV без CORS — как настоящий Яндекс Диск: запрос из окна браузера к нему не пройдёт
-const store = {}, dirs = { '/': 1, '/dav': 1 }, log = [];
-const dav = http.createServer((q, s) => {
-  const p = decodeURIComponent(q.url).replace(/(.)\/+$/, '$1'), parent = p.replace(/\/[^/]*$/, '') || '/';
-  log.push(q.method + ' ' + p + (q.headers.origin ? ' origin=' + q.headers.origin : ''));
-  if (q.headers.authorization !== AUTH) { s.writeHead(401); return s.end(); }
-  const chunks = [];
-  q.on('data', c => chunks.push(c)); q.on('end', () => {
-    const body = Buffer.concat(chunks);
-    if (q.method === 'MKCOL') { if (dirs[p]) { s.writeHead(405); return s.end(); } if (!dirs[parent]) { s.writeHead(409); return s.end(); } dirs[p] = 1; s.writeHead(201); return s.end(); }
-    if (q.method === 'GET' || q.method === 'HEAD') { const f = store[p]; if (!f) { s.writeHead(404); return s.end(); } s.writeHead(200, { ETag: f.etag }); return s.end(q.method === 'HEAD' ? undefined : f.body); }
-    if (q.method === 'PUT') {
-      if (!dirs[parent]) { s.writeHead(409); return s.end(); }
-      const f = store[p], im = q.headers['if-match'];
-      if (im && (!f || f.etag !== im)) { s.writeHead(412); return s.end(); }
-      const etag = '"' + crypto.randomBytes(6).toString('hex') + '"';
-      store[p] = { body, etag }; s.writeHead(f ? 204 : 201, { ETag: etag }); return s.end();
-    }
-    s.writeHead(405); s.end();
-  });
-}).listen(8791, '127.0.0.1');
+// «Интернет» для проверки: локальный сервер считает каждый запрос — программа не должна прислать ни одного
+const hits = [];
+const srv = http.createServer((q, s) => { hits.push(q.method + ' ' + q.url); s.writeHead(200, { 'Content-Type': 'text/plain' }); s.end('ok'); }).listen(8791, '127.0.0.1');
 
 async function launch(env) {
   const app = await electron.launch({ executablePath: BIN, args: ['--no-sandbox', APP], env: Object.assign({}, process.env, env) });
@@ -41,7 +21,7 @@ async function launch(env) {
 }
 // на ПК меню разделов всегда слева (#drawer), нижней панели нет
 const nav = (p, id) => p.click('#drawer [data-go="' + id + '"]');
-const MENU = { 'Облако': 'cloud', 'Настройки': 'settings', 'О приложении': 'about' };
+const MENU = { 'Копия базы': 'backup', 'Настройки': 'settings', 'О приложении': 'about' };
 const more = (p, t) => nav(p, MENU[t]);
 
 (async () => {
@@ -50,7 +30,7 @@ const more = (p, t) => nav(p, MENU[t]);
   assert(await win.title() === 'Warden', 'окно открылось, заголовок «Warden»');
   assert(await app.evaluate(({ app }) => app.getPath('userData')) === D1, 'данные — в заданной папке');
   const api = await win.evaluate(() => ({ keys: Object.keys(window.DesktopBridge || {}).sort().join(','), node: typeof require + '/' + typeof process }));
-  assert(api.keys === 'copy,http,openUrl,platform,screenShots,setAppIcon', 'на странице есть DesktopBridge: ' + api.keys);
+  assert(api.keys === 'copy,openUrl,platform,saveBegin,saveChunk,saveEnd,screenShots,setAppIcon', 'на странице есть DesktopBridge, без запросов в сеть: ' + api.keys);
   // живой значок: окно меняет значок, чужие имена — обычный значок
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; global.__icons = []; const o = w.setIcon.bind(w); w.setIcon = f => { global.__icons.push(String(f).split(/[\\/]/).pop()); o(f); }; });
   await win.evaluate(() => { DesktopBridge.setAppIcon('snow'); DesktopBridge.setAppIcon('cap'); DesktopBridge.setAppIcon('../evil'); DesktopBridge.setAppIcon(''); });
@@ -89,30 +69,31 @@ const more = (p, t) => nav(p, MENU[t]);
   assert(found.n >= 1 && found.text === 'otpauth://totp/Почта:me?secret=JBSWY3DPEHPK3PXP', 'снимок экрана: QR-код 2FA найден (экранов: ' + found.n + ')');
   assert(shown, 'после снимка окно Warden снова на месте');
 
-  // 1. мост запросов: облако без CORS (как Яндекс Диск) отвечает, UTF-8 и заголовки целы
-  // (для справки: Electron и сам не применяет CORS к страницам file:// — мост нужен, чтобы не зависеть от этой особенности
-  //  и чтобы приложение знало, что облако доступно, — без него оно показывало ложное «Яндекс Диск — только на телефоне»)
-  await app.evaluate(({ ipcMain }) => { global.__httpCalls = 0; ipcMain.on('warden:http', () => { global.__httpCalls++; }); });
-  const viaBridge = await win.evaluate(a => new Promise(res => {
-    const old = window.__http;
-    window.__http = (id, st, h, b) => { window.__http = old; res({ id, st, etag: JSON.parse(h).etag || '' }); };
-    window.DesktopBridge.http(7, 'PUT', 'http://127.0.0.1:8791/dav/x.txt', JSON.stringify({ Authorization: a, 'Content-Type': 'text/plain' }), 'привет, облако');
-  }), AUTH);
-  assert(viaBridge.id === 7 && viaBridge.st === 201 && viaBridge.etag, 'через мост PUT прошёл: 201 и ETag');
-  const back = await win.evaluate(a => new Promise(res => {
-    const old = window.__http;
-    window.__http = (id, st, h, b) => { window.__http = old; res({ st, text: new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))) }); };
-    window.DesktopBridge.http(8, 'GET', 'http://127.0.0.1:8791/dav/x.txt', JSON.stringify({ Authorization: a }), null);
-  }), AUTH);
-  assert(back.st === 200 && back.text === 'привет, облако', 'через мост GET вернул тот же текст (UTF-8 цел)');
-  const bad = await win.evaluate(() => new Promise(res => {
-    const old = window.__http;
-    window.__http = (id, st) => { window.__http = old; res(st); };
-    window.DesktopBridge.http(9, 'GET', 'file:///etc/passwd', '{}', null);
-  }));
-  assert(bad === 0, 'мост не ходит по file:// — только http(s)');
+  // 1. без интернета: страница не может выйти в сеть (CSP), а программа отменяет любые запросы (даже из окна без CSP),
+  //    кроме картинок значков сайтов с favicon.yandex.net
+  await app.evaluate(({ session }) => { global.__sent = []; session.defaultSession.webRequest.onSendHeaders(d => global.__sent.push(d.resourceType + ' ' + d.url)); });
+  const fromPage = await win.evaluate(async () => {
+    const f = await fetch('http://127.0.0.1:8791/page-fetch').then(() => 'ok', () => 'blocked');
+    const img = await new Promise(res => { const i = new Image(); i.onload = () => res('ok'); i.onerror = () => res('blocked'); i.src = 'http://127.0.0.1:8791/page-img.png'; });
+    return f + ',' + img;
+  });
+  assert(fromPage === 'blocked,blocked', 'страница не выходит в сеть: ' + fromPage);
+  const fromMain = await app.evaluate(async ({ BrowserWindow }) => {
+    const w = new BrowserWindow({ show: false });
+    try { await w.loadURL('http://127.0.0.1:8791/window'); return 'loaded'; } catch (e) { return String(e.message || e).includes('BLOCKED') ? 'blocked' : String(e.message || e); } finally { w.destroy(); }
+  });
+  assert(fromMain === 'blocked', 'программа отменяет запросы в сеть на уровне Electron: ' + fromMain);
+  assert(!hits.length, 'на «сервер» не пришло ни одного запроса: ' + hits.join(' '));
+  await win.evaluate(() => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'https://favicon.yandex.net/favicon/v2/vk.com?size=32'; }));
+  const favMain = await app.evaluate(async ({ BrowserWindow }) => {
+    const w = new BrowserWindow({ show: false });
+    try { await w.loadURL('https://favicon.yandex.net/favicon/v2/vk.com?size=32'); return 'loaded'; } catch (e) { return String(e.message || e).includes('BLOCKED') ? 'blocked' : String(e.message || e); } finally { w.destroy(); }
+  });
+  const sent = await app.evaluate(() => global.__sent);
+  assert(sent.join() === 'image https://favicon.yandex.net/favicon/v2/vk.com?size=32' && favMain === 'blocked',
+    'в сеть пропускается только картинка значка сайта, даже страница того же сервиса не открывается: ' + sent.join(' | '));
 
-  // 2. вся синхронизация через интерфейс: пароль, запись, облако WebDAV без CORS
+  // 2. пароль, запись и копия базы через окно «Сохранить как» (в проверке — сразу в папку)
   await nav(win, 'vault');
   await win.click('text=Поставить мастер-пароль');
   const pw = win.locator('.sheet input[type=password]');
@@ -123,26 +104,24 @@ const more = (p, t) => nav(p, MENU[t]);
   await win.fill('.sheet input[placeholder^="Логин, почта"]', 'ivan@example.com');
   await win.fill('.sheet input.mono[type=password]', 'S3cret-pass!');
   await win.click('.sheet button.primary:has-text("Сохранить")'); await win.waitForSelector('.sheet', { state: 'detached' });
-  await more(win, 'Облако');
-  await win.click('text=Подключить облако');
-  await win.click('.sheet .seg button:has-text("Яндекс")');
-  const ya = await win.evaluate(() => document.querySelector('.sheet').innerText);
-  assert(/Пароль приложения/.test(ya) && !/не ответит/.test(ya), 'Яндекс Диск предлагается без ложного «только на телефоне»');
-  await win.click('.sheet .seg button:has-text("WebDAV")');
-  await win.fill('.sheet input[placeholder^="https://cloud"]', 'http://127.0.0.1:8791/dav');
-  const ins = win.locator('.sheet label.f input');
-  await ins.nth(1).fill('ivan'); await ins.nth(2).fill('secret');
-  await win.click('.sheet button.primary');
-  await win.waitForSelector('.sheet', { state: 'detached' });
-  await more(win, 'Облако'); await win.click('text=Синхронизировать сейчас');
-  await win.waitForSelector('text=Всё сохранено в облаке', { timeout: 20000 });
-  const vault = Object.keys(store).find(k => /vault\.json$/.test(k));
-  assert(vault, 'база ушла в облако без CORS: ' + vault);
-  const raw = store[vault].body.toString();
-  assert(!/S3cret-pass|ivan@example/.test(raw), 'в облаке только шифр — пароля и логина в открытом виде нет');
-  const calls = await app.evaluate(() => global.__httpCalls);
-  assert(calls >= 5, 'синхронизация шла через мост программы (' + calls + ' запросов)');
-  assert(!log.some(l => /^OPTIONS/.test(l)), 'без предварительных CORS-запросов');
+  const BK = path.join(D1, 'flash');
+  fs.mkdirSync(BK);
+  // окно «Сохранить как»: сначала отменяем, потом выбираем «флешку»
+  await app.evaluate(({ dialog }) => { global.__asked = []; dialog.showSaveDialog = async (w, o) => { global.__asked.push(o); return { canceled: true }; }; });
+  await more(win, 'Копия базы');
+  assert(/Как хранить на флешке/.test(await win.textContent('#view')) && /Переносная версия для Windows/.test(await win.textContent('#view')), 'экран «Копия базы» с советом про переносную версию');
+  await win.click('#view button:has-text("Сохранить копию")');
+  await sleep(800);
+  const asked = await app.evaluate(() => global.__asked);
+  assert(asked.length === 1 && /Warden-\d{4}-\d{2}-\d{2}\.warden$/.test(asked[0].defaultPath) && asked[0].filters[0].extensions[0] === 'warden', 'окно «Сохранить как» с именем копии: ' + path.basename(asked[0].defaultPath));
+  assert(/Ещё не сохраняли/.test(await win.textContent('#view')), 'отменили окно — копия не считается сохранённой');
+  await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, path.join(BK, 'Warden-flash.warden'));
+  await win.click('#view button:has-text("Сохранить копию")');
+  await win.waitForFunction(() => /Сегодня/.test(document.querySelector('#view').textContent), null, { timeout: 15000 });
+  const dl = { f: path.join(BK, 'Warden-flash.warden') };
+  assert(fs.existsSync(dl.f) && /Копия сохранена/.test(await win.textContent('#toast')), 'копия записана в выбранное место');
+  const bk = fs.readFileSync(dl.f);
+  assert(bk.slice(0, 16).toString() === 'WARDEN-BACKUP-4\n' && !/S3cret-pass|ivan@example/.test(bk.toString('utf8')), 'в копии только шифр — пароля и логина в открытом виде нет');
 
   // 3. буфер обмена: пароль стирается через заданное время, даже без фокуса
   await win.evaluate(() => window.DesktopBridge.copy('секрет-42', 1));
@@ -222,6 +201,6 @@ const more = (p, t) => nav(p, MENU[t]);
     assert(/[\\/]Warden$/.test(ud) && !ud.startsWith(exeDir), 'обычный режим: данные в профиле пользователя (' + ud + ')');
     await app.close();
   }
-  dav.close();
+  srv.close();
   console.log('ALL OK');
-})().catch(e => { console.error(e); dav.close(); process.exit(1); });
+})().catch(e => { console.error(e); srv.close(); process.exit(1); });

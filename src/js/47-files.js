@@ -77,7 +77,7 @@ async function addDocs(list) {
       toast('Не получилось добавить «' + file.name + '»');
     } finally { delete pendingFiles[id]; if (thumb) delete pendingFiles[thumb]; }
   }
-  if (ok) { commit(); syncSoon(1500); }
+  if (ok) commit();
   toast((ok ? 'Добавлено файлов: ' + ok : 'Файлы не добавлены') + (big ? '. Больше 500 МБ — не поместились: ' + big : ''));
 }
 
@@ -92,7 +92,7 @@ async function docThumbUrl(d) {
 async function docBlob(d) {
   toast(d.size > 8 * 1048576 ? 'Открываю «' + d.name + '»…' : 'Открываю…');
   const b = await getAttachment(d.id);
-  if (!b) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return null; }
+  if (!b) { toast('Файл не найден на этом устройстве'); return null; }
   const t = $('toast'); if (t) t.hidden = true;
   return d.mime && b.type !== d.mime ? new Blob([b], { type: d.mime }) : b;
 }
@@ -134,7 +134,7 @@ function playAudio(queue, start, firstBlob) {
       [].forEach.call(list.children, (r, n) => r.classList.toggle('on', n === i));
       const b = blob || await getAttachment(d.id);
       if (closed) return;
-      if (!b) { toast('«' + d.name + '» ещё не загрузился из облака'); return; }
+      if (!b) { toast('«' + d.name + '» не найден на этом устройстве'); return; }
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(d.mime && b.type !== d.mime ? new Blob([b], { type: d.mime }) : b);
       audio.src = url;
@@ -152,7 +152,7 @@ function playAudio(queue, start, firstBlob) {
 
 /* ----- действия ----- */
 function deleteDoc(d, asked) {
-  if (!asked && !confirm('Удалить «' + d.name + '»? Файл удалится с этого устройства и из облака.')) return;
+  if (!asked && !confirm('Удалить «' + d.name + '»? Файл удалится с этого устройства.')) return;
   state.docs = state.docs.filter(x => x !== d);
   delAttachment(d.id); if (d.thumb) delAttachment(d.thumb);
   commit(); toast('Файл удалён');
@@ -166,7 +166,7 @@ function docMenu(d) {
       item('⬇', 'Сохранить на устройство', window.AndroidBridge && d.size > 45 * 1048576 ? 'Больше 45 МБ — сохраняется с компьютера' : 'Обычная копия, без шифрования', async () => { const b = await docBlob(d); if (b) saveBlob(d.name, b); }),
       item(d.fav ? '★' : '☆', d.fav ? 'Убрать из избранного' : 'В избранное', null, () => { d.fav = !d.fav; touch(d); commit(); }),
       item('✎', 'Переименовать', null, () => renameDoc(d)),
-      item('🗑️', 'Удалить', 'С этого устройства и из облака', () => deleteDoc(d), 'exp')));
+      item('🗑️', 'Удалить', 'С этого устройства', () => deleteDoc(d), 'exp')));
   });
 }
 function renameDoc(d) {
@@ -183,7 +183,7 @@ function filesScreen(key) {
   return view => {
     const [title, kinds] = DOC_VIEWS[key];
     view.appendChild(header(title, dek && state.docs.length ? el('button', { class: 'small primary', onclick: pickDocs }, '＋ Добавить') : null));
-    if (!dek) { needPassword(view, '📁 Здесь можно хранить любые файлы до 500 МБ: фото, видео, музыку, документы. Они шифруются тем же мастер-паролем, что и пароли, и синхронизируются через ваше облако. Придумайте мастер-пароль, чтобы начать.'); return; }
+    if (!dek) { needPassword(view, '📁 Здесь можно хранить любые файлы до 500 МБ: фото, видео, музыку, документы. Они шифруются тем же мастер-паролем, что и пароли, и попадают в копию базы на флешку. Придумайте мастер-пароль, чтобы начать.'); return; }
     // переключатель видов: на телефоне в нижней панели только часть из них
     view.appendChild(seg(Object.keys(DOC_VIEWS).map(k => ({ value: k, label: DOC_VIEWS[k][2] })), key, v => go(v, true)));
     const all = state.docs.filter(d => !kinds || kinds.indexOf(d.kind) >= 0);
@@ -231,7 +231,7 @@ function filesScreen(key) {
     }
     draw();
     view.appendChild(el('p', { class: 'muted', style: 'font-size:13px' }, 'Нажмите на файл, чтобы открыть; «⋯» — сохранить, переименовать, удалить. ' +
-      (key === 'fmedia' ? 'Долгое нажатие на плитку — те же действия. ' : '') + 'Крупные файлы уходят в облако кусками при синхронизации.'));
+      (key === 'fmedia' ? 'Долгое нажатие на плитку — те же действия. ' : '') + 'Все файлы попадают в копию базы (☰ → «Копия базы»).'));
   };
 }
 Object.keys(DOC_VIEWS).forEach(k => { screens[k] = filesScreen(k); });

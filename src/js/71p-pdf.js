@@ -641,7 +641,7 @@ async function pdfThumb(id) {
 /** Просмотр PDF: на компьютере и в браузере — встроенный просмотрщик, на телефоне — страницы картинками. */
 async function viewPdf(id, name, onDelete) {
   const raw = await getAttachment(id);
-  if (!raw) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return; }
+  if (!raw) { toast('Файл не найден на этом устройстве'); return; }
   const blob = raw.type === 'application/pdf' ? raw : new Blob([raw], { type: 'application/pdf' });
   let url = '', content;
   if (window.AndroidBridge) {

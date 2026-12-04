@@ -268,7 +268,7 @@ function readDataUrl(file) {
 }
 async function openAttachment(f) {
   const blob = await getAttachment(f.id);
-  if (!blob) { toast('Файл ещё не загрузился из облака — попробуйте после синхронизации'); return; }
+  if (!blob) { toast('Файл не найден на этом устройстве'); return; }
   if (/^image\/(jpeg|png|webp|gif)$/.test(blob.type || f.mime)) { const u = URL.createObjectURL(blob); viewImage(u, null, () => URL.revokeObjectURL(u)); }
   else saveBlob(f.name, blob);
 }
@@ -364,7 +364,8 @@ function loginSub(x) {
   return x.user || hostOf(x.urls.filter(u => !appOf(u))[0] || '') || '—';
 }
 /** Значок записи: у логина с сайтом — значок самого сайта (сервис значков Яндекса: сначала крупный, потом обычный),
-    пока не загрузился или если его нет — цветная буква; у остальных видов — свой значок. big — крупный, для экрана записи. */
+    пока не загрузился или если его нет — цветная буква; у остальных видов — свой значок. big — крупный, для экрана записи.
+    Это единственное, за чем программа выходит в сеть: уходит только адрес сайта (vk.com), без логинов и паролей. Выключается в настройках. */
 const loginLetter = x => x.type !== 'login' ? REC_TYPES[x.type][0] : (x.name.trim()[0] || '🔑').toUpperCase();
 const favFail = {};
 const siteHost = x => x.type === 'login' && state.settings.favicons ? hostOf(x.urls.filter(u => !appOf(u))[0] || '') : '';
@@ -488,7 +489,7 @@ function vaultMenu() {
       item('📥', 'Импорт', 'Файл из Bitwarden, Chrome, Firefox, LastPass, KeePass (JSON или CSV)', () => file.click()),
       item('📤', 'Экспорт', 'Файл в формате Bitwarden — без шифрования', () => { close(); exportLogins(); }),
       item('🗑️', 'Корзина', state.pwTrash.length ? 'Записей: ' + state.pwTrash.length : 'Удалённые записи за 30 дней', () => { close(); go('pwtrash'); }),
-      item('☁️', 'Облако', syncLabel(), () => { close(); go('cloud'); }), file));
+      item('💾', 'Копия базы', state.settings.backupAt ? 'Последняя — ' + backupAgo() : 'Сохранить на флешку', () => { close(); go('backup'); }), file));
   });
 }
 
@@ -889,54 +890,27 @@ screens.pwtrash = view => {
   view.appendChild(c);
 };
 
-/* ----- проверка паролей ----- */
-const pwned = {}; // результаты проверки по базе утечек живут только до закрытия приложения
-async function sha1hex(s) { return hex(new Uint8Array(await subtle.digest('SHA-1', utf8.encode(s)))).toUpperCase(); }
-/** Проверка по базе утечек: наружу уходят только первые 5 символов хеша, сам пароль никуда не отправляется. */
-async function checkPwned(onStep) {
-  const list = Array.from(new Set(state.logins.filter(x => x.type === 'login').map(x => x.pass).filter(Boolean)));
-  for (let i = 0; i < list.length; i++) {
-    const h = await sha1hex(list[i]);
-    const r = await http('GET', 'https://api.pwnedpasswords.com/range/' + h.slice(0, 5));
-    if (r.status !== 200) throw new Error('http');
-    const m = r.text.split('\n').map(l => l.trim().split(':')).find(p => p[0] === h.slice(5));
-    pwned[h] = m ? +m[1] || 1 : 0;
-    pwned['p:' + list[i]] = pwned[h];
-    if (onStep) onStep(i + 1, list.length);
-  }
-}
+/* ----- проверка паролей (без интернета: слабые, повторы, старые) ----- */
 screens.pwhealth = view => {
   view.appendChild(header('Проверка паролей'));
   if (!dek) { needPassword(view, 'Сначала поставьте мастер-пароль.'); return; }
   const items = state.logins.filter(x => x.type === 'login' && x.pass), t = todayStr(), by = {};
   items.forEach(x => { (by[x.pass] = by[x.pass] || []).push(x); });
   const weak = items.filter(x => strength(x.pass).score < 2), reused = items.filter(x => by[x.pass].length > 1), old = items.filter(x => daysBetween(x.changed, t) > 365);
-  const leaked = items.filter(x => pwned['p:' + x.pass] > 0), checked = items.length && items.every(x => ('p:' + x.pass) in pwned);
   const no2fa = items.filter(x => !x.totp).length;
-  const bad = new Set(weak.concat(reused, leaked)).size, score = items.length ? Math.round((items.length - bad) / items.length * 100) : 100;
+  const bad = new Set(weak.concat(reused)).size, score = items.length ? Math.round((items.length - bad) / items.length * 100) : 100;
   view.appendChild(el('div', { class: 'card hero' }, el('div', { class: 'l' }, 'Надёжных паролей'), el('div', { class: 'big num' }, score + '%'),
     el('div', { class: 'sub' }, el('div', null, el('span', { class: 'l' }, 'Всего'), el('b', null, items.length)), el('div', null, el('span', { class: 'l' }, 'Требуют внимания'), el('b', null, bad)),
       el('div', null, el('span', { class: 'l' }, 'Без 2FA'), el('b', null, no2fa)))));
   view.appendChild(el('button', { class: 'card crackcta', onclick: () => go('crack') }, el('span', { class: 'ic', 'aria-hidden': 'true' }, '🕹️'),
     el('span', { class: 't' }, el('b', null, 'Взломай сам себя'), el('small', { class: 'muted' }, 'Посмотрите, как злоумышленник подбирает пароль — и сколько продержится каждый ваш')), el('span', { class: 'muted' }, '›')));
-  if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся, старые и попавшие в утечки.')); return; }
+  if (!items.length) { view.appendChild(el('div', { class: 'card empty' }, 'Добавьте пароли — и здесь появится их проверка: слабые, повторяющиеся и старые.')); return; }
   const block = (title, hint, list, extra) => {
     const c = el('div', { class: 'card' }, el('h2', null, title + ' — ' + list.length), el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, hint));
     list.forEach(x => c.appendChild(el('button', { class: 'item', onclick: () => showLogin(x) }, loginIcon(x),
       el('span', { class: 't' }, el('b', null, x.name), el('small', null, extra ? extra(x) : loginSub(x))), el('span', { class: 'muted' }, '›'))));
     if (list.length) view.appendChild(c);
   };
-  const st = el('span', { class: 'muted', style: 'font-size:13px' }, checked ? (leaked.length ? '' : '✅ В известных утечках ваших паролей нет') : '');
-  const btn = el('button', { class: checked ? '' : 'primary', onclick: async () => {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    try { await checkPwned((i, n) => { st.textContent = 'Проверено ' + i + ' из ' + n; }); render(); }
-    catch (e) { btn.disabled = false; st.textContent = 'Не получилось — проверьте интернет'; }
-  } }, checked ? 'Проверить ещё раз' : '🌐 Проверить по базе утечек');
-  view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Утечки'),
-    el('p', { class: 'muted', style: 'font-size:13px;margin-top:0' }, 'Сверка с базой Have I Been Pwned (сотни миллионов паролей из взломов). Сами пароли никуда не отправляются: сервис получает только первые 5 символов их хеша, по которым пароль не восстановить.'),
-    el('div', { class: 'row', style: 'flex-wrap:wrap' }, btn, st)));
-  block('🚨 Попали в утечки', 'Эти пароли есть в базах взломанных — смените их в первую очередь.', leaked, x => 'встречается в утечках: ' + pwned['p:' + x.pass] + ' раз');
   block('⚠️ Слабые', 'Короткие или очевидные — подбираются быстро.', weak, x => strength(x.pass).label + ' · ' + loginSub(x));
   block('♻️ Повторяются', 'Один пароль на нескольких сайтах: взломают один — откроются все.', reused, x => 'тот же пароль ещё в ' + (by[x.pass].length - 1) + ' ' + (by[x.pass].length - 1 === 1 ? 'записи' : 'записях'));
   block('🕓 Старше года', 'Не срочно, но важные пароли (почта, банк) стоит обновлять.', old, x => 'изменён ' + fmtDate(x.changed, true));
