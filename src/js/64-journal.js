@@ -142,7 +142,7 @@ function updateBanner(view) {
   const cur = CHANGELOG[0];
   if (!cur || cur.v !== APP_VERSION) { markSeen(); return; }
   const b = el('div', { class: 'banner', style: 'align-items:flex-start' },
-    el('div', { class: 'grow' }, el('b', null, '🎉 Обновление ' + APP_VERSION), el('div', { class: 'muted', style: 'font-size:13px' }, cur.items.slice(0, 2).join(' · ') + (cur.items.length > 2 ? '…' : ''))),
+    el('div', { class: 'grow' }, el('b', null, '🎉 Обновление ' + APP_VERSION), el('div', { class: 'muted clamp2', style: 'font-size:13px' }, cur.items.slice(0, 2).join(' · ') + (cur.items.length > 2 ? '…' : ''))),
     el('button', { class: 'small primary', onclick: () => { markSeen(); bump('changelog'); go('changelog'); } }, 'Что нового'),
     el('button', { class: 'small', 'aria-label': 'Скрыть', onclick: () => { markSeen(); render(); } }, '✕'));
   view.appendChild(b);

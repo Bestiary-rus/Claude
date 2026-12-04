@@ -25,7 +25,7 @@ function docIcon(d) {
   if (/\.(apk|exe|msi|dmg)$/i.test(d.name)) return '📦';
   return '📄';
 }
-const DOC_VIEWS = { files: ['Все файлы', null], fmedia: ['Фото и видео', ['image', 'video']], faudio: ['Музыка', ['audio']], fdocs: ['Документы', ['doc']] };
+const DOC_VIEWS = { files: ['Все файлы', null, 'Все'], fmedia: ['Фото и видео', ['image', 'video'], 'Фото, видео'], faudio: ['Музыка', ['audio'], 'Музыка'], fdocs: ['Документы', ['doc'], 'Документы'] };
 let dq = '';
 
 /** Маленькая копия фото для сетки (хранится отдельным зашифрованным файлом). */
@@ -184,6 +184,8 @@ function filesScreen(key) {
     const [title, kinds] = DOC_VIEWS[key];
     view.appendChild(header(title, dek && state.docs.length ? el('button', { class: 'small primary', onclick: pickDocs }, '＋ Добавить') : null));
     if (!dek) { needPassword(view, '📁 Здесь можно хранить любые файлы до 500 МБ: фото, видео, музыку, документы. Они шифруются тем же мастер-паролем, что и пароли, и синхронизируются через ваше облако. Придумайте мастер-пароль, чтобы начать.'); return; }
+    // переключатель видов: на телефоне в нижней панели только часть из них
+    view.appendChild(seg(Object.keys(DOC_VIEWS).map(k => ({ value: k, label: DOC_VIEWS[k][2] })), key, v => go(v, true)));
     const all = state.docs.filter(d => !kinds || kinds.indexOf(d.kind) >= 0);
     const total = all.reduce((s, d) => s + d.size, 0);
     const info = el('div', { class: 'card fstat' }, el('div', { class: 'row' }, el('span', { class: 'ic' }, key === 'faudio' ? '🎵' : key === 'fmedia' ? '🖼️' : key === 'fdocs' ? '📄' : '📁'),

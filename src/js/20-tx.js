@@ -3,7 +3,7 @@ function blankOp() {
   const a = activeAccounts();
   return { type: 'expense', amountStr: '', toAmountStr: '', title: '', acc: a[0] ? a[0].id : state.accounts[0].id, toAcc: '', cat: '', date: todayStr(), note: '', tags: [], receipts: [], repeat: 'none' };
 }
-/** opts: {mode:'tx'|'plan', rec — редактируемая запись, preset — начальные значения} */
+/** opts: {mode:'tx'|'plan', rec — редактируемая запись, preset — начальные значения, scan — сразу открыть сканер чека} */
 function openTxForm(opts) {
   opts = opts || {};
   const mode = opts.mode || 'tx', rec = opts.rec, isPlan = mode === 'plan';
@@ -33,7 +33,10 @@ function openTxForm(opts) {
       body.appendChild(seg([{ value: 'expense', label: 'Расход', cls: 'e' }, { value: 'income', label: 'Доход', cls: 'i' }, { value: 'transfer', label: 'Перевод' }],
         f.type, v => { f.type = v; f.cat = ''; changed(); draw(); }));
 
-      if (!rec) body.appendChild(el('button', { type: 'button', class: 'small scanbtn', onclick: scanReceipt }, '🧾 Сканировать чек или квитанцию'));
+      if (!rec) body.appendChild(el('button', { type: 'button', class: 'scanbtn', onclick: scanReceipt },
+        el('span', { class: 'qi', 'aria-hidden': 'true' }, '📷'),
+        el('span', { class: 't' }, el('b', null, 'Сканировать чек или квитанцию'), el('small', null, 'Сумма, дата и магазин заполнятся сами')),
+        el('span', { class: 'chev', 'aria-hidden': 'true' }, '›')));
       const work = el('div', { class: 'muted workhint' });
       const showWork = () => { work.textContent = f.type === 'expense' ? workText(toBase(parseAmount(f.amountStr) || 0, f.acc)) : ''; };
       const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + accCur(f.acc), value: f.amountStr, 'aria-label': 'Сумма',
@@ -167,10 +170,11 @@ function openTxForm(opts) {
       if (isPlan) state.plans = state.plans.filter(x => x.id !== rec.id);
       else { state.tx = state.tx.filter(x => x.id !== rec.id); state.trash.push(Object.assign({}, rec, { deletedAt: todayStr() })); }
       close(); commit();
-      if (!isPlan) toast('Операция в корзине — её можно вернуть в «Ещё → Корзина»');
+      if (!isPlan) toast('Операция в корзине — её можно вернуть: Меню → «Корзина операций»');
     }
     draw();
-    if (!rec && !restored) setTimeout(() => { const a = body.querySelector('.amount'); if (a) a.focus(); }, 50);
+    if (opts.scan && !rec) scanReceipt();   // «Сканировать чек» с главной или из меню — сразу камера
+    else if (!rec && !restored) setTimeout(() => { const a = body.querySelector('.amount'); if (a) a.focus(); }, 50);
   }, () => { if (!rec) render(); });
 }
 

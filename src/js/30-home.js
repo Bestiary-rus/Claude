@@ -11,6 +11,15 @@ const openTxWith = f => { Object.assign(flt, { acc: '', tag: '', type: '', q: ''
 
 /** Блоки главного экрана; порядок и видимость настраиваются. */
 const homeBlocks = {
+  quick(view) {
+    const b = (cls, icon, label, fn, aria) => el('button', { class: 'qact ' + cls, 'aria-label': aria || label, onclick: fn },
+      el('span', { class: 'qi', 'aria-hidden': 'true' }, icon), el('span', { class: 'ql' }, label));
+    view.appendChild(el('div', { class: 'qacts' },
+      b('exp', '−', 'Расход', () => openTxForm({ preset: { type: 'expense' } }), 'Записать расход'),
+      b('inc', '＋', 'Доход', () => openTxForm({ preset: { type: 'income' } }), 'Записать доход'),
+      b('trf', '⇄', 'Перевод', () => openTxForm({ preset: { type: 'transfer' } }), 'Перевод между счетами'),
+      b('scan', '🧾', 'Чек по QR', () => openTxForm({ scan: true }), 'Сканировать чек или квитанцию')));
+  },
   accounts(view, c) {
     view.appendChild(el('div', { class: 'hscroll' },
       activeAccounts().map(a => el('button', { class: 'acc', onclick: () => accountMenu(a) },
@@ -120,7 +129,7 @@ screens.home = view => {
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
   updateBanner(view);
   recapBanner(view);
-  if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию в «Ещё → Настройки».'));
+  if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию: Меню → «Настройки».'));
   const c = { bal: balances(), mtx: monthTx() };
   view.appendChild(el('div', { class: 'card hero' },
     el('div', { class: 'l' }, kid ? 'В моей копилке' : 'Всего на счетах'), el('div', { class: 'big num' }, fmt(totalNow(c.bal))),

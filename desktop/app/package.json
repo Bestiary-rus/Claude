@@ -1,7 +1,7 @@
 {
   "name": "warden",
   "productName": "Warden",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Warden — сейф для денег, паролей и людей",
   "main": "main.js",
   "author": "Wandemin Company",

@@ -403,7 +403,7 @@ async function syncNow(manual) {
 /** Обновляет значок и экран облака, не трогая остальное (чтобы не сбивать ввод). */
 function refreshSyncUi() {
   const name = navStack[navStack.length - 1];
-  if (!locked && !sheets.length && (name === 'cloud' || name === 'home' || name === 'more')) render();
+  if (!locked && !sheets.length && (name === 'cloud' || name === 'home' || name === 'menu')) render();
 }
 async function syncDisconnect() {
   clearTimeout(syncTimer);

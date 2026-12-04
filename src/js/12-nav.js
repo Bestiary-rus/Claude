@@ -1,37 +1,43 @@
 /* ---------- разделы: боковое меню и нижняя панель раздела ----------
    Приложение состоит из разделов (бюджет, пароли, люди, файлы). Боковое меню (свайп вправо или кнопка ☰) переключает раздел,
-   нижняя панель — экраны внутри раздела. На широком экране (компьютер) меню всегда открыто слева, нижней панели нет. */
+   нижняя панель — главные экраны раздела, а справа в ней всегда «Меню» — все функции приложения на одном экране (51-menu.js).
+   На широком экране (компьютер) боковое меню всегда открыто слева, нижней панели нет. */
+const MENU_TAB = ['menu', '🧭', 'Меню', () => openMenu()];
 const SECTIONS = {
   budget: {
     icon: '💰', name: 'Бюджет', sub: 'Счета, операции, аналитика',
-    tabs: [['home', '🏠', 'Главная'], ['tx', '📋', 'Операции'], '+', ['stats', '📊', 'Аналитика'], ['more', '⋯', 'Ещё']],
+    tabs: [['home', '🏠', 'Главная'], ['tx', '📋', 'Операции'], '+', ['stats', '📊', 'Аналитика'], MENU_TAB],
     add: () => openTxForm(), addLabel: () => 'Новая операция',
-    screens: ['home', 'tx', 'stats', 'more', 'plans', 'forecast', 'whatif', 'timemachine', 'inflation', 'subs', 'goals', 'debts', 'loans', 'worth', 'cards', 'splits', 'split',
+    screens: ['home', 'tx', 'stats', 'plans', 'forecast', 'whatif', 'timemachine', 'inflation', 'subs', 'goals', 'debts', 'loans', 'worth', 'cards', 'splits', 'split',
       'accounts', 'cats', 'tags', 'report', 'trash', 'profiles']
   },
   vault: {
     icon: '🔑', name: 'Пароли', sub: 'Логины, 2FA, документы',
-    tabs: [['vault', '🔑', 'Записи'], ['pwhealth', '🛡️', 'Проверка'], '+', ['', '🎲', 'Генератор', () => { if (dek) openGenerator(); else go('vault', true); }], ['pwtrash', '🗑️', 'Корзина']],
+    tabs: [['vault', '🔑', 'Записи'], ['pwhealth', '🛡️', 'Проверка'], '+', ['', '🎲', 'Генератор', () => { if (dek) openGenerator(); else go('vault', true); }], MENU_TAB],
     add: () => newLogin(), addLabel: () => 'Новая запись',
+    extra: [['pwtrash', '🗑️', 'Корзина']],
     screens: ['vault', 'login', 'pwhealth', 'pwtrash', 'crack']
   },
   people: {
     icon: '👥', name: 'Люди и даты', sub: 'Знакомые, календарь, напоминания',
-    tabs: [['people', '👥', 'Люди'], ['calendar', '📅', 'Календарь'], '+', ['pdates', '🎂', 'Даты'], ['remind', '🔔', 'Напоминания']],
+    tabs: [['people', '👥', 'Люди'], ['calendar', '📅', 'Календарь'], '+', ['pdates', '🎂', 'Даты'], MENU_TAB],
     add: () => { if (['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0) calEventForm(todayStr()); else openPersonForm(); },
     addLabel: () => ['calendar', 'remind'].indexOf(navStack[navStack.length - 1]) >= 0 ? 'Памятная дата' : 'Новый человек',
+    extra: [['remind', '🔔', 'Напоминания']],
     screens: ['people', 'person', 'pdates', 'ptrash', 'calendar', 'remind']
   },
   files: {
     icon: '📁', name: 'Файлы', sub: 'Фото, музыка, видео, документы',
-    tabs: [['files', '📁', 'Все'], ['fmedia', '🖼️', 'Фото и видео'], '+', ['faudio', '🎵', 'Музыка'], ['fdocs', '📄', 'Документы']],
+    tabs: [['files', '📁', 'Все'], ['fmedia', '🖼️', 'Фото и видео'], '+', ['faudio', '🎵', 'Музыка'], MENU_TAB],
     add: () => pickDocs(), addLabel: () => 'Добавить файлы',
+    extra: [['fdocs', '📄', 'Документы']],
     screens: ['files', 'fmedia', 'faudio', 'fdocs']
   }
 };
 /** Общие экраны — не относятся к разделу, нижняя панель остаётся от того раздела, где был человек. */
-const MENU_EXTRA = [['meds', '💊', 'Аптечка'], ['ach', '🏆', 'Достижения'], ['recap', '🎁', 'Итоги года'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['settings', '⚙️', 'Настройки'],
-  ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']];
+const MENU_EXTRA = [
+  ['Полезное', [['meds', '💊', 'Аптечка'], ['recap', '🎁', 'Итоги года'], ['ach', '🏆', 'Достижения']]],
+  ['Приложение', [['settings', '⚙️', 'Настройки'], ['cloud', '☁️', 'Облако'], ['journal', '📜', 'Журнал входов'], ['feedback', '✉️', 'Обратная связь'], ['about', 'ℹ️', 'О приложении']]]];
 let section = 'budget', navDrawn = '';
 const sectionOf = name => { for (const k in SECTIONS) if (SECTIONS[k].screens.indexOf(name) >= 0) return k; return ''; };
 const sectionHome = k => SECTIONS[k].tabs[0][0];
@@ -86,24 +92,32 @@ function drawDrawer() {
   d.appendChild(el('div', { class: 'dhead' }, el('span', { class: 'dlogo', 'aria-hidden': 'true' }, '🛡️'),
     el('span', { class: 't' }, el('b', null, APP_NAME), el('small', null, 'Версия ' + APP_VERSION)),
     el('button', { class: 'ghost dclose', 'aria-label': 'Закрыть меню', onclick: closeDrawer }, '✕')));
+  d.appendChild(el('button', { class: 'dsearch', onclick: () => { closeDrawer(); openMenu(true); } }, el('span', { 'aria-hidden': 'true' }, '🔍'), 'Найти функцию…'));
   const S = SECTIONS[section];
-  d.appendChild(el('button', { class: 'primary dadd', onclick: () => { closeDrawer(); S.add(); } }, '＋ ' + S.addLabel()));
+  d.appendChild(el('div', { class: 'dadds' },
+    el('button', { class: 'primary dadd', onclick: () => { closeDrawer(); S.add(); } }, '＋ ' + S.addLabel()),
+    section === 'budget' ? el('button', { class: 'dadd dscan', title: 'Сканировать чек или квитанцию', onclick: () => { closeDrawer(); openTxForm({ scan: true }); } }, '🧾 Чек') : null));
+  d.appendChild(el('div', { class: 'dcap' }, 'Разделы'));
   Object.keys(SECTIONS).forEach(k => {
     const X = SECTIONS[k], on = k === section && !!(sectionOf(top) || sectionOf(navStack[navStack.length - 1]));
     d.appendChild(el('button', { class: 'ditem' + (on ? ' on' : ''), 'data-go': sectionHome(k), 'data-sec': k, onclick: () => { closeDrawer(); go(sectionHome(k), true); } },
       el('span', { class: 'ic' }, X.icon), el('span', { class: 't' }, el('b', null, X.name), el('small', null, X.sub))));
     if (k === section) {   // на компьютере под разделом — его экраны (на телефоне они в нижней панели)
       const sub = el('div', { class: 'dsub' });
-      X.tabs.forEach(t => {
-        if (t === '+') return;
+      X.tabs.concat(X.extra || []).forEach(t => {
+        if (t === '+' || t === MENU_TAB) return;
         sub.appendChild(el('button', { class: t[0] && (t[0] === navStack[navStack.length - 1] || t[0] === top) ? 'on' : '', 'data-go': t[0] || null, onclick: () => { closeDrawer(); if (t[3]) t[3](); else go(t[0], true); } }, el('span', null, t[1]), t[2]));
       });
       d.appendChild(sub);
     }
   });
-  d.appendChild(el('div', { class: 'dsep' }));
-  MENU_EXTRA.forEach(x => d.appendChild(el('button', { class: 'ditem small' + (top === x[0] ? ' on' : ''), 'data-go': x[0], onclick: () => { closeDrawer(); go(x[0], true); } },
-    el('span', { class: 'ic' }, x[1]), el('span', { class: 't' }, el('b', null, x[2])))));
+  d.appendChild(el('button', { class: 'ditem dall' + (top === 'menu' ? ' on' : ''), 'data-go': 'menu', onclick: () => { closeDrawer(); openMenu(); } },
+    el('span', { class: 'ic' }, '🧭'), el('span', { class: 't' }, el('b', null, 'Все функции'), el('small', null, 'Всё приложение на одном экране'))));
+  MENU_EXTRA.forEach(g => {
+    d.appendChild(el('div', { class: 'dcap' }, g[0]));
+    g[1].forEach(x => d.appendChild(el('button', { class: 'ditem small' + (top === x[0] ? ' on' : ''), 'data-go': x[0], onclick: () => { closeDrawer(); go(x[0], true); } },
+      el('span', { class: 'ic' }, x[1]), el('span', { class: 't' }, el('b', null, x[2])))));
+  });
   if (dek) d.appendChild(el('button', { class: 'ditem small dlock', onclick: () => { closeDrawer(); lockNow(); } }, el('span', { class: 'ic' }, '🔒'), el('span', { class: 't' }, el('b', null, 'Заблокировать'))));
   if (typeof i18nApply === 'function') i18nApply(d);
 }
