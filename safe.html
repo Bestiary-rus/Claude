@@ -490,11 +490,6 @@ button.lsite:hover{color:var(--accent)}
 .scanbtn b{display:block;color:var(--accent)}
 .scanbtn small{display:block;color:var(--muted);font-size:12px}
 .scanbtn .chev{font-size:24px;line-height:1;color:var(--accent)}
-.pdfbtn{display:flex;align-items:center;gap:12px;width:100%;margin:-2px 0 12px;padding:8px 12px;border-radius:14px;text-align:left;border:1.5px dashed var(--accent);background:transparent;color:var(--text)}
-.pdfbtn .pi{flex:none;width:42px;height:34px;display:flex;align-items:center;justify-content:center;font-size:21px}
-.pdfbtn .t{flex:1;min-width:0}
-.pdfbtn b{display:block;color:var(--accent)}
-.pdfbtn small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .thumbs .pdfth{width:72px;height:72px;border-radius:10px;border:1px solid var(--line);background:var(--card) center top/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px;cursor:pointer;color:var(--muted);font-size:11px;overflow:hidden}
 .thumbs .pdfth b{font-size:12px;font-weight:800;color:#fff;background:#d6382d;border-radius:5px;padding:1px 6px;letter-spacing:.5px}
 .thumbs .pdfth.pic{justify-content:flex-end;padding:0 0 5px}
@@ -571,6 +566,22 @@ button.lsite:hover{color:var(--accent)}
 :root[data-ny="1"] .hero{padding-top:20px}
 :root[data-ny="1"] .hero::before{content:'';position:absolute;left:0;right:0;top:0;height:12px;pointer-events:none;background:radial-gradient(circle at 9px 0,#fff 0 7.5px,transparent 8px) 0 0/18px 12px repeat-x,radial-gradient(circle at 4px 1px,#fff 0 4px,transparent 4.5px) 0 0/13px 9px repeat-x;opacity:.93;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
 .nyban{background:linear-gradient(135deg,var(--accent-soft),var(--card))}
+/* ---------- поля записи: «название — значение» ---------- */
+.cfrow{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.cfk{flex:0 0 36%;max-width:180px;min-width:0;padding:11px 10px;border-radius:12px;background:var(--accent-soft);color:var(--text);font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;cursor:default;user-select:none}
+.cfv{flex:1;min-width:0;resize:none;overflow:hidden;min-height:44px;line-height:1.35}
+.cfrow>button{flex:none;margin-top:6px}
+.srow.kv{align-items:flex-start;gap:12px}
+.kvk{flex:0 0 38%;max-width:190px;min-width:0;color:var(--muted);font-size:14px;padding-top:3px;overflow-wrap:anywhere}
+.lgroup .kv .kvv{flex:1;min-width:0;margin-top:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.kv .ghost{flex:none;margin-top:-6px}
+.kvgo{font-size:20px;color:var(--accent)}
+.fpicks{display:flex;flex-wrap:wrap;gap:8px}
+.fpick{display:inline-flex;align-items:stretch;max-width:100%;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.fpick button{border:0;background:none;padding:8px 14px;font-size:15px;color:var(--text);border-radius:0;min-width:0;overflow-wrap:anywhere;text-align:left}
+.fpick button:active{background:var(--accent-soft)}
+.fpick.mine{border-color:var(--accent)}
+.fpick .x{padding:8px 12px 8px 4px;color:var(--muted)}
 
 </style>
 </head>
@@ -2904,7 +2915,7 @@ const APP_VERSION = '2.0.3';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху), без дат. items — коротко «что нового». */
 const CHANGELOG = [
-  { v: '2.0.3', items: ['PDF-чеки к операциям: кнопка «PDF-чек из банка» в форме операции и в сканере чека — сумма, дата и получатель заполняются сами', 'Понимает квитанции банков и кассовые чеки в PDF, в том числе защищённые от изменения', 'Добавить к операции можно и фото, и PDF; PDF открывается прямо в приложении, на телефоне — страницами', 'История версий — без дат, только номера версий'] },
+  { v: '2.0.3', items: ['Поля в паролях — из готового списка: телефон, почта, имя, фамилия, отчество, дата создания, IP регистрации и другие', 'Свои названия полей запоминаются в «Моих полях» и потом выбираются в один тап', 'Поле в карточке: слева название, справа значение целиком; тап по значению копирует, у ссылки — кнопка «Открыть в браузере»', 'К операции можно прикрепить PDF-чек из банка через «Фото или PDF» — сумма, дата и получатель заполнятся сами', 'Понимает квитанции банков и кассовые чеки в PDF, в том числе защищённые от изменения; PDF открывается прямо в приложении', 'История версий — без дат, только номера версий'] },
   { v: '2.0.2', items: ['Новогодние темы: «Новогодняя ночь» с падающим снегом и мерцающей гирляндой и светлая «Зимняя сказка» со снегом', 'На главной — отсчёт до Нового года, а на карточке баланса лежит снег', 'Снег и гирлянду можно выключить в настройках темы; при «Уменьшить движение» в системе снег не идёт', 'Исправлено: при крупном шрифте в телефоне карточки «Быстрых действий» и плитки меню больше не вылезают за край'] },
   { v: '2.0.1', items: ['Новое «Меню» справа внизу в каждом разделе: все функции плитками, быстрые действия и поиск — «чек», «аптечка», «облако»', 'Чек или квитанцию можно сканировать прямо с главной: кнопка «Чек по QR» рядом с «Расход», «Доход», «Перевод»', 'В форме операции кнопка сканера стала крупной и заметной', 'Боковое меню: поиск функций, кнопка «🧾 Чек», группы «Разделы», «Полезное», «Приложение»', 'В «Файлах» — переключатель: все, фото и видео, музыка, документы'] },
   { v: '2.0', items: ['Чек и квитанция ЖКХ по QR-коду: наведите камеру — сумма, дата, магазин или получатель заполнятся сами', 'Финансовая погода на главной: солнце или гроза впереди и сколько можно тратить в день; подушка безопасности в днях', 'Цена покупки в часах вашей работы, «Машина времени» и личная инфляция — насколько подорожали именно ваши покупки', 'Аптечка: сроки годности с напоминанием за месяц, остаток, поиск по симптому, список покупок', '«Взломай сам себя»: приложение на глазах подбирает ваш пароль, как злоумышленник, и показывает, сколько он продержится', 'Фото незваного гостя: после нескольких неверных паролей фронтальная камера тихо снимает того, кто пытается войти (включается в настройках безопасности)', 'Итоги года «Ваш год в Warden» — карточки и картинка, которой можно поделиться (без сумм и имён)', 'Сканер QR-кодов 2FA: камерой, с картинки, из буфера или с экрана компьютера; перенос из Google Authenticator'] },
@@ -3156,6 +3167,7 @@ function normalize(d) {
   if (s.workHours === false) out.settings.workHours = false;
   if (s.medPush === false) out.settings.medPush = false;
   if (s.fx === false) out.settings.fx = false;
+  if (Array.isArray(s.myFields)) { const seen = {}; out.settings.myFields = s.myFields.map(x => ({ k: S(x && x.k, 60).trim(), hid: !!(x && x.hid) })).filter(x => x.k && !seen[x.k.toLowerCase()] && (seen[x.k.toLowerCase()] = 1)).slice(0, 100); }
   if (I(s.nyOffer) >= 2000 && I(s.nyOffer) <= 2100) out.settings.nyOffer = I(s.nyOffer);
   if (I(s.recapSeen) >= 2000 && I(s.recapSeen) <= 2100) out.settings.recapSeen = I(s.recapSeen);
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
@@ -3329,7 +3341,7 @@ function normalize(d) {
     const name = S(x && x.name, 80).trim(); if (!name) return null;
     return { id: ID(x.id), type: REC_TYPES[x.type] ? x.type : 'login', kind: S(x.kind, 40).trim(), name, user: S(x.user, 200), pass: S(x.pass, 1000),
       urls: A(x.urls).map(u => S(u, 500).trim()).filter(Boolean).slice(0, 10), totp: S(x.totp, 500).trim(), note: S(x.note, 5000), folder: cleanPath(x.folder), fav: !!x.fav, tags: L(x.tags, 20, 30), noaf: !!x.noaf,
-      fields: A(x.fields).slice(0, 20).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000), hid: !!(f && f.hid) })).filter(f => f.k || f.v),
+      fields: A(x.fields).slice(0, 40).map(f => ({ k: S(f && f.k, 60), v: S(f && f.v, 1000), hid: !!(f && f.hid) })).filter(f => f.k || f.v),
       files: A(x.files).slice(0, 10).map(f => ({ id: S(f && f.id, 40).replace(/[^\w-]/g, ''), name: S(f && f.name, 120).trim() || 'файл', size: Math.max(0, I(f && f.size)), mime: S(f && f.mime, 80) })).filter(f => f.id),
       hist: A(x.hist).slice(-10).map(h => ({ p: S(h && h.p, 1000), d: D(h && h.d) || todayStr() })).filter(h => h.p),
       created: D(x.created) || todayStr(), changed: D(x.changed) || D(x.created) || todayStr(), upd: Math.max(0, Number(x.upd) || 0) };
@@ -4434,9 +4446,6 @@ function openTxForm(opts) {
         el('span', { class: 'qi', 'aria-hidden': 'true' }, '📷'),
         el('span', { class: 't' }, el('b', null, 'Сканировать чек или квитанцию'), el('small', null, 'Сумма, дата и магазин заполнятся сами')),
         el('span', { class: 'chev', 'aria-hidden': 'true' }, '›')));
-      if (!rec && !isPlan) body.appendChild(el('button', { type: 'button', class: 'pdfbtn', onclick: pickPdf },
-        el('span', { class: 'pi', 'aria-hidden': 'true' }, '📄'),
-        el('span', { class: 't' }, el('b', null, 'PDF-чек из банка'), el('small', null, 'Сумма, дата и получатель заполнятся сами'))));
       const work = el('div', { class: 'muted workhint' });
       const showWork = () => { work.textContent = f.type === 'expense' ? workText(toBase(parseAmount(f.amountStr) || 0, f.acc)) : ''; };
       const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + accCur(f.acc), value: f.amountStr, 'aria-label': 'Сумма',
@@ -4509,7 +4518,7 @@ function openTxForm(opts) {
               const list = [].slice.call(inp.files, 0, 10 - f.receipts.length);
               inp.value = '';
               for (const file of list) {
-                if (isPdfFile(file)) { await addPdf(file, false); continue; }
+                if (isPdfFile(file)) { await addPdf(file); continue; }
                 try {
                   const id = uid();
                   await rput(id, await shrinkImage(file));
@@ -4533,7 +4542,7 @@ function openTxForm(opts) {
 
     // QR-код кассового чека или квитанции ЖКХ: сумма, дата, магазин узнаётся по кассе, фото чека прикрепляется
     function scanReceipt() {
-      scanQr('QR-код чека или квитанции', 'Наведите камеру на QR-код внизу кассового чека или в углу квитанции ЖКХ. Чек из банковского приложения — кнопкой «PDF-чек из банка».', async (text, blob) => {
+      scanQr('QR-код чека или квитанции', 'Наведите камеру на QR-код внизу кассового чека или в углу квитанции ЖКХ.', async (text, blob) => {
         const r = receiptFromText(text);
         if (!r) { alert('Это не QR-код с кассового чека или квитанции. На чеке он обычно внизу, на квитанции ЖКХ — в углу или рядом с суммой.'); return; }
         const a = applyReceipt(r, false);
@@ -4545,7 +4554,7 @@ function openTxForm(opts) {
         changed(); draw();
         toast(r.kind === 'bill' ? '🧾 Квитанция распознана' + (r.amount ? '' : ' — впишите сумму') : seen ? '🧾 Чек распознан. Магазин узнан по кассе: «' + (seen.title || catView(seen).name) + '»'
           : '🧾 Чек распознан. Впишите название магазина и выберите категорию — в следующий раз узнаю его сам');
-      }, { photo: !isPlan, onPdf: file => addPdf(file, true) });
+      }, { photo: !isPlan });
     }
     /** Применяет распознанный чек к форме. soft — PDF прикрепили к уже заполненной операции: трогаем только пустые поля. */
     function applyReceipt(r, soft) {
@@ -4568,8 +4577,8 @@ function openTxForm(opts) {
       } else if (fill && r.catRe) { const c = state.cats.find(x => x.type === f.type && r.catRe.test(x.name)); if (c) f.cat = c.id; }
       return { seen, fill };
     }
-    /** PDF-чек: прикрепляется к операции (в плане — только разбирается) и, если получится, заполняет сумму, дату и получателя. */
-    async function addPdf(file, fill) {
+    /** PDF-чек («Фото или PDF»): прикрепляется к операции и, если сумма ещё не вписана, заполняет сумму, дату и получателя. */
+    async function addPdf(file) {
       if (file.size > PDF_MAX) { toast('PDF больше 25 МБ — для чека это слишком много'); return; }
       const blob = file.type === 'application/pdf' ? file : new Blob([file], { type: 'application/pdf' });
       let attached = false;
@@ -4578,7 +4587,7 @@ function openTxForm(opts) {
         try { await putAttachment(id, blob); attached = !!(await files.get(id)); } catch (e) { attached = false; }
         if (attached) f.receipts.push(id); else toast('Не удалось сохранить PDF');
       }
-      const r = await receiptFromPdf(blob).catch(() => null), a = r ? applyReceipt(r, !fill) : null;
+      const r = await receiptFromPdf(blob).catch(() => null), a = r ? applyReceipt(r, true) : null;
       changed(); draw();
       if (a) {
         const bits = [];
@@ -4586,14 +4595,7 @@ function openTxForm(opts) {
         if (a.fill && r.date) bits.push(dayLabel(r.date).toLowerCase());
         if (f.title) bits.push('«' + f.title + '»');
         toast((bits.length ? '📄 Из PDF: ' + bits.join(', ') : '📄 PDF прикреплён') + (a.fill && !r.amount ? ' — впишите сумму' : ''));
-      } else if (attached) toast(fill && !r ? '📄 PDF прикреплён. Сумму в нём найти не удалось — впишите её' : '📄 PDF прикреплён');
-      else if (fill && !r) toast('В этом PDF не нашлось суммы чека');
-    }
-    function pickPdf() {
-      document.querySelectorAll('input.pdfpick').forEach(x => x.remove());
-      const inp = el('input', { type: 'file', class: 'pdfpick', accept: PDF_ACCEPT, hidden: true, onchange: () => { const file = inp.files[0]; inp.remove(); if (file) addPdf(file, true); } });
-      document.body.appendChild(inp);
-      inp.click();
+      } else if (attached) toast(!r && !parseAmount(f.amountStr) ? '📄 PDF прикреплён. Сумму в нём найти не удалось — впишите её' : '📄 PDF прикреплён');
     }
     function submit() {
       const amount = parseAmount(f.amountStr);
@@ -5447,6 +5449,71 @@ const DOC_KINDS = {
   'Другой документ': ['Номер', 'Действует до']
 };
 const KEY_FIELDS = ['Лицензионный ключ', 'На кого оформлено', 'Почта аккаунта', 'Дата покупки', 'Действует до'];
+/* ----- заготовленные поля записи: выбираются из списка, своё название сохраняется в «Мои поля» ----- */
+const FIELD_PRESETS = [
+  ['Контакты', [['Телефон', 'tel'], ['Резервный телефон', 'tel'], ['Почта', 'email'], ['Резервная почта', 'email']]],
+  ['Личные данные', [['Имя'], ['Фамилия'], ['Отчество'], ['Дата рождения', 'date'], ['Никнейм'], ['Адрес'], ['Город']]],
+  ['Аккаунт', [['Дата создания', 'date'], ['IP регистрации', 'ip'], ['ID аккаунта'], ['Ссылка на профиль', 'url'], ['Страна регистрации'], ['Тариф или подписка']]],
+  ['Безопасность', [['Секретный вопрос'], ['Ответ на секретный вопрос', 'secret'], ['Кодовое слово', 'secret'], ['PIN-код', 'secret'], ['Резервные коды', 'secret'], ['Ключ восстановления', 'secret']]],
+  ['Разное', [['Номер договора'], ['Лицевой счёт'], ['Номер карты'], ['Комментарий']]],
+];
+const FIELD_HINTS = { tel: ['tel', '+7 900 000-00-00'], email: ['email', 'name@mail.ru'], date: ['text', 'ДД.ММ.ГГГГ'], ip: ['text', '95.31.18.119'], url: ['url', 'https://…'] };
+/** Что за поле: из заготовок или из своего списка (тип подсказки и скрывать ли значение). */
+function fieldMeta(k) {
+  const low = String(k || '').trim().toLowerCase();
+  for (const g of FIELD_PRESETS) for (const p of g[1]) if (p[0].toLowerCase() === low) return { k: p[0], t: p[1] || '', hid: p[1] === 'secret' };
+  const my = (state.settings.myFields || []).find(x => x.k.toLowerCase() === low);
+  return { k: my ? my.k : String(k || ''), t: '', hid: !!(my && my.hid) };
+}
+/** Похоже на ссылку (а не на IP-адрес, почту или телефон) — тогда рядом кнопка «Открыть в браузере». */
+const LINK_TLD = /^(ru|рф|su|com|net|org|info|biz|io|me|app|dev|pro|online|site|store|shop|tv|cc|co|xyz|ai|gg|ly|to|by|kz|uz|am|ge|tech|space|club|cloud|page|link|live|top|moscow|москва|дети|сайт|онлайн)$/i;
+const linkOf = (v, isUrl) => {
+  v = String(v || '').trim();
+  if (!v || /\s/.test(v) || /@/.test(v.split('/')[0])) return '';
+  if (/^https?:\/\//i.test(v) || /^www\./i.test(v)) return webUrl(v);
+  const m = /^(?!\d+(?:\.\d+)*(?::\d+)?(?:\/|$))[a-zа-яё0-9-]+(?:\.[a-zа-яё0-9-]+)*\.([a-zа-яё]{2,})(?::\d+)?(\/\S*)?$/i.exec(v);
+  return m && (isUrl || m[2] || LINK_TLD.test(m[1])) ? webUrl(v) : '';
+};
+/** Окно выбора поля: заготовки по группам, «Мои поля» и создание своего названия (оно запоминается). */
+function openFieldPicker(onPick) {
+  openSheet('Добавить поле', (body, close) => {
+    const pick = m => { close(); onPick(m); };
+    const draw = () => {
+      body.textContent = '';
+      const mine = state.settings.myFields || [];
+      const own = el('div', { class: 'fpnew' });
+      const nm = el('input', { maxLength: 60, placeholder: 'Например: Кодовое слово в банке', autocomplete: 'off' });
+      const hid = el('input', { type: 'checkbox' });
+      own.appendChild(el('div', { class: 'row' }, el('div', { class: 'grow' }, nm), el('button', { type: 'button', class: 'primary', onclick: () => {
+        const k = nm.value.trim().replace(/\s+/g, ' ').slice(0, 60);
+        if (!k) { toast('Впишите название поля'); nm.focus(); return; }
+        const known = fieldMeta(k);
+        if (!FIELD_PRESETS.some(g => g[1].some(p => p[0].toLowerCase() === k.toLowerCase())) && !mine.some(x => x.k.toLowerCase() === k.toLowerCase())) {
+          state.settings.myFields = mine.concat([{ k, hid: hid.checked }]).slice(-100); commit();
+          pick({ k, t: '', hid: hid.checked });
+        } else pick(known);
+      } }, 'Создать')));
+      own.appendChild(el('label', { class: 'row', style: 'margin-top:6px;font-size:14px' }, hid, '🙈 Скрывать значение, как пароль'));
+      body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Своё поле — запомнится в «Моих полях»'), own));
+      if (mine.length) {
+        body.appendChild(el('div', { class: 'lbl', style: 'margin-top:4px' }, 'Мои поля'));
+        body.appendChild(el('div', { class: 'fpicks' }, mine.map(m => el('span', { class: 'fpick mine' },
+          el('button', { type: 'button', onclick: () => pick({ k: m.k, t: '', hid: m.hid }) }, (m.hid ? '🙈 ' : '') + m.k),
+          el('button', { type: 'button', class: 'x', 'aria-label': 'Убрать «' + m.k + '» из моих полей', onclick: () => {
+            if (!confirm('Убрать «' + m.k + '» из списка? В записях это поле останется.')) return;
+            state.settings.myFields = mine.filter(x => x !== m); commit(); draw();
+          } }, '✕')))));
+      }
+      FIELD_PRESETS.forEach(g => {
+        body.appendChild(el('div', { class: 'lbl', style: 'margin-top:10px' }, g[0]));
+        body.appendChild(el('div', { class: 'fpicks' }, g[1].map(p => el('span', { class: 'fpick' },
+          el('button', { type: 'button', onclick: () => pick({ k: p[0], t: p[1] || '', hid: p[1] === 'secret' }) }, (p[1] === 'secret' ? '🙈 ' : '') + p[0])))));
+      });
+    };
+    draw();
+  });
+}
+
 const tplFields = (type, kind) => type === 'doc' ? (DOC_KINDS[kind] || DOC_KINDS['Другой документ']).map(k => ({ k, v: '', hid: false }))
   : type === 'key' ? KEY_FIELDS.map((k, i) => ({ k, v: '', hid: i === 0 })) : [];
 /** Срок действия документа или ключа: ищет поле «Действует до» с датой. Возвращает ГГГГ-ММ-ДД или ''. */
@@ -5867,7 +5934,14 @@ screens.login = view => {
   }
   if (login) x.urls.forEach(u => appOf(u) ? row('Приложение', appOf(u), { nocopy: true }) : row('Веб-сайт', u, { open: !!webUrl(u) }));
   if (login && x.totp) row('Ключ 2FA', x.totp, { hidden: true, mono: true });
-  x.fields.forEach(f => { if (f.v) row(f.k || 'Поле', f.v, { hidden: f.hid, mono: f.hid }); });
+  x.fields.forEach(f => {
+    if (!f.v) return;
+    const label = f.k || 'Поле', link = f.hid ? '' : linkOf(f.v, fieldMeta(f.k).t === 'url');
+    const val = el('div', { class: 'kvv sv tap' + (f.hid ? ' mono' : ''), title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(f.v, label) }, f.hid ? pwDots(f.v) : f.v);
+    g.appendChild(el('div', { class: 'srow kv' }, el('div', { class: 'kvk' }, label), val,
+      f.hid ? el('button', { class: 'ghost eye', 'aria-label': 'Показать или скрыть: ' + label, onclick: e => { const on = val.textContent !== f.v; val.textContent = on ? f.v : pwDots(f.v); e.currentTarget.classList.toggle('on', on); } }, '👁') : null,
+      link ? el('button', { class: 'ghost kvgo', 'aria-label': 'Открыть в браузере', title: 'Открыть в браузере', onclick: () => openUrl(link) }, '↗') : null));
+  });
   if (x.note) row(x.type === 'note' ? 'Текст' : 'Заметка', x.note).querySelector('.sv').style.whiteSpace = 'pre-wrap';
   x.files.forEach(f => g.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'Вложение · ' + fileSize(f.size)), el('div', { class: 'sv' }, '📎 ' + f.name)),
     el('button', { class: 'ghost', 'aria-label': 'Открыть вложение', onclick: () => openAttachment(f) }, /^image\/(jpeg|png|webp)$/.test(f.mime) ? '👁' : '⬇'))));
@@ -5917,13 +5991,16 @@ function openLoginForm(x, preset) {
     const fav = el('input', { type: 'checkbox', checked: f.fav });
     const fields = el('div');
     const addField = fl => {
-      const k = el('input', { maxLength: 60, placeholder: 'Название', 'aria-label': 'Название поля', value: fl.k }), v = el('input', { maxLength: 1000, placeholder: 'Значение', value: fl.v, autocomplete: 'off', type: fl.hid ? 'password' : 'text' });
-      const hid = el('input', { type: 'checkbox', checked: fl.hid, title: 'Скрывать значение', onchange: () => { v.type = hid.checked ? 'password' : 'text'; } });
-      k.className = 'fkey';
-      const r = el('div', { style: 'margin-bottom:8px' }, k, el('div', { class: 'row' }, el('div', { class: 'grow' }, v), el('label', { class: 'row', style: 'gap:3px;font-size:12px' }, hid, '🙈'),
-        el('button', { type: 'button', class: 'small ghost', 'aria-label': 'Убрать поле', onclick: () => r.remove() }, '✕')));
-      r.read = () => ({ k: k.value.trim(), v: v.value, hid: hid.checked });
+      const meta = fieldMeta(fl.k), hint = FIELD_HINTS[meta.t] || ['text', ''];
+      const grow = () => { v.style.height = 'auto'; v.style.height = Math.max(44, v.scrollHeight + 2) + 'px'; };
+      const v = el('textarea', { class: 'cfv', rows: 1, maxLength: 1000, placeholder: hint[1] || 'Значение', value: fl.v, autocomplete: 'off', autocapitalize: meta.t ? 'off' : 'sentences',
+        spellcheck: false, inputMode: hint[0], 'aria-label': fl.k || 'Значение поля', oninput: grow });
+      const r = el('div', { class: 'cfrow' }, el('span', { class: 'cfk', title: fl.hid ? 'В карточке значение скрыто, как пароль' : '' }, (fl.hid ? '🙈 ' : '') + (fl.k || 'Поле')), v,
+        el('button', { type: 'button', class: 'small ghost', 'aria-label': 'Убрать поле «' + (fl.k || 'Поле') + '»', onclick: () => r.remove() }, '✕'));
+      r.read = () => ({ k: fl.k, v: v.value.replace(/\s+$/, ''), hid: !!fl.hid });
       fields.appendChild(r);
+      requestAnimationFrame(grow);
+      return v;
     };
     const readFields = () => [].map.call(fields.children, c => c.read());
     /** Меняет набор полей под вид записи, не трогая то, что человек уже заполнил. */
@@ -5988,7 +6065,7 @@ function openLoginForm(x, preset) {
       const tp = login ? totp.value.trim() : '';
       if (tp && !parseTotp(tp)) { toast('Ключ 2FA не похож на настоящий: в нём только буквы A–Z и цифры 2–7'); totp.focus(); return; }
       const r = { type: t, kind: t === 'doc' ? f.kind : '', name: nm, user: creds ? user.value.trim() : '', pass: creds ? pass.value : '', urls: us, totp: tp, note: note.value.trim(), folder: f.folder, fav: fav.checked,
-        fields: readFields().filter(c => c.v || (c.k && t !== 'doc' && t !== 'key')), files: f.files };
+        fields: readFields().filter(c => c.v.trim() || (c.k && t !== 'doc' && t !== 'key')), files: f.files };
       if (x) {
         if (x.pass && x.pass !== r.pass) { x.hist = x.hist.concat([{ p: x.pass, d: todayStr() }]).slice(-10); x.changed = todayStr(); }
         else if (!x.pass && r.pass) x.changed = todayStr();
@@ -5997,7 +6074,7 @@ function openLoginForm(x, preset) {
       close(); commit();
     } }, typeSeg, kindF, field('Название', name), userF, passF, urlsF, totpF,
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Поля'), fields,
-      el('button', { type: 'button', class: 'small', onclick: () => addField({ k: '', v: '', hid: false }) }, '＋ Своё поле')),
+      el('button', { type: 'button', class: 'small', onclick: () => fields.children.length >= 40 ? toast('В одной записи — не больше 40 полей') : openFieldPicker(m => { const v = addField({ k: m.k, v: '', hid: m.hid }); setTimeout(() => v.focus(), 60); }) }, '＋ Добавить поле')),
     noteF,
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — сканы, фото, PDF, документы (до 1 ГБ, шифруются)'), flist,
       el('button', { type: 'button', class: 'small', onclick: () => finput.click() }, '📎 Прикрепить файл'), finput),
@@ -6284,9 +6361,7 @@ function scanQr(title, hint, onText, opts) {
       const t = await qrFromBlob(blob).catch(() => '');
       if (t) finish(t, blob); else if (!done) msg.textContent = 'На картинке не нашлось QR-кода. Нужен снимок, где код виден целиком и чётко.';
     };
-    const toPdf = f => { if (done) return; stop(); close(); opts.onPdf(f); };
-    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f && opts.onPdf && isPdfFile(f)) toPdf(f); else if (f) tryBlob(f); } });
-    const pdfIn = opts.onPdf ? el('input', { type: 'file', accept: PDF_ACCEPT, hidden: true, onchange: () => { const f = pdfIn.files[0]; pdfIn.value = ''; if (f) toPdf(f); } }) : null;
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) tryBlob(f); } });
     onPaste = e => {
       const it = [].slice.call((e.clipboardData && e.clipboardData.items) || []).find(i => /^image\//.test(i.type));
       if (it) { e.preventDefault(); tryBlob(it.getAsFile()); }
@@ -6315,11 +6390,10 @@ function scanQr(title, hint, onText, opts) {
       cam, msg,
       el('div', { class: 'qrbtns' },
         el('button', { type: 'button', onclick: () => file.click() }, '🖼️ Выбрать картинку или скриншот'),
-        pdfIn ? el('button', { type: 'button', onclick: () => pdfIn.click() }, '📄 PDF-чек из банка') : null,
         onDesktop && window.DesktopBridge.screenShots ? el('button', { type: 'button', onclick: fromScreen }, '🖥️ Найти QR-код на экране') : null,
         onDesktop && navigator.clipboard && navigator.clipboard.read ? el('button', { type: 'button', onclick: fromClipboard }, '📋 Вставить снимок из буфера') : null),
       onDesktop ? el('p', { class: 'muted', style: 'font-size:13px' }, 'Можно сделать снимок экрана (Win+Shift+S) и нажать здесь Ctrl+V.') : null,
-      file, pdfIn));
+      file));
     const camFail = e => {
       cam.hidden = true;
       const n = e && e.name;
@@ -9649,14 +9723,14 @@ screens.about = view => {
     li('🎯', 'Цели, долги, кредиты и вклады', 'копилки, графики платежей, переплата, проценты'),
     li('📊', 'Аналитика и прогноз', 'графики по категориям, лимиты, прогноз остатка на месяцы вперёд, калькулятор «что будет, если…»'),
     li('🧾', 'Чек и квитанция по QR', 'наведите камеру на QR-код чека или квитанции ЖКХ — сумма, дата, магазин или получатель заполнятся сами'),
-    li('📄', 'PDF-чеки из банка', 'прикрепляются к операции; сумма, дата и получатель берутся из самого PDF, даже защищённого от изменения'),
+    li('📄', 'PDF-чеки из банка', 'прикрепляются к операции через «Фото или PDF»; сумма, дата и получатель берутся из самого PDF, даже защищённого от изменения'),
     li('⏳', 'Цена в часах жизни', 'сколько часов вашей работы стоит покупка'),
     li('🌤️', 'Финансовая погода', 'солнце или гроза впереди и сколько можно тратить в день, чтобы дотянуть; подушка безопасности в днях'),
     li('🕰️', 'Машина времени и личная инфляция', 'сколько было бы сейчас, если бы траты на привычное шли на вклад; насколько подорожали именно ваши покупки'),
     li('💳', 'Карты', 'банковские под шифрованием и бонусные со штрихкодом для кассы'),
     li('👥', 'Профили', 'личный, семейный, детский — отдельные бюджеты в одном приложении'));
   sec('🔑 Пароли и документы',
-    li('🔑', 'Логины', 'сайт, логин, пароль, одноразовые коды 2FA, свои поля, история прежних паролей'),
+    li('🔑', 'Логины', 'сайт, логин, пароль, одноразовые коды 2FA, поля из готового списка и свои, история прежних паролей'),
     li('🪪', 'Документы', 'паспорт, загранпаспорт, СНИЛС, ИНН, права, полис, документы на машину — с напоминанием об окончании срока'),
     li('📶', 'Wi‑Fi', 'пароль от сети и QR-код, по которому гость подключается одним наведением камеры'),
     li('🗝️', 'Ключи и заметки', 'лицензии программ, коды восстановления, любые секретные тексты'),

@@ -169,6 +169,71 @@ const DOC_KINDS = {
   'Другой документ': ['Номер', 'Действует до']
 };
 const KEY_FIELDS = ['Лицензионный ключ', 'На кого оформлено', 'Почта аккаунта', 'Дата покупки', 'Действует до'];
+/* ----- заготовленные поля записи: выбираются из списка, своё название сохраняется в «Мои поля» ----- */
+const FIELD_PRESETS = [
+  ['Контакты', [['Телефон', 'tel'], ['Резервный телефон', 'tel'], ['Почта', 'email'], ['Резервная почта', 'email']]],
+  ['Личные данные', [['Имя'], ['Фамилия'], ['Отчество'], ['Дата рождения', 'date'], ['Никнейм'], ['Адрес'], ['Город']]],
+  ['Аккаунт', [['Дата создания', 'date'], ['IP регистрации', 'ip'], ['ID аккаунта'], ['Ссылка на профиль', 'url'], ['Страна регистрации'], ['Тариф или подписка']]],
+  ['Безопасность', [['Секретный вопрос'], ['Ответ на секретный вопрос', 'secret'], ['Кодовое слово', 'secret'], ['PIN-код', 'secret'], ['Резервные коды', 'secret'], ['Ключ восстановления', 'secret']]],
+  ['Разное', [['Номер договора'], ['Лицевой счёт'], ['Номер карты'], ['Комментарий']]],
+];
+const FIELD_HINTS = { tel: ['tel', '+7 900 000-00-00'], email: ['email', 'name@mail.ru'], date: ['text', 'ДД.ММ.ГГГГ'], ip: ['text', '95.31.18.119'], url: ['url', 'https://…'] };
+/** Что за поле: из заготовок или из своего списка (тип подсказки и скрывать ли значение). */
+function fieldMeta(k) {
+  const low = String(k || '').trim().toLowerCase();
+  for (const g of FIELD_PRESETS) for (const p of g[1]) if (p[0].toLowerCase() === low) return { k: p[0], t: p[1] || '', hid: p[1] === 'secret' };
+  const my = (state.settings.myFields || []).find(x => x.k.toLowerCase() === low);
+  return { k: my ? my.k : String(k || ''), t: '', hid: !!(my && my.hid) };
+}
+/** Похоже на ссылку (а не на IP-адрес, почту или телефон) — тогда рядом кнопка «Открыть в браузере». */
+const LINK_TLD = /^(ru|рф|su|com|net|org|info|biz|io|me|app|dev|pro|online|site|store|shop|tv|cc|co|xyz|ai|gg|ly|to|by|kz|uz|am|ge|tech|space|club|cloud|page|link|live|top|moscow|москва|дети|сайт|онлайн)$/i;
+const linkOf = (v, isUrl) => {
+  v = String(v || '').trim();
+  if (!v || /\s/.test(v) || /@/.test(v.split('/')[0])) return '';
+  if (/^https?:\/\//i.test(v) || /^www\./i.test(v)) return webUrl(v);
+  const m = /^(?!\d+(?:\.\d+)*(?::\d+)?(?:\/|$))[a-zа-яё0-9-]+(?:\.[a-zа-яё0-9-]+)*\.([a-zа-яё]{2,})(?::\d+)?(\/\S*)?$/i.exec(v);
+  return m && (isUrl || m[2] || LINK_TLD.test(m[1])) ? webUrl(v) : '';
+};
+/** Окно выбора поля: заготовки по группам, «Мои поля» и создание своего названия (оно запоминается). */
+function openFieldPicker(onPick) {
+  openSheet('Добавить поле', (body, close) => {
+    const pick = m => { close(); onPick(m); };
+    const draw = () => {
+      body.textContent = '';
+      const mine = state.settings.myFields || [];
+      const own = el('div', { class: 'fpnew' });
+      const nm = el('input', { maxLength: 60, placeholder: 'Например: Кодовое слово в банке', autocomplete: 'off' });
+      const hid = el('input', { type: 'checkbox' });
+      own.appendChild(el('div', { class: 'row' }, el('div', { class: 'grow' }, nm), el('button', { type: 'button', class: 'primary', onclick: () => {
+        const k = nm.value.trim().replace(/\s+/g, ' ').slice(0, 60);
+        if (!k) { toast('Впишите название поля'); nm.focus(); return; }
+        const known = fieldMeta(k);
+        if (!FIELD_PRESETS.some(g => g[1].some(p => p[0].toLowerCase() === k.toLowerCase())) && !mine.some(x => x.k.toLowerCase() === k.toLowerCase())) {
+          state.settings.myFields = mine.concat([{ k, hid: hid.checked }]).slice(-100); commit();
+          pick({ k, t: '', hid: hid.checked });
+        } else pick(known);
+      } }, 'Создать')));
+      own.appendChild(el('label', { class: 'row', style: 'margin-top:6px;font-size:14px' }, hid, '🙈 Скрывать значение, как пароль'));
+      body.appendChild(el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Своё поле — запомнится в «Моих полях»'), own));
+      if (mine.length) {
+        body.appendChild(el('div', { class: 'lbl', style: 'margin-top:4px' }, 'Мои поля'));
+        body.appendChild(el('div', { class: 'fpicks' }, mine.map(m => el('span', { class: 'fpick mine' },
+          el('button', { type: 'button', onclick: () => pick({ k: m.k, t: '', hid: m.hid }) }, (m.hid ? '🙈 ' : '') + m.k),
+          el('button', { type: 'button', class: 'x', 'aria-label': 'Убрать «' + m.k + '» из моих полей', onclick: () => {
+            if (!confirm('Убрать «' + m.k + '» из списка? В записях это поле останется.')) return;
+            state.settings.myFields = mine.filter(x => x !== m); commit(); draw();
+          } }, '✕')))));
+      }
+      FIELD_PRESETS.forEach(g => {
+        body.appendChild(el('div', { class: 'lbl', style: 'margin-top:10px' }, g[0]));
+        body.appendChild(el('div', { class: 'fpicks' }, g[1].map(p => el('span', { class: 'fpick' },
+          el('button', { type: 'button', onclick: () => pick({ k: p[0], t: p[1] || '', hid: p[1] === 'secret' }) }, (p[1] === 'secret' ? '🙈 ' : '') + p[0])))));
+      });
+    };
+    draw();
+  });
+}
+
 const tplFields = (type, kind) => type === 'doc' ? (DOC_KINDS[kind] || DOC_KINDS['Другой документ']).map(k => ({ k, v: '', hid: false }))
   : type === 'key' ? KEY_FIELDS.map((k, i) => ({ k, v: '', hid: i === 0 })) : [];
 /** Срок действия документа или ключа: ищет поле «Действует до» с датой. Возвращает ГГГГ-ММ-ДД или ''. */
@@ -589,7 +654,14 @@ screens.login = view => {
   }
   if (login) x.urls.forEach(u => appOf(u) ? row('Приложение', appOf(u), { nocopy: true }) : row('Веб-сайт', u, { open: !!webUrl(u) }));
   if (login && x.totp) row('Ключ 2FA', x.totp, { hidden: true, mono: true });
-  x.fields.forEach(f => { if (f.v) row(f.k || 'Поле', f.v, { hidden: f.hid, mono: f.hid }); });
+  x.fields.forEach(f => {
+    if (!f.v) return;
+    const label = f.k || 'Поле', link = f.hid ? '' : linkOf(f.v, fieldMeta(f.k).t === 'url');
+    const val = el('div', { class: 'kvv sv tap' + (f.hid ? ' mono' : ''), title: 'Нажмите, чтобы скопировать', onclick: () => copySecret(f.v, label) }, f.hid ? pwDots(f.v) : f.v);
+    g.appendChild(el('div', { class: 'srow kv' }, el('div', { class: 'kvk' }, label), val,
+      f.hid ? el('button', { class: 'ghost eye', 'aria-label': 'Показать или скрыть: ' + label, onclick: e => { const on = val.textContent !== f.v; val.textContent = on ? f.v : pwDots(f.v); e.currentTarget.classList.toggle('on', on); } }, '👁') : null,
+      link ? el('button', { class: 'ghost kvgo', 'aria-label': 'Открыть в браузере', title: 'Открыть в браузере', onclick: () => openUrl(link) }, '↗') : null));
+  });
   if (x.note) row(x.type === 'note' ? 'Текст' : 'Заметка', x.note).querySelector('.sv').style.whiteSpace = 'pre-wrap';
   x.files.forEach(f => g.appendChild(el('div', { class: 'srow' }, el('div', { class: 'grow' }, el('small', { class: 'muted' }, 'Вложение · ' + fileSize(f.size)), el('div', { class: 'sv' }, '📎 ' + f.name)),
     el('button', { class: 'ghost', 'aria-label': 'Открыть вложение', onclick: () => openAttachment(f) }, /^image\/(jpeg|png|webp)$/.test(f.mime) ? '👁' : '⬇'))));
@@ -639,13 +711,16 @@ function openLoginForm(x, preset) {
     const fav = el('input', { type: 'checkbox', checked: f.fav });
     const fields = el('div');
     const addField = fl => {
-      const k = el('input', { maxLength: 60, placeholder: 'Название', 'aria-label': 'Название поля', value: fl.k }), v = el('input', { maxLength: 1000, placeholder: 'Значение', value: fl.v, autocomplete: 'off', type: fl.hid ? 'password' : 'text' });
-      const hid = el('input', { type: 'checkbox', checked: fl.hid, title: 'Скрывать значение', onchange: () => { v.type = hid.checked ? 'password' : 'text'; } });
-      k.className = 'fkey';
-      const r = el('div', { style: 'margin-bottom:8px' }, k, el('div', { class: 'row' }, el('div', { class: 'grow' }, v), el('label', { class: 'row', style: 'gap:3px;font-size:12px' }, hid, '🙈'),
-        el('button', { type: 'button', class: 'small ghost', 'aria-label': 'Убрать поле', onclick: () => r.remove() }, '✕')));
-      r.read = () => ({ k: k.value.trim(), v: v.value, hid: hid.checked });
+      const meta = fieldMeta(fl.k), hint = FIELD_HINTS[meta.t] || ['text', ''];
+      const grow = () => { v.style.height = 'auto'; v.style.height = Math.max(44, v.scrollHeight + 2) + 'px'; };
+      const v = el('textarea', { class: 'cfv', rows: 1, maxLength: 1000, placeholder: hint[1] || 'Значение', value: fl.v, autocomplete: 'off', autocapitalize: meta.t ? 'off' : 'sentences',
+        spellcheck: false, inputMode: hint[0], 'aria-label': fl.k || 'Значение поля', oninput: grow });
+      const r = el('div', { class: 'cfrow' }, el('span', { class: 'cfk', title: fl.hid ? 'В карточке значение скрыто, как пароль' : '' }, (fl.hid ? '🙈 ' : '') + (fl.k || 'Поле')), v,
+        el('button', { type: 'button', class: 'small ghost', 'aria-label': 'Убрать поле «' + (fl.k || 'Поле') + '»', onclick: () => r.remove() }, '✕'));
+      r.read = () => ({ k: fl.k, v: v.value.replace(/\s+$/, ''), hid: !!fl.hid });
       fields.appendChild(r);
+      requestAnimationFrame(grow);
+      return v;
     };
     const readFields = () => [].map.call(fields.children, c => c.read());
     /** Меняет набор полей под вид записи, не трогая то, что человек уже заполнил. */
@@ -710,7 +785,7 @@ function openLoginForm(x, preset) {
       const tp = login ? totp.value.trim() : '';
       if (tp && !parseTotp(tp)) { toast('Ключ 2FA не похож на настоящий: в нём только буквы A–Z и цифры 2–7'); totp.focus(); return; }
       const r = { type: t, kind: t === 'doc' ? f.kind : '', name: nm, user: creds ? user.value.trim() : '', pass: creds ? pass.value : '', urls: us, totp: tp, note: note.value.trim(), folder: f.folder, fav: fav.checked,
-        fields: readFields().filter(c => c.v || (c.k && t !== 'doc' && t !== 'key')), files: f.files };
+        fields: readFields().filter(c => c.v.trim() || (c.k && t !== 'doc' && t !== 'key')), files: f.files };
       if (x) {
         if (x.pass && x.pass !== r.pass) { x.hist = x.hist.concat([{ p: x.pass, d: todayStr() }]).slice(-10); x.changed = todayStr(); }
         else if (!x.pass && r.pass) x.changed = todayStr();
@@ -719,7 +794,7 @@ function openLoginForm(x, preset) {
       close(); commit();
     } }, typeSeg, kindF, field('Название', name), userF, passF, urlsF, totpF,
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Поля'), fields,
-      el('button', { type: 'button', class: 'small', onclick: () => addField({ k: '', v: '', hid: false }) }, '＋ Своё поле')),
+      el('button', { type: 'button', class: 'small', onclick: () => fields.children.length >= 40 ? toast('В одной записи — не больше 40 полей') : openFieldPicker(m => { const v = addField({ k: m.k, v: '', hid: m.hid }); setTimeout(() => v.focus(), 60); }) }, '＋ Добавить поле')),
     noteF,
     el('div', { class: 'f' }, el('span', { class: 'lbl' }, 'Вложения — сканы, фото, PDF, документы (до 1 ГБ, шифруются)'), flist,
       el('button', { type: 'button', class: 'small', onclick: () => finput.click() }, '📎 Прикрепить файл'), finput),

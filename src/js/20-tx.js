@@ -37,9 +37,6 @@ function openTxForm(opts) {
         el('span', { class: 'qi', 'aria-hidden': 'true' }, '📷'),
         el('span', { class: 't' }, el('b', null, 'Сканировать чек или квитанцию'), el('small', null, 'Сумма, дата и магазин заполнятся сами')),
         el('span', { class: 'chev', 'aria-hidden': 'true' }, '›')));
-      if (!rec && !isPlan) body.appendChild(el('button', { type: 'button', class: 'pdfbtn', onclick: pickPdf },
-        el('span', { class: 'pi', 'aria-hidden': 'true' }, '📄'),
-        el('span', { class: 't' }, el('b', null, 'PDF-чек из банка'), el('small', null, 'Сумма, дата и получатель заполнятся сами'))));
       const work = el('div', { class: 'muted workhint' });
       const showWork = () => { work.textContent = f.type === 'expense' ? workText(toBase(parseAmount(f.amountStr) || 0, f.acc)) : ''; };
       const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + accCur(f.acc), value: f.amountStr, 'aria-label': 'Сумма',
@@ -112,7 +109,7 @@ function openTxForm(opts) {
               const list = [].slice.call(inp.files, 0, 10 - f.receipts.length);
               inp.value = '';
               for (const file of list) {
-                if (isPdfFile(file)) { await addPdf(file, false); continue; }
+                if (isPdfFile(file)) { await addPdf(file); continue; }
                 try {
                   const id = uid();
                   await rput(id, await shrinkImage(file));
@@ -136,7 +133,7 @@ function openTxForm(opts) {
 
     // QR-код кассового чека или квитанции ЖКХ: сумма, дата, магазин узнаётся по кассе, фото чека прикрепляется
     function scanReceipt() {
-      scanQr('QR-код чека или квитанции', 'Наведите камеру на QR-код внизу кассового чека или в углу квитанции ЖКХ. Чек из банковского приложения — кнопкой «PDF-чек из банка».', async (text, blob) => {
+      scanQr('QR-код чека или квитанции', 'Наведите камеру на QR-код внизу кассового чека или в углу квитанции ЖКХ.', async (text, blob) => {
         const r = receiptFromText(text);
         if (!r) { alert('Это не QR-код с кассового чека или квитанции. На чеке он обычно внизу, на квитанции ЖКХ — в углу или рядом с суммой.'); return; }
         const a = applyReceipt(r, false);
@@ -148,7 +145,7 @@ function openTxForm(opts) {
         changed(); draw();
         toast(r.kind === 'bill' ? '🧾 Квитанция распознана' + (r.amount ? '' : ' — впишите сумму') : seen ? '🧾 Чек распознан. Магазин узнан по кассе: «' + (seen.title || catView(seen).name) + '»'
           : '🧾 Чек распознан. Впишите название магазина и выберите категорию — в следующий раз узнаю его сам');
-      }, { photo: !isPlan, onPdf: file => addPdf(file, true) });
+      }, { photo: !isPlan });
     }
     /** Применяет распознанный чек к форме. soft — PDF прикрепили к уже заполненной операции: трогаем только пустые поля. */
     function applyReceipt(r, soft) {
@@ -171,8 +168,8 @@ function openTxForm(opts) {
       } else if (fill && r.catRe) { const c = state.cats.find(x => x.type === f.type && r.catRe.test(x.name)); if (c) f.cat = c.id; }
       return { seen, fill };
     }
-    /** PDF-чек: прикрепляется к операции (в плане — только разбирается) и, если получится, заполняет сумму, дату и получателя. */
-    async function addPdf(file, fill) {
+    /** PDF-чек («Фото или PDF»): прикрепляется к операции и, если сумма ещё не вписана, заполняет сумму, дату и получателя. */
+    async function addPdf(file) {
       if (file.size > PDF_MAX) { toast('PDF больше 25 МБ — для чека это слишком много'); return; }
       const blob = file.type === 'application/pdf' ? file : new Blob([file], { type: 'application/pdf' });
       let attached = false;
@@ -181,7 +178,7 @@ function openTxForm(opts) {
         try { await putAttachment(id, blob); attached = !!(await files.get(id)); } catch (e) { attached = false; }
         if (attached) f.receipts.push(id); else toast('Не удалось сохранить PDF');
       }
-      const r = await receiptFromPdf(blob).catch(() => null), a = r ? applyReceipt(r, !fill) : null;
+      const r = await receiptFromPdf(blob).catch(() => null), a = r ? applyReceipt(r, true) : null;
       changed(); draw();
       if (a) {
         const bits = [];
@@ -189,14 +186,7 @@ function openTxForm(opts) {
         if (a.fill && r.date) bits.push(dayLabel(r.date).toLowerCase());
         if (f.title) bits.push('«' + f.title + '»');
         toast((bits.length ? '📄 Из PDF: ' + bits.join(', ') : '📄 PDF прикреплён') + (a.fill && !r.amount ? ' — впишите сумму' : ''));
-      } else if (attached) toast(fill && !r ? '📄 PDF прикреплён. Сумму в нём найти не удалось — впишите её' : '📄 PDF прикреплён');
-      else if (fill && !r) toast('В этом PDF не нашлось суммы чека');
-    }
-    function pickPdf() {
-      document.querySelectorAll('input.pdfpick').forEach(x => x.remove());
-      const inp = el('input', { type: 'file', class: 'pdfpick', accept: PDF_ACCEPT, hidden: true, onchange: () => { const file = inp.files[0]; inp.remove(); if (file) addPdf(file, true); } });
-      document.body.appendChild(inp);
-      inp.click();
+      } else if (attached) toast(!r && !parseAmount(f.amountStr) ? '📄 PDF прикреплён. Сумму в нём найти не удалось — впишите её' : '📄 PDF прикреплён');
     }
     function submit() {
       const amount = parseAmount(f.amountStr);
