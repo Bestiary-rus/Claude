@@ -60,7 +60,7 @@ final class Http {
             if (url.getPort() > 0) head.append(':').append(port);
             head.append("\r\nConnection: close\r\nAccept-Encoding: identity\r\nUser-Agent: MoySeif\r\n");
             boolean hasBody = body != null && body.length > 0;
-            if (hasBody || "PUT".equals(method) || "POST".equals(method)) head.append("Content-Length: ").append(hasBody ? body.length : 0).append("\r\n");
+            if (hasBody || !("GET".equals(method) || "HEAD".equals(method) || "OPTIONS".equals(method))) head.append("Content-Length: ").append(hasBody ? body.length : 0).append("\r\n");
             if (headers != null) for (Map.Entry<String, String> h : headers.entrySet()) {
                 String k = h.getKey(), v = h.getValue();
                 if (k == null || v == null || !k.matches("[A-Za-z0-9-]+") || bad(v)) throw new IOException("header");

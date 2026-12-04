@@ -15,7 +15,21 @@ window.__http = (id, status, headers, bodyB64) => {
   w.res({ status, headers: h, text: bodyB64 ? utf8d.decode(unb64(bodyB64)) : '' });
 };
 /** Возвращает { status, headers (имена строчными), text }. Ошибка сети — исключение. */
-function http(method, url, headers, body) {
+/** Запрос через телефон или браузер. По переадресации (3xx) идём сами — не больше трёх раз;
+   на чужой сервер пароль не отдаём. */
+async function http(method, url, headers, body, hops) {
+  const r = await http1(method, url, headers, body);
+  const loc = r.headers && r.headers.location;
+  if (!loc || [301, 302, 303, 307, 308].indexOf(r.status) < 0 || (hops || 0) >= 3) return r;
+  if (body != null && r.status !== 307 && r.status !== 308) return r; // запись переадресуем только с телом (307/308)
+  let next;
+  try { next = new URL(loc, url); } catch (e) { return r; }
+  if (!/^https?:$/.test(next.protocol)) return r;
+  const h = Object.assign({}, headers);
+  if (next.host !== new URL(url).host) delete h.Authorization;
+  return http(r.status === 303 ? 'GET' : method, next.href, h, r.status === 303 ? null : body, (hops || 0) + 1);
+}
+function http1(method, url, headers, body) {
   headers = headers || {};
   if (bridge && bridge.http) return new Promise((res, rej) => {
     const id = ++httpSeq;
@@ -112,13 +126,20 @@ const CLOUDS = {
 };
 const cleanDir = d => String(d || '').split('/').map(s => s.trim()).filter(s => s && s !== '.' && s !== '..').join('/') || 'MoySeif';
 /** Облако = три действия: прочитать файл, записать файл (с проверкой, что его никто не поменял), и всё. */
+const NO_IFMATCH = {}; // облака, которые не понимают If-Match (до перезапуска)
+const etagKey = t => String(t || '').replace(/^W\//, '').replace(/^"|"$/g, '');
+/** Коротко, что сказал сервер: текст ошибки без разметки. */
+function serverSays(r) {
+  const t = String((r && r.text) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return t.length > 140 ? t.slice(0, 140) + '…' : t;
+}
 function cloudOf(cfg) {
   const dir = cleanDir(cfg.dir);
   if (cfg.kind === 'github') {
     const api = (cfg.api || 'https://api.github.com') + '/repos/' + cfg.repo.split('/').map(encodeURIComponent).join('/') + '/contents/';
     const H = { Authorization: 'Bearer ' + cfg.token };
     const url = p => api + (dir + '/' + p).split('/').map(encodeURIComponent).join('/');
-    const fail = r => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 404 ? 'norepo' : 'http' + r.status); e.status = r.status; return e; };
+    const fail = r => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 404 ? 'norepo' : 'http' + r.status); e.status = r.status; e.detail = 'HTTP ' + r.status; return e; };
     return {
       async get(p) {
         const r = await http('GET', url(p), Object.assign({ Accept: 'application/vnd.github+json' }, H));
@@ -145,30 +166,39 @@ function cloudOf(cfg) {
       }
     };
   }
-  const root = String(cfg.url || '').replace(/\/+$/, ''), H = { Authorization: 'Basic ' + b64utf(cfg.user + ':' + cfg.pass) };
+  const root = String(cfg.url || '').replace(/\/+$/, ''), H = { Authorization: 'Basic ' + b64utf(cfg.user + ':' + cfg.pass), Accept: '*/*' };
   const url = p => root + '/' + (dir + (p ? '/' + p : '')).split('/').map(encodeURIComponent).join('/');
-  const fail = r => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 507 ? 'full' : 'http' + r.status); e.status = r.status; return e; };
-  const mkdirs = async () => { // создаём папки по цепочке; «уже есть» — не ошибка
+  const fail = (r, what) => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 507 ? 'full' : 'http' + r.status); e.status = r.status; e.detail = what + (serverSays(r) ? ': ' + serverSays(r) : ''); return e; };
+  const conflict = () => { const e = new Error('conflict'); e.conflict = true; return e; };
+  const mkdirs = async () => { // создаём папки по цепочке (адрес папки — со слешем на конце); «уже есть» — не ошибка
     const parts = (dir + '/files').split('/');
     for (let i = 1; i <= parts.length; i++) {
-      const r = await http('MKCOL', root + '/' + parts.slice(0, i).map(encodeURIComponent).join('/'), H);
-      if (r.status === 401 || r.status === 403) throw fail(r);
+      const r = await http('MKCOL', root + '/' + parts.slice(0, i).map(encodeURIComponent).join('/') + '/', H);
+      if (r.status === 401 || r.status === 403) throw fail(r, 'MKCOL ' + parts.slice(0, i).join('/'));
     }
   };
   return {
     async get(p) {
       const r = await http('GET', url(p), H);
       if (r.status === 404 || r.status === 409) return null;
-      if (r.status !== 200) throw fail(r);
+      if (r.status !== 200) throw fail(r, 'GET ' + p);
       return { text: r.text, tag: r.headers.etag || '' };
     },
     async put(p, text, tag) {
-      const h = Object.assign({ 'Content-Type': 'application/octet-stream' }, H);
-      if (tag && !/^W\//.test(tag)) h['If-Match'] = tag;
+      const plain = Object.assign({ 'Content-Type': 'application/octet-stream' }, H), h = Object.assign({}, plain);
+      const cond = !!tag && !/^W\//.test(tag) && !NO_IFMATCH[root];
+      if (cond) h['If-Match'] = /^".*"$/.test(tag) ? tag : '"' + tag + '"';
       let r = await http('PUT', url(p), h, text);
       if (r.status === 404 || r.status === 409) { await mkdirs(); r = await http('PUT', url(p), h, text); }
-      if (r.status === 412) { const e = new Error('conflict'); e.conflict = true; throw e; }
-      if (r.status < 200 || r.status > 204) throw fail(r);
+      if (cond && (r.status === 400 || r.status === 501)) {
+        // облако не понимает «записать, только если файл не меняли» (так бывает у Яндекс Диска): сверяем сами и пишем без условия
+        NO_IFMATCH[root] = 1;
+        const g = await http('HEAD', url(p), H);
+        if (g.status === 200 && g.headers.etag && etagKey(g.headers.etag) !== etagKey(tag)) throw conflict();
+        r = await http('PUT', url(p), plain, text);
+      }
+      if (r.status === 412) throw conflict();
+      if (r.status < 200 || r.status > 204) throw fail(r, 'PUT ' + p);
       let etag = r.headers.etag || '';
       if (!etag && p === 'vault.json') { const g = await http('HEAD', url(p), H); etag = (g.status === 200 && g.headers.etag) || ''; }
       return { tag: etag };
@@ -185,7 +215,7 @@ function syncErrorText(e) {
   if (m === 'key') return 'В облаке лежит база с другим мастер-паролем. Отключите облако и подключите заново';
   if (m === 'bad') return 'Файл в облаке повреждён или это не база «Моего сейфа»';
   if (m === 'busy') return 'Не удалось записать: облако всё время меняется. Попробуйте ещё раз';
-  return 'Облако ответило ошибкой' + (/^http\d+$/.test(m) ? ' ' + m.slice(4) : '');
+  return 'Облако ответило ошибкой' + (/^http\d+$/.test(m) ? ' ' + m.slice(4) : '') + (e && e.detail && /^http\d+$/.test(m) ? ' (' + e.detail + ')' : '');
 }
 
 /* ----- состояние синхронизации на этом устройстве ----- */
@@ -290,7 +320,7 @@ async function cloudLogin(cfg, allowBad) {
 /** Подробная подсказка, когда облако не пустило: прямо в форме, а не в исчезающем сообщении. */
 function cloudErrorBox(e, kind) {
   const box = cloudErrorBody(e, kind);
-  if (e && e.status) box.firstChild.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin-top:6px' }, 'Ответ облака: ' + e.status));
+  if (e && e.status) box.firstChild.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin-top:6px;overflow-wrap:anywhere' }, 'Ответ облака: ' + e.status + (e.detail && !/^HTTP /.test(e.detail) ? ' — ' + e.detail : '')));
   return box;
 }
 function cloudErrorBody(e, kind) {
