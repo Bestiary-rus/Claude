@@ -170,6 +170,23 @@ function cloudOf(cfg) {
   const url = p => root + '/' + (dir + (p ? '/' + p : '')).split('/').map(encodeURIComponent).join('/');
   const fail = (r, what) => { const e = new Error(r.status === 401 ? 'auth' : r.status === 403 ? 'denied' : r.status === 507 ? 'full' : 'http' + r.status); e.status = r.status; e.detail = what + (serverSays(r) ? ': ' + serverSays(r) : ''); return e; };
   const conflict = () => { const e = new Error('conflict'); e.conflict = true; return e; };
+  const PF = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>';
+  const propfind = u => http('PROPFIND', u, Object.assign({ Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' }, H), PF);
+  const found = st => st === 207 || st === 200;
+  /** Яндекс Диск отвечает 400 на чтение файла из папки, которой ещё нет. Разбираемся, что это:
+     пускает ли облако вообще (корень есть всегда) и есть ли сам файл. Если файл есть — не притворяемся, что облако пустое. */
+  const missing = async (p, r) => {
+    const top = await propfind(root + '/');
+    if (top.status === 401 || top.status === 403) throw fail(top, 'PROPFIND /');
+    if (!found(top.status)) throw fail(top, 'GET ' + p + ' — 400, PROPFIND / — ' + top.status);
+    const sure = () => { const e = fail(r, 'GET ' + p); e.authOk = true; return e; }; // облако пустило — дело не в логине
+    const f = await propfind(url(p));
+    if (found(f.status)) throw sure();
+    if (f.status === 404 || f.status === 409) return true;
+    const d = await propfind(url('') + '/');
+    if (found(d.status)) throw sure();
+    return true;
+  };
   const mkdirs = async () => { // создаём папки по цепочке (адрес папки — со слешем на конце); «уже есть» — не ошибка
     const parts = (dir + '/files').split('/');
     for (let i = 1; i <= parts.length; i++) {
@@ -183,22 +200,25 @@ function cloudOf(cfg) {
     async get(p) {
       const r = await http('GET', url(p), H);
       if (r.status === 404 || r.status === 409) return null;
+      if (r.status === 400 && await missing(p, r)) return null;
       if (r.status !== 200) throw fail(r, 'GET ' + p);
       return { text: r.text, tag: r.headers.etag || '' };
     },
     async put(p, text, tag) {
       const plain = Object.assign({ 'Content-Type': 'application/octet-stream' }, H), h = Object.assign({}, plain);
-      const cond = !!tag && !/^W\//.test(tag) && !NO_IFMATCH[root];
+      const cond = !!tag && !/^W\//.test(tag);
       if (cond) h['If-Match'] = /^".*"$/.test(tag) ? tag : '"' + tag + '"';
-      let r = await http('PUT', url(p), h, text);
-      if (r.status === 404 || r.status === 409) { await mkdirs(); r = await http('PUT', url(p), h, text); }
-      if (cond && (r.status === 400 || r.status === 501)) {
+      const send = () => http('PUT', url(p), cond && !NO_IFMATCH[root] ? h : plain, text);
+      if (cond && NO_IFMATCH[root]) { const g = await http('HEAD', url(p), H); if (g.status === 200 && g.headers.etag && etagKey(g.headers.etag) !== etagKey(tag)) throw conflict(); }
+      let r = await send();
+      if (cond && !NO_IFMATCH[root] && (r.status === 400 || r.status === 501)) {
         // облако не понимает «записать, только если файл не меняли» (так бывает у Яндекс Диска): сверяем сами и пишем без условия
         NO_IFMATCH[root] = 1;
         const g = await http('HEAD', url(p), H);
         if (g.status === 200 && g.headers.etag && etagKey(g.headers.etag) !== etagKey(tag)) throw conflict();
-        r = await http('PUT', url(p), plain, text);
+        r = await send();
       }
+      if (r.status === 404 || r.status === 409 || r.status === 400) { await mkdirs(); r = await send(); } // нет папки (Яндекс отвечает и 400)
       if (r.status === 412) throw conflict();
       if (r.status < 200 || r.status > 204) throw fail(r, 'PUT ' + p);
       let etag = r.headers.etag || '';
@@ -307,17 +327,18 @@ function loginVariants(cfg) {
 }
 /** Проверка входа при подключении: возвращает подошедшие настройки, облако и то, что в нём лежит. */
 async function cloudLogin(cfg, allowBad) {
-  let last = null;
+  let auth = null, other = null;
   for (const c of loginVariants(cfg).slice(0, 4)) {
     const cloud = cloudOf(c);
     try { return { cfg: c, cloud, remote: await readRemote(cloud) }; }
     catch (e) {
       if (e.message === 'bad' && allowBad) return { cfg: c, cloud, remote: { bad: true } };
-      if (e.message !== 'auth') throw e;
-      last = e;
+      if (e.message === 'auth') auth = auth || e;
+      else if (e.message === 'http400' && cfg.kind !== 'github' && !e.authOk) other = other || e; // Яндекс на «не тот» логин может ответить 400
+      else throw e;
     }
   }
-  throw last || new Error('auth');
+  throw auth || other || new Error('auth');
 }
 /** Подробная подсказка, когда облако не пустило: прямо в форме, а не в исчезающем сообщении. */
 function cloudErrorBox(e, kind) {
