@@ -2,10 +2,11 @@
 const APP_NAME = 'Warden';
 const AUTHOR_EMAIL = '';  // автор добавит почту позже — тогда кнопка «Отправить» заработает
 const APP_TAGLINE = 'Сейф для денег, паролей и людей';
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.2';
 const APP_DATE = '4 декабря 2026';
 /** История версий (новые сверху). items — коротко «что нового». */
 const CHANGELOG = [
+  { v: '2.0.2', date: '4 декабря 2026', items: ['Новогодние темы: «Новогодняя ночь» с падающим снегом и мерцающей гирляндой и светлая «Зимняя сказка» со снегом', 'На главной — отсчёт до Нового года, а на карточке баланса лежит снег', 'Снег и гирлянду можно выключить в настройках темы; при «Уменьшить движение» в системе снег не идёт', 'Исправлено: при крупном шрифте в телефоне карточки «Быстрых действий» и плитки меню больше не вылезают за край'] },
   { v: '2.0.1', date: '4 декабря 2026', items: ['Новое «Меню» справа внизу в каждом разделе: все функции плитками, быстрые действия и поиск — «чек», «аптечка», «облако»', 'Чек или квитанцию можно сканировать прямо с главной: кнопка «Чек по QR» рядом с «Расход», «Доход», «Перевод»', 'В форме операции кнопка сканера стала крупной и заметной', 'Боковое меню: поиск функций, кнопка «🧾 Чек», группы «Разделы», «Полезное», «Приложение»', 'В «Файлах» — переключатель: все, фото и видео, музыка, документы'] },
   { v: '2.0', date: '4 декабря 2026', items: ['Чек и квитанция ЖКХ по QR-коду: наведите камеру — сумма, дата, магазин или получатель заполнятся сами', 'Финансовая погода на главной: солнце или гроза впереди и сколько можно тратить в день; подушка безопасности в днях', 'Цена покупки в часах вашей работы, «Машина времени» и личная инфляция — насколько подорожали именно ваши покупки', 'Аптечка: сроки годности с напоминанием за месяц, остаток, поиск по симптому, список покупок', '«Взломай сам себя»: приложение на глазах подбирает ваш пароль, как злоумышленник, и показывает, сколько он продержится', 'Фото незваного гостя: после нескольких неверных паролей фронтальная камера тихо снимает того, кто пытается войти (включается в настройках безопасности)', 'Итоги года «Ваш год в Warden» — карточки и картинка, которой можно поделиться (без сумм и имён)', 'Сканер QR-кодов 2FA: камерой, с картинки, из буфера или с экрана компьютера; перенос из Google Authenticator'] },
   { v: '1.9.1', date: '3 декабря 2026', items: ['Запись пароля открывается отдельным экраном: крупный значок сайта, логин, пароль и код 2FA с таймером и следующим кодом', 'Ярлыки для записей и фильтр по ярлыку в списке', 'Галочка «Использовать для автозаполнения» у каждой записи', 'Список паролей: крупные значки, звёздочка избранного, таймер 2FA — нажатие копирует код; долгое нажатие — быстрые действия'] },
@@ -91,6 +92,12 @@ Object.assign(THEMES, {
   neoncyan: mkTheme({ name: 'Неон', group: 'Киберспорт', light: 0, glow: 1, bg: '#04090d', card: '#0c141b', text: '#e6f6fb', muted: '#8097a6', line: '#15232e', accent: '#22d3ee', accentText: '#002430', hero: 'linear-gradient(135deg,#22d3ee,#3b82f6)', heroText: '#001a26', deco: '⚡', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(34,211,238,.14),transparent 60%)' }),
   alliance: mkTheme({ name: 'Альянс', group: 'Секретные', secret: 1, light: 0, glow: 1, bg: '#060c1d', card: '#0e1830', text: '#eef2ff', muted: '#909cc0', line: '#1b2950', accent: '#f2c14e', accentText: '#1a1200', hero: 'linear-gradient(135deg,#1d3d9a,#0b1c4f 60%,#b8901f)', heroText: '#fff6dc', deco: '🦁', bgImage: 'radial-gradient(120% 70% at 50% -20%,rgba(242,193,78,.16),transparent 60%)' }),
   pitblack: mkTheme({ name: 'Хищник', group: 'Киберспорт', light: 0, glow: 1, bg: '#080808', card: '#121212', text: '#f4f4f5', muted: '#8f8f96', line: '#232326', accent: '#ff5a1f', accentText: '#1a0400', hero: 'linear-gradient(135deg,#ff5a1f,#ff2d55)', heroText: '#1a0400', deco: '🔥', bgImage: 'radial-gradient(130% 70% at 50% -20%,rgba(255,90,31,.13),transparent 60%)' })
+});
+
+// Праздничные: fx — анимация (снег), garland — мерцающая гирлянда сверху, ny — отсчёт до Нового года на главной
+Object.assign(THEMES, {
+  newyear:  mkTheme({ name: 'Новогодняя ночь', group: 'Праздничные', ny: 1, fx: 'snow', garland: 1, light: 0, bg: '#0a1428', card: '#121f3a', text: '#f2f5ff', muted: '#9fb0d0', line: '#22355a', accent: '#ff5d6c', accentText: '#2a0008', hero: 'linear-gradient(135deg,#c8182f,#7d0f26 55%,#0f5a3a)', heroText: '#fff8e8', deco: '🎄', bgImage: 'radial-gradient(140% 70% at 50% -15%,#1d3672,#0a1428 62%)' }),
+  snowy:    mkTheme({ name: 'Зимняя сказка', group: 'Праздничные', ny: 1, fx: 'snow', light: 1, bg: '#eef5fc', card: '#ffffff', text: '#14233a', muted: '#5b6d87', line: '#d8e5f3', accent: '#1f6fd1', accentText: '#ffffff', hero: 'linear-gradient(135deg,#2f7fe6,#5a5fd8 60%,#8fc8ff)', heroText: '#ffffff', deco: '❄️', bgImage: 'linear-gradient(180deg,#d9eafb,#eef5fc 45%)' }),
 });
 
 const NUMFMTS = {
@@ -249,6 +256,8 @@ function normalize(d) {
   if (s.eggs) out.settings.eggs = true;
   if (s.workHours === false) out.settings.workHours = false;
   if (s.medPush === false) out.settings.medPush = false;
+  if (s.fx === false) out.settings.fx = false;
+  if (I(s.nyOffer) >= 2000 && I(s.nyOffer) <= 2100) out.settings.nyOffer = I(s.nyOffer);
   if (I(s.recapSeen) >= 2000 && I(s.recapSeen) <= 2100) out.settings.recapSeen = I(s.recapSeen);
   if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
   if (I(s.salary) > 0) out.settings.salary = I(s.salary);

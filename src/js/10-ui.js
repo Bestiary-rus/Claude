@@ -4,7 +4,7 @@ function applyTheme() {
   if (id === 'auto') id = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const t = THEMES[id] || THEMES.light, st = document.documentElement.style;
   Object.keys(t).forEach(k => {
-    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
+    if (typeof t[k] === 'string' && k !== 'name' && k !== 'group' && k !== 'deco' && k !== 'fx') st.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), t[k]);
   });
   st.setProperty('--hero', t.hero || t.accent);
   st.setProperty('--hero-text', t.heroText || t.accentText);
@@ -18,6 +18,7 @@ function applyTheme() {
   st.setProperty('--glow-soft', rgba(t.accent, 0.2));
   (t.light ? SERIES_LIGHT : SERIES_DARK).forEach((c, i) => st.setProperty('--s' + (i + 1), c));
   try { if (bridge && bridge.setBars) bridge.setBars(t.bg, t.card, !!t.light); } catch (e) { /* старая оболочка */ }
+  themeFx(t);
 }
 if (window.matchMedia) {
   const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme();

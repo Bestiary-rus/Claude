@@ -129,9 +129,10 @@ screens.home = view => {
     lock.enabled ? el('button', { class: 'ghost', 'aria-label': 'Заблокировать', onclick: () => lockNow() }, '🔒') : null]));
   updateBanner(view);
   recapBanner(view);
+  nyBanner(view);
   if (!storeOk) view.appendChild(el('div', { class: 'banner bad' }, 'Браузер не даёт сохранять данные — записи пропадут после закрытия. Сохраните копию: Меню → «Настройки».'));
   const c = { bal: balances(), mtx: monthTx() };
-  view.appendChild(el('div', { class: 'card hero' },
+  view.appendChild(el('div', { class: 'card hero' }, nyPill(),
     el('div', { class: 'l' }, kid ? 'В моей копилке' : 'Всего на счетах'), el('div', { class: 'big num' }, fmt(totalNow(c.bal))),
     el('div', { class: 'sub' },
       el('div', null, el('span', { class: 'l' }, kid ? 'Получил за месяц' : 'Доходы за месяц'), el('b', { class: 'num' }, '+' + fmt(sumType(c.mtx, 'income')))),

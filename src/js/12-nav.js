@@ -53,7 +53,7 @@ function drawNav() {
     nav.textContent = '';
     S.tabs.forEach(t => {
       if (t === '+') { nav.appendChild(el('button', { id: 'navAdd', 'aria-label': 'Добавить', title: S.addLabel(), onclick: () => SECTIONS[section].add() }, '＋')); return; }
-      const b = el('button', { 'data-go': t[0] || null, onclick: () => { if (t[3]) t[3](); else go(t[0], true); } }, el('span', null, t[1]), t[2]);
+      const b = el('button', { 'data-go': t[0] || null, onclick: () => { if (t[3]) t[3](); else go(t[0], true); } }, el('span', null, t[1]), el('em', null, t[2]));
       nav.appendChild(b);
     });
   }

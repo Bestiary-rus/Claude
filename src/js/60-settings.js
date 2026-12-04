@@ -312,13 +312,20 @@ screens.settings = view => {
     const g = p[1].group || 'Обычные';
     (groups[g] = groups[g] || []).push(p);
   });
-  Object.keys(groups).forEach(g => {
+  const mo = new Date().getMonth(), gl = Object.keys(groups);
+  if ((mo === 11 || mo === 0) && gl.indexOf('Праздничные') > 0) gl.unshift(gl.splice(gl.indexOf('Праздничные'), 1)[0]); // в праздники — сверху
+  gl.forEach(g => {
     const box = el('div', { class: 'themes' });
     groups[g].forEach(p => box.appendChild(el('button', { class: st.theme === p[0] ? 'on' : '', onclick: () => set('theme', p[0]) },
       el('i', { style: 'background:' + (p[1].hero || 'linear-gradient(135deg,' + p[1].bg + ' 50%,' + p[1].accent + ' 50%)') }, p[1].deco || ''), p[1].name)));
     tcard.appendChild(el('div', { class: 'lbl', style: 'margin-top:10px' }, g));
     tcard.appendChild(box);
   });
+  if (THEMES[st.theme] && THEMES[st.theme].fx) {
+    const fx = el('input', { type: 'checkbox', checked: st.fx !== false, onchange: () => set('fx', fx.checked) });
+    tcard.appendChild(el('label', { class: 'row', style: 'margin-top:12px' }, fx, THEMES[st.theme].garland ? '❄️ Падающий снег и мерцающая гирлянда' : '❄️ Падающий снег'));
+    if (reducedMotion()) tcard.appendChild(el('div', { class: 'muted', style: 'font-size:13px' }, 'В системе включено «Уменьшить движение» — снег не идёт, чтобы не отвлекать.'));
+  }
   view.appendChild(tcard);
 
   view.appendChild(el('div', { class: 'card' }, el('h2', null, 'Суммы'),
