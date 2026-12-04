@@ -259,6 +259,7 @@ screens.stats = view => {
     kpi('Остаток за месяц', fmt(inc - exp), inc - exp < 0 ? 'exp' : ''),
     kpi('Норма сбережений', inc ? Math.round((inc - exp) / inc * 100) + '%' : '—', '', 'доля дохода, которая осталась'),
     kpi('В среднем в день', passed ? fmt(Math.round(exp / passed)) : '—', '', 'расходы за прошедшие дни'),
+    workText(exp) ? kpi('В часах работы', workText(exp, true), '', 'столько работы стоили расходы месяца') : null,
     kpi('К прошлому месяцу', delta === null ? '—' : (delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '') + delta + '%', '', delta === null ? 'нет данных' : delta > 0 ? 'тратите больше' : delta < 0 ? 'тратите меньше' : 'без изменений')));
 
   const dg = digest();
@@ -353,6 +354,9 @@ screens.stats = view => {
 
   const biggest = mtx.filter(t => t.type === 'expense').sort((a, b) => bv(b) - bv(a)).slice(0, 5);
   if (biggest.length) { const c = el('div', { class: 'card' }, el('h2', null, 'Самые крупные траты месяца')); biggest.forEach(t => c.appendChild(txRow(t))); view.appendChild(c); }
+  view.appendChild(el('div', { class: 'card' }, el('h2', null, '🔭 Взглянуть иначе'),
+    el('button', { class: 'item', onclick: () => go('timemachine') }, el('span', { class: 'ic' }, '🕰️'), el('span', { class: 't' }, el('b', null, 'Машина времени'), el('small', null, 'Сколько было бы, если бы траты шли на вклад')), el('span', { class: 'muted' }, '›')),
+    el('button', { class: 'item', onclick: () => go('inflation') }, el('span', { class: 'ic' }, '📈'), el('span', { class: 't' }, el('b', null, 'Личная инфляция'), el('small', null, 'Как дорожают именно ваши покупки')), el('span', { class: 'muted' }, '›'))));
 };
 
 /* ---------- достижения ---------- */

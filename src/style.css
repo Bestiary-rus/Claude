@@ -420,3 +420,22 @@ button.lsite:hover{color:var(--accent)}
 .qrmsg{text-align:center;min-height:1.4em;margin:6px 0 12px}
 .qrbtns{display:flex;flex-direction:column;gap:8px}
 .qrbtns button{width:100%}
+
+/* деньги по-новому: погода, подушка, машина времени, часы работы, чек по QR */
+.card.weather{display:flex;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.card.weather .wicon{font-size:46px;line-height:1}
+.card.weather b{display:block;font-size:19px;margin:1px 0 3px}
+.card.weather small{display:block}
+.card.weather.bad b{color:var(--exp)}
+.card.cushion .big{font-size:26px}
+.card.cushion .track{height:12px}
+.card.cushion.bad .fill{background:var(--exp)}
+.card.cushion.mid .fill{background:#e0a100}
+.card.cushion.good .fill{background:var(--inc)}
+.cmarks{display:flex;justify-content:space-between;font-size:11px;margin-top:3px}
+.tmcard{text-align:center}
+.tmcard .big{font-size:30px;font-weight:800;margin:4px 0}
+.tmarrow{font-size:26px;margin:8px 0;opacity:.5}
+.workhint{font-size:13px;margin-top:4px;min-height:1em}
+.scanbtn{width:100%;margin-bottom:10px}
+.card.hero.infl .big{font-size:34px}

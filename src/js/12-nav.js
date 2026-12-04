@@ -6,7 +6,7 @@ const SECTIONS = {
     icon: '💰', name: 'Бюджет', sub: 'Счета, операции, аналитика',
     tabs: [['home', '🏠', 'Главная'], ['tx', '📋', 'Операции'], '+', ['stats', '📊', 'Аналитика'], ['more', '⋯', 'Ещё']],
     add: () => openTxForm(), addLabel: () => 'Новая операция',
-    screens: ['home', 'tx', 'stats', 'more', 'plans', 'forecast', 'whatif', 'subs', 'goals', 'debts', 'loans', 'worth', 'cards', 'splits', 'split',
+    screens: ['home', 'tx', 'stats', 'more', 'plans', 'forecast', 'whatif', 'timemachine', 'inflation', 'subs', 'goals', 'debts', 'loans', 'worth', 'cards', 'splits', 'split',
       'accounts', 'cats', 'tags', 'report', 'trash', 'profiles']
   },
   vault: {

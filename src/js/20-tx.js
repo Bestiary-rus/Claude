@@ -33,9 +33,13 @@ function openTxForm(opts) {
       body.appendChild(seg([{ value: 'expense', label: 'Расход', cls: 'e' }, { value: 'income', label: 'Доход', cls: 'i' }, { value: 'transfer', label: 'Перевод' }],
         f.type, v => { f.type = v; f.cat = ''; changed(); draw(); }));
 
+      if (!rec) body.appendChild(el('button', { type: 'button', class: 'small scanbtn', onclick: scanReceipt }, '🧾 Сканировать чек или квитанцию'));
+      const work = el('div', { class: 'muted workhint' });
+      const showWork = () => { work.textContent = f.type === 'expense' ? workText(toBase(parseAmount(f.amountStr) || 0, f.acc)) : ''; };
       const amount = el('input', { class: 'amount', inputMode: 'decimal', placeholder: '0 ' + accCur(f.acc), value: f.amountStr, 'aria-label': 'Сумма',
-        oninput: () => { f.amountStr = amount.value; changed(); } });
-      body.appendChild(el('label', { class: 'f' }, amount));
+        oninput: () => { f.amountStr = amount.value; changed(); showWork(); } });
+      body.appendChild(el('label', { class: 'f' }, amount, work));
+      showWork();
       const title = el('input', { maxLength: 60, placeholder: 'Например: Пятёрочка, такси домой, подарок маме', value: f.title, oninput: () => { f.title = title.value; changed(); } });
       body.appendChild(field('Название (необязательно)', title));
 
@@ -114,6 +118,26 @@ function openTxForm(opts) {
         rec ? el('button', { class: 'danger', type: 'button', onclick: remove }, 'Удалить') : null));
     }
 
+    // QR-код кассового чека или квитанции ЖКХ: сумма, дата, магазин узнаётся по кассе, фото чека прикрепляется
+    function scanReceipt() {
+      scanQr('QR-код чека или квитанции', 'Наведите камеру на QR-код внизу кассового чека или в углу квитанции ЖКХ.', async (text, blob) => {
+        const r = receiptFromText(text);
+        if (!r) { alert('Это не QR-код с кассового чека или квитанции. На чеке он обычно внизу, на квитанции ЖКХ — в углу или рядом с суммой.'); return; }
+        const dup = state.tx.find(t => t.chk && t.chk === r.chk);
+        if (dup && !confirm((r.kind === 'bill' ? 'Эта квитанция уже записана' : 'Этот чек уже записан') + ': ' + fmt(dup.amount, accCur(dup.acc)) + ', ' + dayLabel(dup.date).toLowerCase() + '. Записать ещё раз?')) return;
+        const seen = receiptMemory(r);
+        Object.assign(f, { type: isPlan && r.type === 'income' ? 'income' : r.type, amountStr: r.amount ? toInput(r.amount) : f.amountStr, date: r.date, chk: r.chk, note: r.note });
+        if (r.title) f.title = r.title;
+        if (seen) { if (seen.title) f.title = seen.title; if (seen.type === f.type) f.cat = seen.cat; if (accById(seen.acc) && !accById(seen.acc).archived) f.acc = seen.acc; }
+        else if (r.catRe) { const c = state.cats.find(x => x.type === f.type && r.catRe.test(x.name)); if (c) f.cat = c.id; }
+        if (blob && !isPlan && f.receipts.length < 10) {
+          try { const id = uid(); await rput(id, await shrinkImage(blob)); if (await rget(id)) f.receipts.push(id); } catch (e) { /* без фото */ }
+        }
+        changed(); draw();
+        toast(r.kind === 'bill' ? '🧾 Квитанция распознана' + (r.amount ? '' : ' — впишите сумму') : seen ? '🧾 Чек распознан. Магазин узнан по кассе: «' + (seen.title || catView(seen).name) + '»'
+          : '🧾 Чек распознан. Впишите название магазина и выберите категорию — в следующий раз узнаю его сам');
+      }, { photo: !isPlan });
+    }
     function submit() {
       const amount = parseAmount(f.amountStr);
       if (!amount) { toast('Введите сумму больше нуля'); return; }
@@ -123,6 +147,7 @@ function openTxForm(opts) {
       if (f.type === 'transfer' && accCur(f.acc) !== accCur(f.toAcc)) { toAmount = parseAmount(f.toAmountStr); if (!toAmount) { toast('Укажите, сколько зачислится на второй счёт'); return; } }
       const r = { toAmount, id: rec ? rec.id : uid(), date: f.date, type: f.type, amount, acc: f.acc, toAcc: f.type === 'transfer' ? f.toAcc : '',
         cat: f.type === 'transfer' ? '' : f.cat, title: f.title.trim(), note: f.note.trim(), tags: f.tags.slice() };
+      if (f.chk && !isPlan) r.chk = f.chk;
       if (isPlan) {
         r.repeat = f.repeat; r.anchor = +f.date.slice(8, 10);
         state.plans = rec ? state.plans.map(x => x.id === r.id ? r : x) : state.plans.concat(r);

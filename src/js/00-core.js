@@ -124,7 +124,7 @@ const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#0
 const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const CODE_FORMATS = { auto: 'Определить самому', CODE128: 'Штрихкод Code 128', EAN13: 'Штрихкод EAN-13', EAN8: 'Штрихкод EAN-8', QR: 'QR-код' };
 const CARD_COLORS = ['#1f3b73,#3b6cf6', '#14532d,#2f8f55', '#4a1d6b,#9b5de5', '#7a1f1f,#d6453d', '#1f2937,#4b5563', '#7a4a00,#e2962b', '#0b4f5c,#35c2d6', '#6b1d47,#d6457c'];
-const HOME_SECTIONS = { accounts: 'Счета', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', tiles: 'Плитки разделов', recent: 'Последние операции' };
+const HOME_SECTIONS = { accounts: 'Счета', weather: 'Финансовая погода', cushion: 'Подушка безопасности в днях', due: 'Ближайшие платежи', subs: 'Подписки', digest: 'Сводка', month: 'Расходы и доходы по категориям', tags: 'Расходы по меткам', people: 'Люди: дни рождения и встречи', tiles: 'Плитки разделов', recent: 'Последние операции' };
 const ICONS = ('🛒 🏠 🚌 🚗 ⛽ 🚕 ✈️ 🍽️ ☕ 🍔 🍕 🍺 💊 🏥 🦷 👕 👟 💄 💇 🎬 🎮 🎵 📚 🎓 📱 💻 🌐 🎁 🎉 🐶 🐱 👶 🧸 🏋️ ⚽ 🧹 🛠️ 🔧 💡 🚿 🧾 📦 💼 💰 💵 💳 🏦 🏧 🐖 📈 📉 🪙 💎 👛 📲 🏖️ 🏡 🚲 🛋️ 📺 ⚡ 😬 ✅ 🔁 💸 ⭐ ❤️ 🔥 ⚠️ 🎯 🙈 🍀 🧠 🤝 👤 👨‍👩‍👧 🚬 🌿 🧴 🧺 🅿️ 🚆').split(' ');
 
 /* ---------- мелочи ---------- */
@@ -230,11 +230,21 @@ function normalize(d) {
   if (Array.isArray(s.home)) {
     const seen = {}, list = [];
     s.home.forEach(h => { if (h && HOME_SECTIONS[h.id] && !seen[h.id]) { seen[h.id] = 1; list.push({ id: h.id, on: h.on !== false }); } });
-    out.settings.home = list.concat(out.settings.home.filter(h => !seen[h.id]));
+    // новые блоки встают на своё место по умолчанию, а не в самый конец
+    const order = Object.keys(HOME_SECTIONS);
+    out.settings.home.filter(h => !seen[h.id]).forEach(h => {
+      const k = order.indexOf(h.id), at = list.findIndex(x => order.indexOf(x.id) > k);
+      list.splice(at < 0 ? list.length : at, 0, { id: h.id, on: true });
+    });
+    out.settings.home = list;
   }
   if (s.decoy) out.settings.decoy = true;
   if (s.favicons === false) out.settings.favicons = false;
   if (s.eggs) out.settings.eggs = true;
+  if (s.workHours === false) out.settings.workHours = false;
+  if (+s.workWeek >= 1 && +s.workWeek <= 100) out.settings.workWeek = Math.round(+s.workWeek);
+  if (I(s.salary) > 0) out.settings.salary = I(s.salary);
+  if (+s.tmRate > 0 && +s.tmRate <= 100) out.settings.tmRate = Math.round(+s.tmRate * 10) / 10;
   if (s.holidays === false) out.settings.holidays = false;
   if (Array.isArray(s.hiddenHolidays)) out.settings.hiddenHolidays = s.hiddenHolidays.filter(x => /^\d{2}-\d{2}$/.test(x)).slice(0, 60);
   if (s.push) out.settings.push = true;
@@ -276,6 +286,7 @@ function normalize(d) {
       r.toAcc = t.toAcc;
       if (I(t.toAmount) > 0) r.toAmount = I(t.toAmount);
     } else r.cat = S(t.cat, 40);
+    if (t.chk) r.chk = S(t.chk, 120);
     return r;
   };
   A(d.tx).forEach(t => {

@@ -325,6 +325,7 @@ screens.settings = view => {
     el('div', { class: 'muted' }, 'Пример: ', el('b', { class: 'num' }, fmt(123456789)), ' и ', el('b', { class: 'num' }, fmt(50000))),
     el('p', { class: 'muted', style: 'font-size:13px;margin-bottom:0' }, 'При вводе суммы можно ставить и запятую, и точку — приложение поймёт.')));
 
+  view.appendChild(workCard());
   view.appendChild(homeSettingsCard());
   const rc = ratesCard();
   if (rc) view.appendChild(rc);

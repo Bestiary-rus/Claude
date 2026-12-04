@@ -5,7 +5,7 @@
 /** Ищет QR-код на картинке (img, canvas, video, ImageBitmap). Большие снимки пробует в нескольких размерах. */
 async function qrFromSource(src, w, h, quick) {
   if ('BarcodeDetector' in window) {
-    try { const c = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(src); if (c[0] && c[0].rawValue) return c[0].rawValue; } catch (e) { /* нет поддержки — ниже jsQR */ }
+    try { const c = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(src); if (c[0] && c[0].rawValue && !/^ST0001[13]/.test(c[0].rawValue)) return c[0].rawValue; } catch (e) { /* нет поддержки — ниже jsQR */ }
   }
   if (!window.jsQR || !w || !h) return '';
   for (const side of quick ? [640] : [1000, 1800, 3200]) {
@@ -14,10 +14,21 @@ async function qrFromSource(src, w, h, quick) {
     const g = cv.getContext('2d', { willReadFrequently: true });
     g.drawImage(src, 0, 0, cw, ch);
     const r = window.jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: quick ? 'dontInvert' : 'attemptBoth' });
-    if (r && r.data) return r.data;
+    if (r) { const t = qrText(r); if (t) return t; }
     if (k === 1) break;
   }
   return '';
+}
+/** Текст QR-кода: квитанции ЖКХ бывают в windows-1251 (ST00011) и КОИ-8 (ST00013) — их jsQR сам не прочтёт. */
+function qrText(r) {
+  const raw = r.binaryData && r.binaryData.length ? new Uint8Array(r.binaryData) : null;
+  const head = raw ? String.fromCharCode.apply(null, raw.slice(0, 7)) : '';
+  try {
+    if (head === 'ST00011') return new TextDecoder('windows-1251').decode(raw);
+    if (head === 'ST00013') return new TextDecoder('koi8-r').decode(raw);
+    if (!r.data && raw) return new TextDecoder('utf-8').decode(raw);
+  } catch (e) { /* кодировка не поддерживается — берём как есть */ }
+  return r.data || '';
 }
 function loadImage(src) {
   return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
@@ -29,19 +40,20 @@ async function qrFromBlob(blob) {
 }
 
 /** Лист сканера. onText получает текст из QR-кода; лист закрывается сам. */
-function scanQr(title, hint, onText) {
+function scanQr(title, hint, onText, opts) {
+  opts = opts || {};
   let stream = null, timer = 0, done = false;
   const stop = () => { done = true; clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; document.removeEventListener('paste', onPaste); };
   let onPaste = () => {};
   openSheet(title, (body, close) => {
-    const finish = text => { if (done) return; stop(); close(); onText(String(text).trim()); };
+    const finish = (text, blob) => { if (done) return; stop(); close(); onText(String(text).trim(), blob || null); };
     const video = el('video', { playsInline: true, muted: true, autoplay: true });
     const cam = el('div', { class: 'qrcam' }, video, el('div', { class: 'qrframe', 'aria-hidden': 'true' }));
     const msg = el('p', { class: 'muted qrmsg' }, 'Включаю камеру…');
     const tryBlob = async blob => {
       msg.textContent = 'Ищу QR-код на картинке…';
       const t = await qrFromBlob(blob).catch(() => '');
-      if (t) finish(t); else if (!done) msg.textContent = 'На картинке не нашлось QR-кода. Нужен снимок, где код виден целиком и чётко.';
+      if (t) finish(t, blob); else if (!done) msg.textContent = 'На картинке не нашлось QR-кода. Нужен снимок, где код виден целиком и чётко.';
     };
     const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) tryBlob(f); } });
     onPaste = e => {
@@ -88,7 +100,15 @@ function scanQr(title, hint, onText) {
       if (video.readyState >= 2 && video.videoWidth) {
         msg.textContent = 'Наведите камеру на QR-код';
         const t = await qrFromSource(video, video.videoWidth, video.videoHeight, true).catch(() => '');
-        if (t) { finish(t); return; }
+        if (t) {
+          let shot = null;
+          if (opts.photo) {
+            const cv = document.createElement('canvas'); cv.width = video.videoWidth; cv.height = video.videoHeight;
+            cv.getContext('2d').drawImage(video, 0, 0);
+            shot = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.85)).catch(() => null);
+          }
+          finish(t, shot); return;
+        }
       }
       if (!done) timer = setTimeout(loop, 220);
     };
