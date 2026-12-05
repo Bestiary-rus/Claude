@@ -173,30 +173,44 @@ def read_text_file(f):
 
 
 # ---------------------------------------------------------------- действия
-def add_voice(name, files):
+def log(*a):
+    print(datetime.datetime.now().strftime("[%H:%M:%S]"), *a, flush=True)
+
+
+def add_voice(name, files, progress=gr.Progress()):
     name = safe_name(name)
     if not name:
         raise gr.Error("Введите название голоса.")
     if not files:
-        raise gr.Error("Загрузите хотя бы один аудиофайл с голосом.")
+        raise gr.Error("Загрузите хотя бы один аудиофайл с голосом (дождитесь, пока он появится в списке).")
+    log(f"Сохраняю голос «{name}», файлов: {len(files)}")
     d = os.path.join(VOICES, name)
     os.makedirs(d, exist_ok=True)
     n = len(voice_samples(name))
-    for f in files:
+    for i, f in enumerate(files):
         src = f if isinstance(f, str) else f.name
+        progress(i / len(files), desc=f"Обрабатываю файл {i + 1}/{len(files)}")
+        log(f"  файл {i + 1}: {os.path.basename(src)} ({os.path.getsize(src) / 1e6:.1f} МБ)")
         n += 1
-        out = os.path.join(d, f"sample_{n:02d}.wav")
-        # моно 22.05 кГц, срез гула, обрезка тишины в начале и конце
-        ffmpeg("-i", src, "-vn", "-ac", "1", "-ar", "22050", "-af",
+        tmp = f"/tmp/xtts_sample_{n:02d}.wav"
+        # первые 2 минуты, моно 22.05 кГц, срез гула, обрезка тишины в начале и конце
+        ffmpeg("-i", src, "-vn", "-t", "120", "-ac", "1", "-ar", "22050", "-af",
                "highpass=f=70,silenceremove=start_periods=1:start_threshold=-45dB,"
                "areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",
-               out)
+               tmp)
+        shutil.move(tmp, os.path.join(d, f"sample_{n:02d}.wav"))
     total = sum(sf.info(p).duration for p in voice_samples(name))
-    get_latents(name)
+    log(f"  готово, всего {total:.0f} сек")
     tip = "" if total >= 6 else "  ⚠️ Мало аудио: лучше 10–60 сек чистой речи."
     v = list_voices()
     return (f"✅ Голос «{name}» сохранён ({total:.0f} сек образцов).{tip}",
             gr.update(choices=v, value=name), gr.update(choices=v, value=name), voices_info())
+
+
+def refresh_voices():
+    v = list_voices()
+    first = v[0] if v else None
+    return gr.update(choices=v, value=first), gr.update(choices=v, value=first), voices_info()
 
 
 def delete_voice(name):
@@ -220,6 +234,8 @@ def synthesize(voice, text, text_file, lang_label, speed, temperature, pause, no
     if not formats:
         formats = ["MP3"]
     lang = LANGS.get(lang_label, "ru")
+    log(f"Озвучка: голос «{voice}», {len(text)} символов")
+    progress(0, desc="Готовлю голос")
     gpt, spk = get_latents(voice)
     paragraphs = split_text(text, CHAR_LIMIT.get(lang, 170))
     total = sum(len(p) for p in paragraphs)
@@ -266,6 +282,7 @@ def synthesize(voice, text, text_file, lang_label, speed, temperature, pause, no
         ffmpeg(*common, "48000", "-c:a", "libopus", "-b:a", "128k", base + ".ogg")
         files.append(base + ".ogg")
     os.remove(raw)
+    log("  готово:", ", ".join(os.path.basename(f) for f in files))
     dur = len(audio) / SR
     msg = f"✅ Готово: {dur:.0f} сек, кусков: {total}. Файлы также лежат на Google Диске: {OUTPUTS}"
     return files[0], files, msg
@@ -301,7 +318,10 @@ def build_ui():
             gr.Markdown(
                 "Загрузите 1–5 записей **одного человека**: чистая речь без музыки и шума, "
                 "всего 10–60 секунд. Подойдут любые форматы (голосовые из Telegram, диктофон, mp3, видео).\n\n"
-                "Чтобы дополнить существующий голос — введите то же название.")
+                "Чтобы дополнить существующий голос — введите то же название.\n\n"
+                "⏳ После выбора файла **дождитесь, пока он появится в списке ниже**, и только потом жмите «Сохранить». "
+                "Если кнопка крутится больше минуты — обновите страницу: голос скорее всего уже сохранён "
+                "и появится в списке.")
             vname = gr.Textbox(label="Название голоса", placeholder="например: Диктор_Иван")
             vfiles = gr.File(label="Аудио с голосом", file_count="multiple")
             add_btn = gr.Button("💾 Сохранить голос", variant="primary")
@@ -313,6 +333,8 @@ def build_ui():
                 del_btn = gr.Button("🗑 Удалить", variant="stop")
             add_btn.click(add_voice, [vname, vfiles], [vstatus, voice, del_sel, info])
             del_btn.click(delete_voice, [del_sel], [vstatus, voice, del_sel, info])
+        # при открытии/обновлении страницы подтягиваем актуальный список голосов
+        demo.load(refresh_voices, None, [voice, del_sel, info])
     return demo
 
 
