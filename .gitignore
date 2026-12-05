@@ -1,0 +1,6 @@
+node_modules
+dist
+public/models/*.tar.gz
+public/models/*.zip
+*.log
+.DS_Store
