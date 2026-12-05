@@ -109,7 +109,8 @@ export class VoskRecognizer implements SpeechRecognizer {
   private async download(url: string) {
     this.set({ state: 'downloading', progress: 0 });
     const res = await fetch(url);
-    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok || !res.body) throw new Error(res.status === 404 ? 'файл модели не найден на сервере' : `HTTP ${res.status}`);
+    if ((res.headers.get('Content-Type') ?? '').includes('text/html')) throw new Error('файл модели не найден на сервере');
     const total = Number(res.headers.get('Content-Length')) || MODEL_SIZE_MB * 1024 * 1024;
     const reader = res.body.getReader();
     let got = 0;

@@ -1,0 +1,58 @@
+name: Тесты и деплой на GitHub Pages
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Тесты модуля анализа
+        run: npm test
+      - name: Кеш модели распознавания
+        uses: actions/cache@v4
+        with:
+          path: public/models/vosk-model-small-ru-0.22.tar.gz
+          key: vosk-model-small-ru-0.22
+      - name: Скачать модель Vosk (ru, ~45 МБ)
+        run: ./scripts/fetch-model.sh public/models
+      - name: Сборка
+        run: npm run build
+      - name: Проверка загрузки модели в браузере
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium
+          npx vite preview --port 4173 --strictPort &
+          sleep 3
+          node scripts/smoke-model.cjs http://localhost:4173/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
