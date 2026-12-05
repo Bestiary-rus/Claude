@@ -17,7 +17,6 @@ export function analyzeInWorker(input: AnalyzeInput): Promise<Report> {
     };
     w.addEventListener('message', onMsg);
     w.addEventListener('error', (ev) => reject(new Error(ev.message || 'Ошибка анализа')), { once: true });
-    // PCM копируем: исходный буфер нужен для повторного анализа не будет, но так безопаснее
     w.postMessage({ id, input });
   });
 }
