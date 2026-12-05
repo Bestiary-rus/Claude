@@ -104,7 +104,8 @@ export function analyzeRecording(input: AnalyzeInput): Report {
   // ---- метрики ----
   const metrics: MetricResult[] = [];
   const terms: ScoreTerm[] = [];
-  const minutes = Math.max(duration / 60, 0.25);
+  // Для коротких записей считаем «на минуту» как минимум от 1 минуты, иначе одна пауза в 20-секундном ролике обнуляет оценку.
+  const minutes = Math.max(duration / 60, 1);
 
   {
     const s = wpm === null ? null : tempoScore(wpm, settings.tempoMin, settings.tempoMax);
@@ -271,6 +272,7 @@ export function analyzeRecording(input: AnalyzeInput): Report {
     durationSec: duration,
     speechSec,
     targetSec,
+    tempoZone: [settings.tempoMin, settings.tempoMax],
     words,
     engine: input.engine,
     pauses,

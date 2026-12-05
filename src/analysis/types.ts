@@ -95,6 +95,8 @@ export interface Report {
   durationSec: number;
   speechSec: number;
   targetSec: number | null;
+  /** Зелёная зона темпа на момент анализа. */
+  tempoZone: [number, number];
   words: Word[];
   engine: string;
   pauses: Pause[];

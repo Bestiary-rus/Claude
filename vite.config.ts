@@ -5,8 +5,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // base: './' — относительные пути. Так одна и та же сборка работает
 // на GitHub Pages (/repo/), на своём домене, в Telegram Mini App и в Capacitor.
+import pkg from './package.json' with { type: 'json' };
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     VitePWA({
@@ -55,6 +58,7 @@ export default defineConfig({
     }),
   ],
   worker: { format: 'es' },
+  build: { chunkSizeWarningLimit: 7000 },
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
