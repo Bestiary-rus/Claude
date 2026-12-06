@@ -34,7 +34,7 @@ if not torch.cuda.is_available():
     print("⚠️ GPU не включён! Среда выполнения → Сменить среду выполнения → T4 GPU. На CPU будет ОЧЕНЬ медленно.")
 else:
     print("GPU:", torch.cuda.get_device_name(0))
-subprocess.run("pip install -q 'coqui-tts[codec]' six", shell=True, check=True)
+subprocess.run("pip install -q 'coqui-tts[codec]' six 'transformers==5.22.2'", shell=True, check=True)
 if сохранять_на_Google_Диск:
     from google.colab import drive
     drive.mount('/content/drive')
