@@ -37,7 +37,18 @@ else:
 subprocess.run("pip install -q 'coqui-tts[codec]' six 'transformers==5.22.2'", shell=True, check=True)
 if сохранять_на_Google_Диск:
     from google.colab import drive
-    drive.mount('/content/drive')
+    try:
+        drive.mount('/content/drive')
+    except Exception as e:
+        raise SystemExit(
+            "\\n❌ Google Диск не подключился (" + str(e) + ").\\n"
+            "Запустите эту ячейку ещё раз (▶ слева). Во всплывающем окне:\\n"
+            "  1) нажмите «Подключиться к Google Диску»;\\n"
+            "  2) выберите свой аккаунт;\\n"
+            "  3) на экране с разрешениями нажмите «Выбрать все» / поставьте ВСЕ галочки → «Продолжить».\\n"
+            "Если окно не появляется — разрешите всплывающие окна для colab.research.google.com.\\n"
+            "Можно и без Диска: снимите галочку «сохранять_на_Google_Диск» (но голоса удалятся после отключения)."
+        )
     os.environ["XTTS_BASE"] = "/content/drive/MyDrive/XTTS"
 else:
     os.environ["XTTS_BASE"] = "/content/XTTS"
